@@ -16,8 +16,8 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use qingjian_core::{
-    CandidateList, Engine, RomajiComposer, ShapeDecoder, ShuangpinScheme, SurroundingText,
-    SwipeDecoder, SwipeLexicon, TraditionalVariant,
+    CandidateList, Engine, ShapeDecoder, ShuangpinScheme, SurroundingText, SwipeDecoder,
+    SwipeLexicon, TraditionalVariant,
 };
 
 use crate::layout::KeyboardMode;
@@ -74,7 +74,7 @@ pub struct InputSession {
     /// 九宫格当前待选音节列。
     pinyin_choices: Vec<String>,
 
-    /// 当前输入语言（中文 / 英文 / 日语）。
+    /// 当前输入语言（中文 / 英文）。
     language: InputLanguage,
 
     /// 点按中英键时切换到的配对语言。
@@ -82,9 +82,6 @@ pub struct InputSession {
 
     /// 换语言时是否保留中文作为配对语言。
     keep_chinese: bool,
-
-    /// 日语罗马音模式的缓冲区；`Some` 时按键与选词走假名组句。
-    kana: Option<RomajiComposer>,
 
     /// 当前激活的输入布局模式。
     active_mode: KeyboardMode,
@@ -204,7 +201,6 @@ impl InputSession {
             language: InputLanguage::Chinese,
             partner: InputLanguage::English,
             keep_chinese: true,
-            kana: None,
             active_mode: KeyboardMode::Qwerty,
             traditional: false,
             traditional_variant: TraditionalVariant::Taiwan,
@@ -267,11 +263,9 @@ impl InputSession {
         self.cloud_inserted = None;
     }
 
-    /// 是否正在组句（拼音或日语罗马音缓冲非空）。
+    /// 是否正在组句。
     pub fn is_composing(&self) -> bool {
-        !self.engine.composition().is_empty()
-            || self.kana.as_ref().is_some_and(|kana| !kana.is_empty())
-            || !self.preedit.is_empty()
+        !self.engine.composition().is_empty() || !self.preedit.is_empty()
     }
 
     /// 可选用户目录（供面板常用记录读写）。
@@ -311,17 +305,17 @@ impl InputSession {
 
     /// 当前是否正处于算式模式（切数字页时保留组句，不先顶首选）。
     pub fn expression_mode(&self) -> bool {
-        self.kana.is_none() && self.engine.expression_mode()
+        self.engine.expression_mode()
     }
 
     /// 当前是否正处于问字码点输入态（如 `u` / `u4e`，切数字页时保留组句）。
     pub fn unicode_entry(&self) -> bool {
-        self.kana.is_none() && self.engine.unicode_entry()
+        self.engine.unicode_entry()
     }
 
     /// 双拼 / 五笔下空缓冲区是否接受大写模式引导键（如 `U` / `V`）。
     pub fn takes_mode_letter(&self, ch: char) -> bool {
-        self.kana.is_none() && self.chinese_mode() && self.engine.takes_mode_letter(ch)
+        self.chinese_mode() && self.engine.takes_mode_letter(ch)
     }
 
     /// 本笔退格按下时是否正在组句。

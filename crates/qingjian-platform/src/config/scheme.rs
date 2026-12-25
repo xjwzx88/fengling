@@ -27,16 +27,13 @@ pub enum Scheme {
     /// 具体是哪套由 [`super::GeneralConfig::custom_shuangpin`] 给。不在 [`Self::ALL`] 里：有哪些要去目录里找。
     Custom,
 
-    /// 大千注音。
-    Zhuyin,
-
     /// 关：拼音侧不参与查询，只用形码。形码也关着的话没有候选。
     Off,
 }
 
 impl Scheme {
     /// 全部方案，设置界面与状态条按这个顺序列。
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 11] = [
         Self::Pinyin,
         Self::Shuangpin(ShuangpinScheme::Xiaohe),
         Self::Shuangpin(ShuangpinScheme::Ziranma),
@@ -47,7 +44,6 @@ impl Scheme {
         Self::Shuangpin(ShuangpinScheme::Shoudao),
         Self::Shuangpin(ShuangpinScheme::Jiajia),
         Self::Shuangpin(ShuangpinScheme::Ziguang),
-        Self::Zhuyin,
         Self::Off,
     ];
 
@@ -57,7 +53,6 @@ impl Scheme {
             Self::Pinyin => "pinyin",
             Self::Shuangpin(scheme) => scheme.key(),
             Self::Custom => "custom",
-            Self::Zhuyin => "zhuyin",
             Self::Off => "none",
         }
     }
@@ -68,7 +63,6 @@ impl Scheme {
             Self::Pinyin => tr("scheme.pinyin"),
             Self::Shuangpin(scheme) => scheme.label(),
             Self::Custom => tr("scheme.custom"),
-            Self::Zhuyin => tr("scheme.zhuyin"),
             Self::Off => tr("scheme.off"),
         }
     }
@@ -131,7 +125,6 @@ impl FromStr for Scheme {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text.trim() {
             "" | "pinyin" => Ok(Self::Pinyin),
-            "zhuyin" => Ok(Self::Zhuyin),
             // 旧配置把五笔写在这一栏（2026-09-16 之前），等价于「拼音关」
             "wubi" | "wubi86" => Ok(Self::Off),
             "none" | "off" => Ok(Self::Off),
@@ -154,7 +147,6 @@ mod tests {
     fn scheme_name_always_says_something() {
         bamboo_slip_i18n::pin_locale("zh-Hans");
         assert_eq!(scheme_name(Scheme::Pinyin, None, None), tr("scheme.pinyin"));
-        assert_eq!(scheme_name(Scheme::Zhuyin, None, None), tr("scheme.zhuyin"));
         assert_eq!(
             scheme_name(Scheme::Pinyin, None, Some("虎码")),
             "虎码 + 全拼"

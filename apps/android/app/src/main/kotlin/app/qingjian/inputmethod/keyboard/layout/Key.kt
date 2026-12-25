@@ -109,9 +109,6 @@ sealed class Key(val label: String, val weight: Float = 1f) {
     /** 十四键的「分词」：组句中接一个 `'`，同九宫格的 `1` 键。 */
     data object Separator : Key("分词", 1.5f)
 
-    /** 注音大千键：键面画注音符号 [label]，进引擎的是它在大千键位上的 ASCII [code]（Core 的 `zhuyin::map_key`）。 */
-    class Zhuyin(val code: Char, symbol: String, weight: Float) : Key(symbol, weight)
-
     /** 九宫格的「重输」：清空组句。 */
     data object Clear : Key("重输", 1.5f)
 
@@ -161,5 +158,5 @@ sealed class Key(val label: String, val weight: Float = 1f) {
             (this is Digit && digit == '1')
 
     /** 按下时弹气泡的键。 */
-    val poppable: Boolean get() = this is Letter || this is Zhuyin || (this is Text && weight == 1f)
+    val poppable: Boolean get() = this is Letter || (this is Text && weight == 1f)
 }

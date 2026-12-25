@@ -1,7 +1,7 @@
 //! 名字的读音：先看开头是不是多音字姓，再看整个名字是不是词库里的词（爸爸、老婆这类备注名），都不是就逐字取最常见的读音。
 
 use super::surname::surname;
-use crate::zhuyin::tone;
+use crate::tone;
 
 /// 整词读音最多试几种多音组合：名字短，够用；多了是一串多音字，逐字的常见读音也就够了。
 const MAX_COMBINATIONS: usize = 32;

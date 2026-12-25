@@ -4,8 +4,7 @@ use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Look, Menu, RenderError, Ui};
 use qingjian_core::TraditionalVariant;
 use qingjian_platform::{
-    EmojiCount, GeneralConfig, KeyHintMode, Scheme, ThirdInputMethod, UI_LANGUAGE_DEFAULT,
-    UI_LANGUAGE_SYSTEM,
+    EmojiCount, GeneralConfig, KeyHintMode, Scheme, UI_LANGUAGE_DEFAULT, UI_LANGUAGE_SYSTEM,
 };
 
 use crate::i18n::{CATALOG, tr, tr_args};
@@ -48,7 +47,6 @@ pub fn anchor(popup: Popup) -> (&'static str, usize) {
         Popup::AuxMode => "aux-mode",
         Popup::AuxScheme => "aux-scheme",
         Popup::UiLanguage => "ui-language",
-        Popup::ThirdInput => "third-input",
     };
     (name, 0)
 }
@@ -108,14 +106,6 @@ pub fn ui_language_options() -> Vec<(&'static str, &'static str)> {
                 .map(|(tag, name)| (name, tag)),
         )
         .collect()
-}
-
-/// 第三输入法下拉框里的名字。
-pub fn third_input_label(method: ThirdInputMethod) -> &'static str {
-    match method {
-        ThirdInputMethod::Off => tr("third_input.off"),
-        ThirdInputMethod::Vietnamese => tr("third_input.vietnamese"),
-    }
 }
 
 pub fn menu(
@@ -315,22 +305,6 @@ pub fn menu(
                 let selected = values.iter().position(|tag| *tag == ui_language(general));
                 ("ui_language", labels, strings(values), selected)
             }
-            Popup::ThirdInput => (
-                "double_shift_input",
-                ThirdInputMethod::ALL
-                    .iter()
-                    .map(|method| third_input_label(*method).to_owned())
-                    .collect(),
-                strings(
-                    ThirdInputMethod::ALL
-                        .iter()
-                        .map(|method| method.key().to_owned())
-                        .collect(),
-                ),
-                ThirdInputMethod::ALL
-                    .iter()
-                    .position(|method| *method == general.double_shift_input),
-            ),
             // 上面已经交给独立菜单；Choice 的菜单在建那一行时建
             Popup::Entry(..)
             | Popup::PhrasesTransfer

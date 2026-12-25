@@ -21,14 +21,8 @@ pub enum KeyboardMode {
     /// 86 五笔全键盘（可选五笔/拼音混输与空码清屏）。
     Wubi,
 
-    /// 注音大千五排键盘（对照电脑大千键位，空格在一声缺失时补一声）。
-    Zhuyin,
-
     /// 常用符号子页（中/英文各自对应快捷符号与数字排布，点「返回」或「ABC」回主布局）。
     Symbols,
-
-    /// 笔画九宫格键盘（横竖撇点折 + 通配 + 分隔，左侧栏空闲标点、组字高频部首）。
-    Stroke,
 }
 
 impl KeyboardMode {
@@ -41,9 +35,7 @@ impl KeyboardMode {
             3 => Self::FourteenKey,
             4 => Self::Shuangpin,
             5 => Self::Wubi,
-            6 => Self::Zhuyin,
             7 => Self::Symbols,
-            8 => Self::Stroke,
             _ => Self::Qwerty,
         }
     }
@@ -57,9 +49,7 @@ impl KeyboardMode {
             Self::FourteenKey => 3,
             Self::Shuangpin => 4,
             Self::Wubi => 5,
-            Self::Zhuyin => 6,
             Self::Symbols => 7,
-            Self::Stroke => 8,
         }
     }
 
@@ -76,8 +66,6 @@ impl KeyboardMode {
             Self::FourteenKey => Some("FOURTEEN_KEY"),
             Self::Shuangpin => Some("SHUANGPIN"),
             Self::Wubi => Some("WUBI"),
-            Self::Zhuyin => Some("ZHUYIN"),
-            Self::Stroke => Some("STROKE"),
             Self::Numeric | Self::Symbols => None,
         }
     }

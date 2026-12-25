@@ -196,34 +196,6 @@ impl Engine {
         self.history.set_fresh_for(seconds);
     }
 
-    /// 設置是否啟用注音模式。開啟後鍵盤輸入按大千佈局解析。
-    pub fn set_zhuyin_mode(&mut self, on: bool) {
-        if self.zhuyin != on {
-            self.chain.clear_code_words();
-        }
-        self.zhuyin = on;
-        self.forget_span_cache();
-    }
-
-    /// 目前是否處於注音模式。
-    pub fn is_zhuyin_mode(&self) -> bool {
-        self.zhuyin
-    }
-
-    /// 设置是否启用笔画模式。开启后缓冲区按笔画（`h`/`s`/`p`/`n`/`z`/`?`/`'`）查询。
-    pub fn set_stroke_mode(&mut self, on: bool) {
-        if self.stroke != on {
-            self.chain.clear_code_words();
-        }
-        self.stroke = on;
-        self.forget_span_cache();
-    }
-
-    /// 当前是否处于笔画模式。
-    pub fn is_stroke_mode(&self) -> bool {
-        self.stroke
-    }
-
     /// 设繁体输出：候选与上屏文本在出 Core 时换成繁体，词库与学习数据仍是简体（见 [`crate::traditional`]）。
     /// 变体没变就不重建，建一次要把 OpenCC 的字典装起来。
     pub fn set_traditional(&mut self, variant: TraditionalVariant) {
@@ -275,7 +247,7 @@ impl Engine {
         }
     }
 
-    /// 当前的形码码表；`None` 表示走拼音（全拼 / 双拼 / 注音）。
+    /// 当前的形码码表；`None` 表示走拼音（全拼 / 双拼）。
     pub fn code_table(&self) -> Option<&CodeTable> {
         self.code.as_ref().map(|scheme| &scheme.table)
     }
@@ -305,30 +277,10 @@ impl Engine {
         self.phonetic
     }
 
-    /// 判斷注音模式下目前是否還需要輸入聲調。
-    /// 供殼（平台層）用來判斷空白鍵是應該進緩衝區作為聲調，還是直接用來選詞。
-    pub fn zhuyin_needs_tone(&self) -> bool {
-        if !self.zhuyin {
-            return false;
-        }
-        let raw = self.composition.text();
-        if raw.is_empty() {
-            return false;
-        }
-        let decoded = crate::zhuyin::decode(raw);
-        if let Some(last) = decoded.units().last() {
-            !last.complete && last.pinyin != "'"
-        } else {
-            false
-        }
-    }
-
     /// 组句中敲 `;` 是否该进缓冲区：微软 / 搜狗双拼里它是 ing 的韵母键，只在末尾有落单的声母时收，
     /// 其他时候仍是标点。问字模式（`?x`）看的是前缀之后的部分。
     pub fn takes_semicolon(&self) -> bool {
-        let body = self
-            .modes()
-            .question_body(self.composition.scope(), self.zhuyin);
+        let body = self.modes().question_body(self.composition.scope());
         self.shuangpin
             .as_deref()
             .filter(|layout| layout.uses_semicolon())
@@ -363,7 +315,6 @@ impl Engine {
         let modes = self.modes();
         c != ModeKeys::DISABLED
             && (self.shuangpin.is_some() || self.mixed())
-            && !self.zhuyin
             && (c == modes.expression || c == modes.question)
     }
 

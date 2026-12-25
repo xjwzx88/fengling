@@ -69,7 +69,7 @@ fn long_glosses_are_cut_with_an_ellipsis() {
 }
 
 #[test]
-fn japanese_glosses_carry_faint_kana_after_each_kanji_run() {
+fn glosses_render_as_plain_text() {
     let mut word = candidate("开发", &[(Some("v."), "開発する", false)]);
     word.senses[0].reading = Some("かいはつする".to_owned());
     let rows = rows(&[word], 1.0, chars);
@@ -77,23 +77,7 @@ fn japanese_glosses_carry_faint_kana_after_each_kanji_run() {
         rows[0].annotation,
         vec![
             ("v. ".to_owned(), Tone::Pos),
-            ("開発".to_owned(), Tone::Gloss),
-            ("(かいはつ)".to_owned(), Tone::Faint),
-            ("する".to_owned(), Tone::Gloss),
-        ]
-    );
-}
-
-#[test]
-fn kana_that_does_not_fit_is_cut_with_the_gloss() {
-    let mut line = candidate("床前明月光", &[(None, "床前明月光", false)]);
-    line.senses[0].reading = Some("しょうぜんめいげつこう".to_owned());
-    let rows = rows(&[line], 0.1, chars);
-    assert_eq!(
-        rows[0].annotation,
-        vec![
-            ("床前明月光".to_owned(), Tone::Gloss),
-            ("(しょうぜん…".to_owned(), Tone::Faint),
+            ("開発する".to_owned(), Tone::Gloss),
         ]
     );
 }

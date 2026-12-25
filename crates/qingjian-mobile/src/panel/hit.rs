@@ -34,9 +34,6 @@ pub enum PanelHit {
     /// 布局选择器切到英文 26 键。
     PickEnglish,
 
-    /// 布局选择器切到日语罗马音。
-    PickJapanese,
-
     /// 目录面板选中第 `idx` 个分类。
     SelectCategory(usize),
 

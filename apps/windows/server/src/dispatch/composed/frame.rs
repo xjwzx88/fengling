@@ -85,34 +85,6 @@ impl Router {
     fn composed_frame(&self) -> Frame {
         match &self.composed {
             None => Frame::default(),
-            Some(Composed::Vietnamese { text, candidates }) => Frame {
-                preedit: vec![PreeditSegment {
-                    text: text.clone(),
-                    kind: PreeditKind::Typed,
-                }],
-                preedit_mode: self.config.preedit,
-                cursor: text.chars().count(),
-                window_preedit: None,
-                candidates: CandidateList {
-                    items: candidates.clone(),
-                },
-                highlight: self.highlight.min(candidates.len().saturating_sub(1)),
-                page: 0,
-                page_count: 1,
-                layout: self.config.layout,
-                columns: 0,
-                column_ems: Vec::new(),
-                appearance: self.config.appearance,
-                aux_code_show: false,
-                translation_pos: false,
-                english_reading_ipa: false,
-                sentence: None,
-                notice: None,
-                symbol_panel: false,
-                panel_text_box: false,
-                syllable_jump_mask: 0,
-                differs: Vec::new(),
-            },
             Some(Composed::Raw { text, cursor }) => Frame {
                 preedit: vec![PreeditSegment {
                     text: text.clone(),

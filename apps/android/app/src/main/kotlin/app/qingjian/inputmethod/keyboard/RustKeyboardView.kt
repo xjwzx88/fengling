@@ -646,8 +646,6 @@ class RustKeyboardView(
         const val MODE_FOURTEEN_KEY = 3
         const val MODE_SHUANGPIN = 4
         const val MODE_WUBI = 5
-        const val MODE_ZHUYIN = 6
-        const val MODE_STROKE = 8
 
         const val PHASE_DOWN = 0
         const val PHASE_MOVE = 1

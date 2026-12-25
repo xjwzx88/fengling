@@ -23,7 +23,6 @@ pub mod english;
 pub mod fuzzy;
 pub mod history;
 mod i18n;
-pub mod japanese;
 pub mod misreading;
 pub mod nine_key;
 pub mod otp;
@@ -37,14 +36,12 @@ pub mod shortcut;
 pub mod shuangpin;
 pub mod spacing;
 pub mod storage;
-pub mod stroke;
 pub mod swipe;
 pub mod text;
+pub(crate) mod tone;
 pub mod touch_hint;
 pub mod traditional;
-pub mod vietnamese;
 pub mod voice;
-pub mod zhuyin;
 
 pub use chinese_glossary::ChineseGlossary;
 pub use custom_phrase::CustomPhrase;
@@ -77,7 +74,6 @@ pub use engine::{
 };
 pub use fuzzy::{CustomRule, FuzzyRules};
 pub use history::{DEFAULT_FRESH_SECONDS, InputHistory};
-pub use japanese::RomajiComposer;
 pub use misreading::{MisreadingEntry, MisreadingLineError, MisreadingTable};
 pub use panel::{
     NoPanelHistory, PANEL_COLUMNS, PanelGroup, PanelHistory, PanelSection, PanelUse, SymbolPanel,
@@ -90,7 +86,4 @@ pub use shuangpin::{Layout as ShuangpinLayout, Scheme as ShuangpinScheme};
 pub use swipe::{CornerDecoder, ShapeDecoder, SwipeDecoder, SwipeKey, SwipeLexicon, SwipePoint};
 pub use touch_hint::TouchHint;
 pub use traditional::{Traditional, TraditionalVariant};
-pub use vietnamese::{
-    TelexComposer, complete as complete_vietnamese, suggest as suggest_vietnamese,
-};
 pub use voice::{NoTranscriber, Transcriber, TranscriptEvent};

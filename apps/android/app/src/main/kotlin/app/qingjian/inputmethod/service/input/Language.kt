@@ -7,7 +7,6 @@ package app.qingjian.inputmethod.service.input
 enum class Language(val key: String, val title: String) {
     CHINESE("中", "中文"),
     ENGLISH("英", "English"),
-    JAPANESE("日", "日本語"),
     ;
 
     companion object {

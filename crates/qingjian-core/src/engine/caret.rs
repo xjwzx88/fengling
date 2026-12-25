@@ -19,7 +19,6 @@ impl Engine {
             index,
             self.shuangpin.is_some(),
             self.nine_key,
-            self.stroke,
         ) else {
             return false;
         };
@@ -43,7 +42,6 @@ fn text_cursor(
     index: usize,
     shuangpin: bool,
     nine_key: bool,
-    stroke: bool,
 ) -> Option<usize> {
     if query.correction.is_some() || query.aux.is_some() {
         return None;
@@ -57,7 +55,7 @@ fn text_cursor(
     let typed = &marked[held..];
     let at = index - held;
     let text = query.text.as_str();
-    if stroke || (shuangpin && query.shuangpin_raw_preedit) {
+    if shuangpin && query.shuangpin_raw_preedit {
         return Some(
             text.char_indices()
                 .nth(at)

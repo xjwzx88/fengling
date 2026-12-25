@@ -1,7 +1,5 @@
 //! 输入语言的切换与配对语言。
 
-use qingjian_core::RomajiComposer;
-
 use crate::session::input::InputSession;
 use crate::session::{InputLanguage, ShellCommand};
 
@@ -21,11 +19,6 @@ impl InputSession {
         self.language == InputLanguage::Chinese
     }
 
-    /// 当前是否日语罗马音模式。
-    pub fn japanese_mode(&self) -> bool {
-        self.language == InputLanguage::Japanese
-    }
-
     /// 配置「换语言时保留中文」。
     pub fn set_keep_chinese(&mut self, keep_chinese: bool) {
         self.keep_chinese = keep_chinese;
@@ -34,7 +27,7 @@ impl InputSession {
         }
     }
 
-    /// 点按语言键：在当前语言与配对语言之间切换（组句中先将原始输入或假名上屏）。
+    /// 点按语言键：在当前语言与配对语言之间切换（组句中先将原始输入上屏）。
     pub fn toggle_language(&mut self) -> Option<ShellCommand> {
         let next = self.partner;
         self.partner = self.language;
@@ -91,18 +84,8 @@ impl InputSession {
         let settled = self.settle();
         self.language = next;
         match next {
-            InputLanguage::Chinese => {
-                self.engine.set_english_mode(false);
-                self.kana = None;
-            }
-            InputLanguage::English => {
-                self.engine.set_english_mode(true);
-                self.kana = None;
-            }
-            InputLanguage::Japanese => {
-                self.engine.set_english_mode(false);
-                self.kana = Some(RomajiComposer::default());
-            }
+            InputLanguage::Chinese => self.engine.set_english_mode(false),
+            InputLanguage::English => self.engine.set_english_mode(true),
         }
         self.refresh();
         settled

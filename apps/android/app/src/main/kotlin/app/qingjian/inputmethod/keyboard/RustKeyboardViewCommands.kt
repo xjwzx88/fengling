@@ -13,8 +13,6 @@ import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_NINE_KE
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_QWERTY
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_SHUANGPIN
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_WUBI
-import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_ZHUYIN
-import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_STROKE
 import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.ToolbarTool
 import java.io.File
@@ -101,8 +99,6 @@ internal fun RustKeyboardView.layoutToMode(layout: Settings.Layout): Int = when 
     Settings.Layout.FOURTEEN_KEY -> MODE_FOURTEEN_KEY
     Settings.Layout.SHUANGPIN -> MODE_SHUANGPIN
     Settings.Layout.WUBI -> MODE_WUBI
-    Settings.Layout.ZHUYIN -> MODE_ZHUYIN
-    Settings.Layout.STROKE -> MODE_STROKE
 }
 
 internal fun RustKeyboardView.applySettingsToHandle(h: Long, current: Settings, currentDark: Boolean) {

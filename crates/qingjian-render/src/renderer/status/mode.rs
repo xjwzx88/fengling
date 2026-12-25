@@ -6,9 +6,4 @@ pub enum StatusMode {
     Chinese,
 
     English,
-
-    Vietnamese,
-
-    /// 中文，开着大千注音。
-    Zhuyin,
 }

@@ -52,13 +52,11 @@ mod single_chars;
 mod spacing;
 mod spelling;
 mod split_reading;
-mod stroke;
 mod traditional;
 mod umlaut;
 mod vocabulary;
 mod voice;
 mod zero_initial;
-mod zhuyin;
 
 use std::collections::HashMap;
 

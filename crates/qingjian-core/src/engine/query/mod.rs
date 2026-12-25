@@ -23,7 +23,6 @@ mod phonetic;
 mod result;
 mod shuangpin_abbr;
 mod snapshot;
-mod stroke;
 
 pub(in crate::engine) use converting::sentence_display_limit;
 pub(in crate::engine) use direct_aux::DirectAuxSnapshot;
@@ -64,7 +63,7 @@ impl Engine {
                     Query::custom_only(
                         &self.composition.typed_text(),
                         self.composition.cursor(),
-                        self.shuangpin.is_some() || self.zhuyin,
+                        self.shuangpin.is_some(),
                         self.shuangpin.is_some() && self.shuangpin_raw_preedit,
                         self.shuangpin.is_some() && self.shuangpin_raw_window,
                         self.composition.scope(),
@@ -197,21 +196,16 @@ impl Engine {
         if self.nine_key {
             return Ok(self.query_nine_key(keys, rest, start));
         }
-        // 笔画输入法（含 `?` 通配符）同样要赶在问字模式与原样上屏之前分岔
-        if self.stroke {
-            return Ok(self.query_stroke(keys, rest, start));
-        }
-        if self.modes().is_expression(keys, self.zhuyin) {
+        if self.modes().is_expression(keys) {
             return Ok(self.query_expression(keys, rest, start));
         }
-        if self.modes().is_question(keys, self.zhuyin) {
+        if self.modes().is_question(keys) {
             return Ok(self.query_question(keys, rest, start));
         }
         if is_raw(
             keys,
             self.modes(),
             self.shuangpin.as_deref(),
-            self.zhuyin,
             &self.fuzzy,
             self.direct_aux_active().then_some(self.aux_gather_key),
         ) {

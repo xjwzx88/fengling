@@ -186,7 +186,6 @@ impl Engine {
                     && item.coverage >= whole
                     && !item.altered()
                     && item.abbreviated == 0
-                    && item.tone_cost == 0
                     && digit_context::is_unit(item.hit.text)
             });
             match unit {
@@ -411,7 +410,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest,
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: self.shuangpin.is_some() && self.shuangpin_raw_preedit,
             shuangpin_raw_window: self.shuangpin.is_some() && self.shuangpin_raw_window,
             typed_display,

@@ -17,7 +17,7 @@ use crate::surface::icons::PanelIcon;
 use crate::theme::MobilePalette;
 use bamboo_slip::{Canvas, FontWeight, TextPainter};
 
-pub(in crate::panel) const PICKER_CHOICES: [PickerChoice; 9] = [
+pub(in crate::panel) const PICKER_CHOICES: [PickerChoice; 6] = [
     PickerChoice {
         target: PickerTarget::Chinese(KeyboardMode::NineKey),
         glyph: "拼",
@@ -49,28 +49,10 @@ pub(in crate::panel) const PICKER_CHOICES: [PickerChoice; 9] = [
         label: "五笔 86 版",
     },
     PickerChoice {
-        target: PickerTarget::Chinese(KeyboardMode::Zhuyin),
-        glyph: "ㄅ",
-        keys: "",
-        label: "注音 大千",
-    },
-    PickerChoice {
-        target: PickerTarget::Chinese(KeyboardMode::Stroke),
-        glyph: "笔",
-        keys: "5",
-        label: "笔画",
-    },
-    PickerChoice {
         target: PickerTarget::English,
         glyph: "EN",
         keys: "26",
         label: "英文 26 键",
-    },
-    PickerChoice {
-        target: PickerTarget::Japanese,
-        glyph: "あ",
-        keys: "26",
-        label: "日语 罗马音",
     },
 ];
 
@@ -184,7 +166,6 @@ pub(in crate::panel) fn hit_layout_picker(
             return Some(match PICKER_CHOICES[idx].target {
                 PickerTarget::Chinese(mode) => PanelHit::PickMode(mode),
                 PickerTarget::English => PanelHit::PickEnglish,
-                PickerTarget::Japanese => PanelHit::PickJapanese,
             });
         }
     }
@@ -215,6 +196,5 @@ pub(in crate::panel) fn is_picker_selected(
     match target {
         PickerTarget::Chinese(mode) => language == InputLanguage::Chinese && mode == current_mode,
         PickerTarget::English => language == InputLanguage::English,
-        PickerTarget::Japanese => language == InputLanguage::Japanese,
     }
 }

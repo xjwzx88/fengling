@@ -19,7 +19,6 @@ impl Engine {
     /// 改走字节偏移音节 DAG，让双字母声母与拆成两个单字母声母的所有组合在一次 Viterbi 里竞争。
     pub(in crate::engine) fn is_ambiguous_abbreviated(&self, best: &Segmentation) -> bool {
         self.shuangpin.is_none()
-            && !self.zhuyin
             && best.letters() >= MIN_ABBR_LATTICE_LETTERS
             && best.syllables.len() >= 2
             && best.syllables.iter().all(|s| !s.complete)

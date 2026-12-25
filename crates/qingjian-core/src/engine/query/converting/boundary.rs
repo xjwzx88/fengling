@@ -18,7 +18,6 @@ impl Engine {
         raw: &Conversion,
     ) -> Option<Conversion> {
         if !self.spelling_correction
-            || self.zhuyin
             || self.nine_key
             || raw.word_count() <= 1
             || raw.altered()

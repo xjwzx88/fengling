@@ -9,9 +9,6 @@ use crate::session::input::MAX_CANDIDATES;
 impl InputSession {
     /// 焦点切换或键盘收起时清空组句并把学习数据落盘。
     pub fn reset(&mut self) {
-        if let Some(kana) = &mut self.kana {
-            kana.clear();
-        }
         self.engine.clear();
         self.engine.cancel_composition_prediction();
         self.engine.break_chain();
@@ -105,25 +102,6 @@ impl InputSession {
         self.cloud_inserted = None;
         self.last_noted_indices.clear();
         self.batch = 0;
-        if let Some(kana) = &self.kana {
-            self.raw_candidates.items.clear();
-            self.engine.note_displayed(std::iter::empty());
-            self.single_chars = false;
-            if kana.is_empty() {
-                self.preedit.clear();
-                self.preedit_cursor = 0;
-                self.display_candidates.clear();
-            } else {
-                self.preedit = kana.preedit();
-                self.preedit_cursor = self.preedit.chars().count();
-                self.display_candidates = kana
-                    .candidates()
-                    .into_iter()
-                    .map(DisplayCandidate::plain)
-                    .collect();
-            }
-            return;
-        }
         if self.engine.composition().is_empty() {
             self.raw_candidates.items.clear();
             self.engine.note_displayed(std::iter::empty());

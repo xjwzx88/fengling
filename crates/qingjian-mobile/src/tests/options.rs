@@ -342,22 +342,8 @@ fn contacts_forgettable_nine_key_flick_english_shift_zhuyin_and_game_keyboard() 
     );
     kb.reset_session();
 
-    // 6) 注音模式回车 / settle_session 提交首候选汉字而非大千 ASCII
+    // 6) 功能面板支持动态显示「游戏键盘」并点击触发 ToggleGameKeyboard
     let _ = kb.choose_language(crate::InputLanguage::Chinese);
-    kb.set_mode(KeyboardMode::Zhuyin);
-    for (i, code) in ['s', 'u', '3'].into_iter().enumerate() {
-        let (x, y) = find_key_center(&kb, |a| matches!(a, KeyAction::ZhuyinKey(c) if *c == code));
-        let _ = tap_at(&mut kb, 46 + i as u64, x, y, 4500 + i as u64 * 40);
-    }
-    assert!(
-        !kb.session().candidates().is_empty(),
-        "注音 su3 应产出「你」候选"
-    );
-    let expected = kb.session().candidates()[0].word.clone();
-    let settled = kb.settle_session();
-    assert_eq!(settled, vec![ShellCommand::CommitText(expected)]);
-
-    // 7) 功能面板支持动态显示「游戏键盘」并点击触发 ToggleGameKeyboard
     kb.set_mode(KeyboardMode::Qwerty);
     kb.set_game_keyboard(Some(false));
     kb.set_panel(ActivePanel::functions(0));

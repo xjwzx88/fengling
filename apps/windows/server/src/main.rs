@@ -263,16 +263,6 @@ fn main() -> ExitCode {
     qingjian_windows_server::clipboard_process::sync(config.clipboard.enabled);
     let router_config = RouterConfig::from(&config);
     let mut router = Router::new(engine, router_config.clone());
-    let vietnamese_words = generated(&root, "vietnamese.qj").and_then(|path| {
-        match qingjian_dictionary::WordList::from_path(&path) {
-            Ok(words) => Some(words),
-            Err(error) => {
-                tracing::warn!(%error, path = %path.display(), "vietnamese word list unreadable");
-                None
-            }
-        }
-    });
-    router.set_vietnamese_words(vietnamese_words);
     router.configure_local_model(
         dispatch::ModelDirs {
             downloaded: user.as_ref().map(UserDirs::models),

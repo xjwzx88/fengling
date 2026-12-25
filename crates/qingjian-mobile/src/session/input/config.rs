@@ -169,8 +169,6 @@ impl InputSession {
 
     pub(in crate::session::input) fn sync_scheme_to_engine(&mut self) {
         self.engine.set_nine_key(false);
-        self.engine.set_zhuyin_mode(false);
-        self.engine.set_stroke_mode(false);
         self.engine.set_shuangpin(None);
         self.engine.set_code_scheme(None);
         self.engine.set_phonetic(true);
@@ -208,12 +206,6 @@ impl InputSession {
                 self.engine
                     .set_phonetic(scheme.is_none() || self.wubi_mixed);
                 self.engine.set_code_scheme(scheme);
-            }
-            KeyboardMode::Zhuyin => {
-                self.engine.set_zhuyin_mode(true);
-            }
-            KeyboardMode::Stroke => {
-                self.engine.set_stroke_mode(true);
             }
         }
     }

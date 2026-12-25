@@ -710,18 +710,8 @@ impl Engine {
         &self,
         patterns: &[qingjian_dictionary::SyllablePattern<'_>],
     ) -> Vec<Option<u8>> {
-        let Some(decoded) = self.decode(self.composition.scope()) else {
-            return Vec::new();
-        };
-        let Some(segmentation) = decoded.segmentation() else {
-            return Vec::new();
-        };
-        let aligned = patterns.len() <= segmentation.syllables.len()
-            && patterns
-                .iter()
-                .zip(&segmentation.syllables)
-                .all(|(pattern, syllable)| pattern.text == syllable.text);
-        if aligned { decoded.tones() } else { Vec::new() }
+        let _ = patterns;
+        Vec::new()
     }
 
     /// 重排后的整句路径，最好的在前。`want` 是调用方要几条：只要一条时没接模型就只算一条

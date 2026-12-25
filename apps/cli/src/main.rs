@@ -480,7 +480,6 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     engine.set_shuangpin_abbreviation(
         args.shuangpin_abbreviation || config.general.shuangpin_abbreviation,
     );
-    engine.set_zhuyin_mode(scheme == Scheme::Zhuyin);
     engine.set_nine_key(args.nine_key || args.fourteen_key);
     if args.fourteen_key {
         engine.set_keypad(qingjian_core::nine_key::Keypad::Fourteen);

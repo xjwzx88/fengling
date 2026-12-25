@@ -38,10 +38,6 @@ object KeyboardLayout {
     private const val MIDDLE_HINTS_ZH = "~!@#%“”*?"
     private const val BOTTOM_HINTS = "()-_:;/"
 
-    /** 日语罗马音的角标：二排换成 ¥ 与日文括号「」，三排是引号与句读。 */
-    private const val MIDDLE_HINTS_JA = "@#¥_&「」()"
-    private const val BOTTOM_HINTS_JA = "*\"':;!?"
-
     private fun letters(row: String, hints: String) = row.zip(hints) { char, hint -> Key.Letter(char, hint.toString()) }
 
     /** 底排：两个切换键、逗号、空格、句号、中英、回车。中文的逗号句号走 Core 的标点转换（[fullWidth] 只管键上印什么）。 */
@@ -62,26 +58,11 @@ object KeyboardLayout {
         bottomRow(Key.SymbolPage("!?#", 1.25f), Key.NumberPage("123"), chinese = false)
     }
 
-    fun qwerty(chinese: Boolean, japanese: Boolean = false, fullWidth: Boolean = true): List<List<Key>> = if (japanese) {
-        japaneseRows()
-    } else {
-        listOf(
-            letters("qwertyuiop", TOP_HINTS),
-            letters("asdfghjkl", if (chinese) MIDDLE_HINTS_ZH else MIDDLE_HINTS_EN),
-            listOf(Key.Shift) + letters("zxcvbnm", BOTTOM_HINTS) + Key.Backspace,
-            lettersBottom(chinese, fullWidth),
-        )
-    }
-
-    /**
-     * 日语罗马音：二排末尾补一个长音「ー」（敲罗马音的 `-`）占满十格；
-     * 底排与拼音同宽，标点是「、」「。」。
-     */
-    private fun japaneseRows() = listOf(
+    fun qwerty(chinese: Boolean, fullWidth: Boolean = true): List<List<Key>> = listOf(
         letters("qwertyuiop", TOP_HINTS),
-        letters("asdfghjkl", MIDDLE_HINTS_JA) + Key.Text("ー"),
-        listOf(Key.Shift) + letters("zxcvbnm", BOTTOM_HINTS_JA) + Key.Backspace,
-        listOf(Key.SymbolPage("!?#", 1.25f), Key.NumberPage("123"), Key.Text("、"), Key.Space(), Key.Text("。"), Key.Language, Key.Enter()),
+        letters("asdfghjkl", if (chinese) MIDDLE_HINTS_ZH else MIDDLE_HINTS_EN),
+        listOf(Key.Shift) + letters("zxcvbnm", BOTTOM_HINTS) + Key.Backspace,
+        lettersBottom(chinese, fullWidth),
     )
 
     /**
@@ -144,34 +125,6 @@ object KeyboardLayout {
 
     /** 末排单字母的 M 比并键窄些（照常见十四键）；二排的 L 不缩，凑满一排。 */
     private const val PAIR_SINGLE = 0.65f
-
-    /** 大千键位：注音符号与它在电脑键盘上的键，一行行对齐（同 Core 的 `zhuyin::map_key`）。 */
-    private val ZHUYIN_ROWS = listOf(
-        "1234567890-" to "ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ",
-        "qwertyuiop" to "ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ",
-        "asdfghjkl;" to "ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ",
-        "zxcvbnm,./" to "ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ",
-    )
-
-    /**
-     * 注音大千：四排注音照电脑大千键位排，首排 11 个键（含声调）略窄，
-     * 末排右边是删除；底排与拼音全键盘一样。空格是一声（还缺声调时），见 Session::space。
-     */
-    fun zhuyin(fullWidth: Boolean = true): List<List<Key>> {
-        fun row(codes: String, symbols: String, weight: Float) =
-            codes.zip(symbols) { code, symbol -> Key.Zhuyin(code, symbol.toString(), weight) }
-        val (top, second, third, bottom) = ZHUYIN_ROWS
-        return listOf(
-            row(top.first, top.second, UNITS_PER_ROW / top.first.length),
-            row(second.first, second.second, 1f),
-            row(third.first, third.second, 1f),
-            row(bottom.first, bottom.second, ZHUYIN_BOTTOM_WIDTH) + Key.Backspace,
-            lettersBottom(chinese = true, fullWidth),
-        )
-    }
-
-    /** 注音末排十个键的宽，给删除留出位置。 */
-    private const val ZHUYIN_BOTTOM_WIDTH = 0.85f
 
     /** 数字键盘左列的符号，可以上下拖（与九宫格拼音列同一个控件）。 */
     val NUMBER_SIDE = listOf("%", "/", "-", "+", "=", "*", ",", ":", "(", ")", "#", "\$")

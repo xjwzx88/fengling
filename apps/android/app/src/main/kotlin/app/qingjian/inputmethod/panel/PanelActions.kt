@@ -49,13 +49,8 @@ interface PanelActions {
     /** 选了英文 26 键：切到英文（全键盘），拼音布局不动，中英键切回来还是它。 */
     fun chooseEnglish()
 
-    /** 选了日语罗马音（测试版：假名 + 小词表汉字）。 */
-    fun chooseJapanese()
-
     /** 现在是不是英文，键盘选择里给它打勾。 */
     val english: Boolean
-
-    val japanese: Boolean
 
     /** 就地改一个开关设置（[Settings] 里的键）。 */
     fun setToggle(key: String, on: Boolean)

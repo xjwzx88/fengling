@@ -8,11 +8,9 @@ use qingjian_dictionary::{Match, SyllablePattern};
 use super::{
     Context, Conversion, EMITTED_SPAN_POOL, LanguageModel, MAX_WORD_SYLLABLES, MIN_PARTIAL_LETTERS,
     NBEST_HISTORIES, Personal, SECONDARY_PENALTY, SearchInput, SearchLimits, SentenceWord,
-    SpanCache, SpanWord, TONE_PENALTY, fallback_log_prob, kept_hits, reading_cost,
-    transition_log_prob,
+    SpanCache, SpanWord, fallback_log_prob, kept_hits, reading_cost, transition_log_prob,
 };
 use crate::ranking::path_weight_bonus;
-use crate::zhuyin::tone;
 
 mod diverse;
 mod lattice;
@@ -442,7 +440,7 @@ where
     C: Fn(usize, &str) -> f64,
 {
     let alternatives = span.iter().any(|p| p.len() > 1);
-    let has_tones = tones.iter().any(Option::is_some);
+    let _ = tones;
     let filter_aux = !input.aux_codes.is_empty() && aux_span.iter().any(Option::is_some);
     // 得分先算好再排：单字母简拼的格子能命中几千条，比较器里每次查两张表会让排序占掉十几毫秒
     // 词频 0 的生僻字不进词图，用户自己选过的除外：`keneng` 按 `ken eng` 切时有了 鞥 就会读出 肯鞥，压过敲错边读出的 可能
@@ -477,17 +475,13 @@ where
                 cached_penalty = p;
                 p
             };
-            let tone = if has_tones {
-                f64::from(tone::cost(m.text, m.syllables(), tones)) * TONE_PENALTY
-            } else {
-                0.0
-            };
+            let tone = 0.0;
             // 补充词库的片段多，不打折会把敲错边上的常用词（`zanen` 的 咱们）挤出格子
-            let discount = if penalty == 0.0 && tone == 0.0 && !m.secondary {
+            let discount = if penalty == 0.0 && !m.secondary {
                 1.0
             } else {
                 let secondary = if m.secondary { -SECONDARY_PENALTY } else { 0.0 };
-                (-(penalty + tone + secondary)).exp()
+                (-(penalty + secondary)).exp()
             };
             let score = f64::from(m.frequency.max(1)) * (1.0 + f64::from(seen)) * discount;
             scored.push((score, penalty, tone, m));

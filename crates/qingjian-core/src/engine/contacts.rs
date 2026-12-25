@@ -6,7 +6,7 @@ use super::Engine;
 use crate::candidate::{Candidate, CandidateKind};
 use crate::contacts::{Contact, ContactBook};
 use crate::sentence::is_han;
-use crate::zhuyin::tone;
+use crate::tone;
 
 /// 整段输入对得上的名字最靠后排在第几位（从 0 数）：第一位留给原本的首选，名字紧跟在后面，
 /// 不压过最常用的那个词（简拼 `zw` 撞的词很多）。

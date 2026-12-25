@@ -83,7 +83,6 @@ Source: "{#Repo}\apps\windows\tsf\resources\qingjian.ico"; DestDir: "{app}"; Fla
 Source: "{#Repo}\data\generated\dict.qj";               DestDir: "{app}\data\generated"; Flags: ignoreversion
 Source: "{#Repo}\data\generated\zhangju-full.qjm";      DestDir: "{app}\data\generated"; Flags: ignoreversion
 Source: "{#Repo}\data\generated\english.qj";            DestDir: "{app}\data\generated"; Flags: ignoreversion
-Source: "{#Repo}\data\generated\vietnamese.qj";         DestDir: "{app}\data\generated"; Flags: ignoreversion
 Source: "{#Repo}\data\generated\reigns.tsv";            DestDir: "{app}\data\generated"; Flags: ignoreversion
 Source: "{#Repo}\data\generated\misreadings.tsv";       DestDir: "{app}\data\generated"; Flags: ignoreversion
 Source: "{#Repo}\data\generated\chars\*.tsv";          DestDir: "{app}\data\generated\chars"; Flags: ignoreversion

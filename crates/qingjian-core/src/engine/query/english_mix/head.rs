@@ -41,7 +41,6 @@ impl Engine {
     /// 双拼同理（`githubvhhc` → GitHub + 账号）。与 [`Self::split_english_tail`] 对称。
     pub(crate) fn split_english_head(&self, scope: &str) -> Option<EnglishHead> {
         if !self.english_in_chinese
-            || self.zhuyin
             || scope.len() < MIN_ENGLISH_TAIL_LETTERS + MIN_ENGLISH_TAIL_HEAD_LETTERS
         {
             return None;
@@ -309,7 +308,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest: rest.to_owned(),
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: self.shuangpin.is_some() && self.shuangpin_raw_preedit,
             shuangpin_raw_window: self.shuangpin.is_some() && self.shuangpin_raw_window,
             typed_display,

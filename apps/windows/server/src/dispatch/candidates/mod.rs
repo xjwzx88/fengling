@@ -44,7 +44,7 @@ impl Router {
     pub(super) fn input_mode(&self) -> Mode {
         Mode {
             english: self.english,
-            input: input_indicator(self.english, self.vietnamese_mode).to_owned(),
+            input: input_indicator(self.english).to_owned(),
             traditional: self.config.traditional,
             full_width: self.full_width_for(self.english),
             scheme: self.scheme_name(),

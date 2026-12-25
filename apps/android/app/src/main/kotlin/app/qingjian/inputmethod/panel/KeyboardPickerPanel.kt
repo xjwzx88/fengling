@@ -23,9 +23,9 @@ class KeyboardPickerPanel(
     headerHeight: Float,
     private val current: Settings.Layout,
 ) : PanelView(context, palette, actions, headerHeight) {
-    private enum class Mode { CHINESE, ENGLISH, JAPANESE }
+    private enum class Mode { CHINESE, ENGLISH }
 
-    /** 一种输入方式；英文、日语不改中文布局，[layout] 为 null。 */
+    /** 一种输入方式；英文不改中文布局，[layout] 为 null。 */
     private class Choice(val mode: Mode, val layout: Settings.Layout?, val glyph: String, val keys: String, val label: String)
 
     private val choices = listOf(
@@ -34,16 +34,10 @@ class KeyboardPickerPanel(
         Choice(Mode.CHINESE, Settings.Layout.FOURTEEN_KEY, "拼", "14", "拼音 14 键"),
         Choice(Mode.CHINESE, Settings.Layout.SHUANGPIN, "双", "26", "双拼"),
         Choice(Mode.CHINESE, Settings.Layout.WUBI, "五", "86", "五笔 86 版"),
-        Choice(Mode.CHINESE, Settings.Layout.ZHUYIN, "ㄅ", "", "注音 大千"),
         Choice(Mode.ENGLISH, null, "EN", "26", "英文 26 键"),
-        Choice(Mode.JAPANESE, null, "あ", "26", "日语 罗马音"),
     )
 
-    private val mode = when {
-        actions.japanese -> Mode.JAPANESE
-        actions.english -> Mode.ENGLISH
-        else -> Mode.CHINESE
-    }
+    private val mode = if (actions.english) Mode.ENGLISH else Mode.CHINESE
 
     private fun chosen(choice: Choice) = choice.mode == mode && (mode != Mode.CHINESE || choice.layout == current)
 
@@ -101,7 +95,6 @@ class KeyboardPickerPanel(
             when (choice.mode) {
                 Mode.CHINESE -> choice.layout?.let(actions::chooseLayout)
                 Mode.ENGLISH -> actions.chooseEnglish()
-                Mode.JAPANESE -> actions.chooseJapanese()
             }
         }
     }

@@ -283,8 +283,6 @@ class HomePage(
             Settings.Layout.FOURTEEN_KEY -> R.string.layout_fourteen_short
             Settings.Layout.SHUANGPIN -> R.string.layout_shuangpin
             Settings.Layout.WUBI -> R.string.layout_wubi_short
-            Settings.Layout.ZHUYIN -> R.string.layout_zhuyin_short
-            Settings.Layout.STROKE -> R.string.layout_stroke_short
         }
     }
 }

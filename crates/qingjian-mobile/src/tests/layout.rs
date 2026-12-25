@@ -102,19 +102,8 @@ fn fourteen_key_shuangpin_and_numeric_return_to_primary() {
 }
 
 #[test]
-fn zhuyin_layout_and_options_json() {
+fn options_json_updates_punctuation_layout() {
     let mut kb = sample_keyboard(SurfaceMetrics::default());
-
-    // 注音大千应有 5 排键位（含 ㄅ 键）且可正常渲染
-    kb.set_mode(KeyboardMode::Zhuyin);
-    assert!(
-        kb.layout()
-            .keys
-            .iter()
-            .any(|k| matches!(k.action, KeyAction::ZhuyinKey('1')) && k.label == "ㄅ")
-    );
-    let dirty = kb.render().expect("zhuyin render");
-    assert!(!dirty.is_empty());
 
     // 从 JSON 同步输入选项：关掉全角标点应更新布局标点键
     kb.set_mode(KeyboardMode::Qwerty);
@@ -132,46 +121,10 @@ fn zhuyin_layout_and_options_json() {
 }
 
 #[test]
-fn japanese_romaji_symbols_subpage_and_left_thumb_catalog() {
+fn symbols_subpage_and_left_thumb_catalog() {
     let mut kb = sample_keyboard(SurfaceMetrics::default());
 
-    // 1) 切到日语罗马音布局并打 "nihon" + 长音 "-"
-    kb.choose_language(crate::InputLanguage::Japanese);
-    assert_eq!(kb.language(), crate::InputLanguage::Japanese);
-    assert_eq!(kb.partner(), crate::InputLanguage::Chinese);
-    assert!(
-        kb.layout()
-            .keys
-            .iter()
-            .any(|k| k.label == "ー" && matches!(k.action, KeyAction::Letter { ch: '-', .. })),
-        "日语布局应包含长音键 ー"
-    );
-
-    for (i, ch) in "nihon".chars().enumerate() {
-        let (x, y) = find_key_center(
-            &kb,
-            |a| matches!(a, KeyAction::Letter { ch: c, .. } if *c == ch),
-        );
-        tap_at(&mut kb, 1, x, y, 10 + i as u64 * 30);
-    }
-    assert!(
-        kb.session()
-            .candidates()
-            .iter()
-            .any(|c| c.word.contains("にほ")),
-        "日语罗马音应产出平假名候选: {:?}",
-        kb.session().candidates()
-    );
-    let (rx, ry) = find_key_center(&kb, |a| matches!(a, KeyAction::Return));
-    let commit = tap_at(&mut kb, 1, rx, ry, 200);
-    assert!(
-        commit
-            .iter()
-            .any(|c| matches!(c, ShellCommand::CommitText(s) if s.contains("にほ"))),
-        "日语回车应上屏平假名: {commit:?}"
-    );
-
-    // 2) 切到常用符号子页再返回主布局
+    // 切到常用符号子页再返回主布局
     kb.choose_language(crate::InputLanguage::Chinese);
     kb.set_mode(KeyboardMode::Symbols);
     assert_eq!(kb.mode(), KeyboardMode::Symbols);

@@ -1,4 +1,4 @@
-//! 打字：字母、九宫格、十四键、注音、分隔符与标点，滑行输入与空格。
+//! 打字：字母、九宫格、十四键、分隔符与标点，滑行输入与空格。
 
 use qingjian_core::{SwipeKey, SwipeLexicon, SwipePoint, TouchHint};
 
@@ -8,7 +8,7 @@ use crate::session::ShellCommand;
 use crate::session::input::InputSession;
 
 impl InputSession {
-    /// 输入一个字母键（全拼 / 双拼 / 五笔 / 英文 / 日语罗马音）。
+    /// 输入一个字母键（全拼 / 双拼 / 五笔 / 英文）。
     pub fn push_letter(&mut self, ch: char, upper: bool) -> Option<ShellCommand> {
         self.push_letter_with_hint(ch, upper, None)
     }
@@ -27,18 +27,6 @@ impl InputSession {
                 ch.to_ascii_lowercase()
             };
             return Some(ShellCommand::CommitText(out.to_string()));
-        }
-        if let Some(kana) = &mut self.kana {
-            if upper && ch.is_ascii_alphabetic() {
-                let mut commit = kana.hiragana();
-                kana.clear();
-                commit.push(ch.to_ascii_uppercase());
-                self.refresh();
-                return Some(ShellCommand::CommitText(commit));
-            }
-            kana.push(ch.to_ascii_lowercase());
-            self.refresh();
-            return None;
         }
         if !self.chinese_mode() {
             let letter = if upper {
@@ -107,33 +95,20 @@ impl InputSession {
 
     /// 九宫格 / 十四键组句期间长按选中小写字母：直接推入当前缓冲区定下这一位字母。
     pub fn push_raw_letter(&mut self, ch: char) {
-        if self.kana.is_some() || !self.is_composing() {
+        if !self.is_composing() {
             return;
         }
         self.engine.push(ch.to_ascii_lowercase());
         self.refresh();
     }
 
-    /// 组句中提交首候选（无候选则原样提交原始字母；日语提交平假名）。
+    /// 组句中提交首候选（无候选则原样提交原始字母）。
     pub fn select_first_or_raw(&mut self) -> Vec<ShellCommand> {
         let mut commands = Vec::new();
-        if let Some(kana) = &mut self.kana {
-            if !kana.is_empty() {
-                let committed = kana.hiragana();
-                kana.clear();
-                if !committed.is_empty() {
-                    commands.push(ShellCommand::CommitText(committed));
-                }
-                self.refresh();
-            }
-            return commands;
-        }
         if !self.is_composing() {
             return commands;
         }
-        let committed = if self.typing_strokes() {
-            self.commit_every_segment()
-        } else if let Some(first) = self.raw_candidates.items.first().cloned() {
+        let committed = if let Some(first) = self.raw_candidates.items.first().cloned() {
             let text = self.engine.commit(&first);
             if text.is_empty() {
                 self.engine.take_raw()
@@ -179,36 +154,6 @@ impl InputSession {
         }
     }
 
-    /// 输入大千注音键码（对应电脑键盘 ASCII 键码）。
-    pub fn push_zhuyin(&mut self, code: char) -> Option<ShellCommand> {
-        if self.direct_input || !self.chinese_mode() {
-            return Some(ShellCommand::CommitText(code.to_string()));
-        }
-        if self.active_mode != KeyboardMode::Zhuyin {
-            self.active_mode = KeyboardMode::Zhuyin;
-            self.sync_scheme_to_engine();
-        }
-        self.engine.push(code);
-        self.refresh();
-        None
-    }
-
-    /// 输入笔画键码（`h`/`s`/`p`/`n`/`z`/`?`）。
-    pub fn push_stroke(&mut self, code: char) -> Option<ShellCommand> {
-        if self.direct_input || !self.chinese_mode() {
-            return Some(ShellCommand::CommitText(
-                qingjian_core::stroke::display_char(code).to_string(),
-            ));
-        }
-        if self.active_mode != KeyboardMode::Stroke {
-            self.active_mode = KeyboardMode::Stroke;
-            self.sync_scheme_to_engine();
-        }
-        self.engine.push(code);
-        self.refresh();
-        None
-    }
-
     /// 中文标点键转换（经 Core 处理全半角与数字后的小数点、引号配对）。
     pub fn punctuate(&mut self, half: char) -> String {
         if self.direct_input || self.plain_punctuation || !self.chinese_mode() {
@@ -244,13 +189,6 @@ impl InputSession {
         self.refresh();
     }
 
-    /// 笔画左侧栏点选一个高频偏旁部首。
-    pub fn apply_stroke_radical(&mut self, label: &str) {
-        if self.engine.apply_stroke_radical(label) {
-            self.refresh();
-        }
-    }
-
     /// 滑行输入解码：中文按拼音词库、英文按英文词表解出字母串后推入组句；
     /// 直通/关英文候选/非组句态按住 Shift 时按 Shift 大小写直接上屏。
     pub fn apply_swipe(
@@ -259,7 +197,7 @@ impl InputSession {
         keys: &[SwipeKey],
         shift: ShiftState,
     ) -> Option<ShellCommand> {
-        if trace.len() < 2 || keys.is_empty() || self.japanese_mode() {
+        if trace.len() < 2 || keys.is_empty() {
             return None;
         }
         let lexicon = if !self.chinese_mode() {
@@ -310,23 +248,11 @@ impl InputSession {
         None
     }
 
-    /// 空格键：注音音节缺声调时补一声；组句中上屏首选（无候选则原样上屏）；非组句收起联想并插入空格。
+    /// 空格键：组句中上屏首选（无候选则原样上屏）；非组句收起联想并插入空格。
     pub fn space(&mut self) -> Vec<ShellCommand> {
         if !self.is_composing() {
             self.dismiss_offers();
             return vec![ShellCommand::CommitText(" ".to_owned())];
-        }
-        if self.kana.is_some() {
-            let cmds = self.select_candidate(0);
-            if !cmds.is_empty() {
-                return cmds;
-            }
-            return self.return_key().into_iter().collect();
-        }
-        if self.engine.zhuyin_needs_tone() {
-            self.engine.push(' ');
-            self.refresh();
-            return Vec::new();
         }
         if !self.chinese_mode() {
             let mut raw = self.engine.take_raw();

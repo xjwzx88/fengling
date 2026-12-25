@@ -25,7 +25,6 @@ fn exact_beats_frequency_and_weight_beats_static_frequency() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
         Scored {
@@ -35,7 +34,6 @@ fn exact_beats_frequency_and_weight_beats_static_frequency() {
             abbreviated: 0,
             weight: 5,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
         Scored {
@@ -45,7 +43,6 @@ fn exact_beats_frequency_and_weight_beats_static_frequency() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
     ];
@@ -64,7 +61,6 @@ fn context_score_orders_within_the_same_structure() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
         Scored {
@@ -74,7 +70,6 @@ fn context_score_orders_within_the_same_structure() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
     ];
@@ -119,7 +114,6 @@ fn fewer_abbreviated_syllables_win_at_equal_coverage() {
             abbreviated: 1,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
         Scored {
@@ -129,7 +123,6 @@ fn fewer_abbreviated_syllables_win_at_equal_coverage() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
     ];
@@ -155,7 +148,6 @@ fn deduplicates_by_text_keeping_best() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
         Scored {
@@ -165,7 +157,6 @@ fn deduplicates_by_text_keeping_best() {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         },
     ];
@@ -185,7 +176,6 @@ fn candidate<'a>(text: &'a str, coverage: usize, secondary: bool) -> Scored<'a> 
         abbreviated: 0,
         weight: 0,
         penalty: 0.0,
-        tone_cost: 0,
         split: false,
     }
 }
@@ -316,7 +306,6 @@ fn split_prefix_with_prior_choice_stays_in_split_behind_whole_secondary_and_sing
         abbreviated: 1,
         weight: 0,
         penalty: 0.0,
-        tone_cost: 0,
         split: true,
     };
     let mut items = vec![
@@ -444,7 +433,6 @@ fn unworded_clean_input_isolates_split_prefixes_and_keeps_at_most_one_near_whole
         abbreviated: 0,
         weight: 0,
         penalty: 0.0,
-        tone_cost: 0,
         split: true,
     };
     let mut items = vec![
@@ -486,7 +474,6 @@ fn unworded_clean_input_with_clean_prefix_does_not_let_split_prefix_jump_ahead()
         abbreviated: 0,
         weight: 0,
         penalty: 0.0,
-        tone_cost: 0,
         split: true,
     };
     let clean_prefix = Scored {
@@ -496,7 +483,6 @@ fn unworded_clean_input_with_clean_prefix_does_not_let_split_prefix_jump_ahead()
         abbreviated: 0,
         weight: 0,
         penalty: 0.0,
-        tone_cost: 0,
         split: false,
     };
     let mut items = vec![

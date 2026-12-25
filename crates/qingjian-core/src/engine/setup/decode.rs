@@ -1,4 +1,4 @@
-//! 把缓冲区里的键解成读法：双拼 / 注音的解码、混输与简拼的多条读法，以及光标后剩余段的显示。
+//! 把缓冲区里的键解成读法：双拼解码、混输与简拼的多条读法，以及光标后剩余段的显示。
 
 use std::sync::Arc;
 
@@ -10,23 +10,14 @@ use crate::shuangpin::{Decoded, Layout};
 impl Engine {
     /// 双拼开着时把一段键解成全拼；全拼下为 `None`，调用方原样用键。
     pub(in crate::engine) fn decode(&self, keys: &str) -> Option<EngineDecoded> {
-        if self.zhuyin {
-            Some(EngineDecoded::Zhuyin(crate::zhuyin::decode(keys)))
-        } else {
-            self.shuangpin
-                .as_deref()
-                .map(|layout| EngineDecoded::Shuangpin(layout.decode_fuzzy(keys, &self.fuzzy)))
-        }
+        self.shuangpin
+            .as_deref()
+            .map(|layout| EngineDecoded::Shuangpin(layout.decode_fuzzy(keys, &self.fuzzy)))
     }
 
-    /// 双拼（含同时接受全拼、多韵母自定义双拼）或注音下，整段键能否完整解码（不含残缺音节或未解尾巴）。
+    /// 双拼（含同时接受全拼、多韵母自定义双拼）下，整段键能否完整解码（不含残缺音节或未解尾巴）。
     /// 双拼混输开着时同时识别纯双拼、纯全拼以及两者在音节边界交替的读法（如 `mwyou` = `mei'you`、`vexie` = `zhe'xie`）。
     pub(in crate::engine) fn shuangpin_mixed_is_complete(&self, keys: &str) -> bool {
-        if self.zhuyin {
-            return self
-                .decode(keys)
-                .is_some_and(|d| d.is_complete() && !d.pinyin().is_empty());
-        }
         let Some(layout) = self.shuangpin.as_deref() else {
             return false;
         };
@@ -43,9 +34,9 @@ impl Engine {
     }
 
     /// 一段键在当前方案下最合理的那条读法，学习键、云联想与中英混输的显示都用它：
-    /// 全拼、注音与只有一条读法的双拼就是 [`Self::decode`]；双拼有多条读法时见 [`Self::best_shuangpin_reading`]。
+    /// 全拼与只有一条读法的双拼就是 [`Self::decode`]；双拼有多条读法时见 [`Self::best_shuangpin_reading`]。
     pub(in crate::engine) fn best_decoded(&self, keys: &str) -> Option<EngineDecoded> {
-        let Some(layout) = self.shuangpin.as_deref().filter(|_| !self.zhuyin) else {
+        let Some(layout) = self.shuangpin.as_deref() else {
             return self.decode(keys);
         };
         let (readings, best) = self.best_shuangpin_reading(layout, keys)?;
@@ -121,29 +112,28 @@ impl Engine {
         Some((readings, best))
     }
 
-    /// 一段键的全部读法：纯双拼（含自定义双拼一键多韵展开）或注音，开了混输时还有全拼与两种打法交替的读法；
+    /// 一段键的全部读法：纯双拼（含自定义双拼一键多韵展开），开了混输时还有全拼与两种打法交替的读法；
     /// 双拼下出现不可解断尾时会自动用字节偏移 DAG 补充高质量简拼/混拼读法，开了 `shuangpin_abbreviation` 时
     /// 即使纯双拼可完整解码也会同时产出简拼与双拼+简拼混拼读法。
     /// 第一条是主读法，拼音行、尾巴与上屏消耗默认按它算；其余读法参与候选与整句比分数。
     pub(in crate::engine) fn decode_readings(&self, keys: &str) -> Vec<EngineDecoded> {
         let mut readings: Vec<EngineDecoded> = match (
-            self.zhuyin,
             self.shuangpin.as_deref(),
             self.shuangpin_full_pinyin,
         ) {
-            (false, Some(layout), true) => layout
+            (Some(layout), true) => layout
                 .decode_mixed(keys, &self.fuzzy)
                 .into_iter()
                 .map(EngineDecoded::Shuangpin)
                 .collect(),
-            (false, Some(layout), false) => layout
+            (Some(layout), false) => layout
                 .decode_all_fuzzy(keys, &self.fuzzy)
                 .into_iter()
                 .map(EngineDecoded::Shuangpin)
                 .collect(),
             _ => self.decode(keys).into_iter().collect(),
         };
-        if !self.zhuyin && self.shuangpin.is_some() {
+        if self.shuangpin.is_some() {
             let all_broken = !readings.is_empty() && readings.iter().all(|r| !r.tail().is_empty());
             if self.shuangpin_abbreviation || all_broken {
                 let rescue_only = !self.shuangpin_abbreviation;
@@ -168,9 +158,6 @@ impl Engine {
         }
         if self.nine_key {
             return self.nine_key_rest(rest);
-        }
-        if self.stroke {
-            return crate::stroke::format_preedit(rest);
         }
         match self.decode(rest) {
             Some(decoded) => decoded.marked(),

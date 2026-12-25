@@ -274,7 +274,7 @@ fn long_press_choice_popup_nine_key_letter_and_vertical_language() {
         vec![ShellCommand::CommitText("Q".to_owned())]
     );
 
-    // 3) 语言键长按竖排气泡：滑选到「日本語」并切换日语键盘
+    // 3) 语言键长按竖排气泡：滑选到「English」并切换英文键盘
     let (xl, yl) = find_key_center(&kb, |a| matches!(a, KeyAction::ToggleLanguage));
     kb.on_touch(TouchEvent {
         id: 3,
@@ -286,10 +286,10 @@ fn long_press_choice_popup_nine_key_letter_and_vertical_language() {
     let _ = kb.on_tick(1460);
     let lang_popup = kb.choice_popup().expect("language popup").clone();
     assert!(lang_popup.vertical);
-    assert_eq!(lang_popup.items.len(), 3);
-    // 滑到第 3 项（日本語）的中心 y
-    let (ja_start, ja_h) = lang_popup.slots[2];
-    let target_y = lang_popup.y + ja_start + ja_h * 0.5;
+    assert_eq!(lang_popup.items.len(), 2);
+    // 滑到第 2 项（English）的中心 y
+    let (en_start, en_h) = lang_popup.slots[1];
+    let target_y = lang_popup.y + en_start + en_h * 0.5;
     let mv = kb.on_touch(TouchEvent {
         id: 3,
         phase: TouchPhase::Move,
@@ -298,7 +298,7 @@ fn long_press_choice_popup_nine_key_letter_and_vertical_language() {
         time_ms: 1500,
     });
     assert!(mv.haptic && mv.needs_render);
-    assert_eq!(kb.choice_popup().and_then(|p| p.highlighted), Some(2));
+    assert_eq!(kb.choice_popup().and_then(|p| p.highlighted), Some(1));
     let _ = kb.on_touch(TouchEvent {
         id: 3,
         phase: TouchPhase::Up,
@@ -306,7 +306,7 @@ fn long_press_choice_popup_nine_key_letter_and_vertical_language() {
         y: target_y,
         time_ms: 1550,
     });
-    assert_eq!(kb.language(), crate::InputLanguage::Japanese);
+    assert_eq!(kb.language(), crate::InputLanguage::English);
     assert!(kb.choice_popup().is_none());
 }
 

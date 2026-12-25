@@ -190,12 +190,9 @@ impl StatusBar {
         }
     }
 
-    /// 模式格的文字：中 / 英 / 越，中文开着大千注音时是「注」。总是一个字，切换时状态条长度不变；主题可以换字（`status_bar.labels`），系统绘制时不换。
+    /// 模式格的文字：中 / 英。总是一个字，切换时状态条长度不变；主题可以换字（`status_bar.labels`），系统绘制时不换。
     fn mode_text(view: &StatusView) -> String {
-        match view.status {
-            StatusMode::Zhuyin => "注".to_owned(),
-            _ => view.mode.input.clone(),
-        }
+        view.mode.input.clone()
     }
 
     /// 标点格的文字：当前模式下标点是全角还是半角。

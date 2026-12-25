@@ -28,9 +28,6 @@ impl Engine {
     /// 整段正好是这几个键时按快捷候选给（#880）。双拼里 `ng` 是 neng，能 留在第一、嗯 排第二；
     /// hm / hng 在双拼里是别的音、注音里不是这些键，都不给。
     fn insert_interjection(&self, items: &mut Vec<Candidate>, scope: &str) {
-        if self.zhuyin {
-            return;
-        }
         let shuangpin = self.shuangpin.is_some();
         let (text, at) = match scope {
             "ng" => ("嗯", usize::from(shuangpin)),
@@ -163,8 +160,8 @@ impl Engine {
     /// 整组前置（`calendar_shortcuts_first`）同样只在全拼开启日历缩写时生效。
     pub(super) fn insert_shortcuts(&self, items: &mut Vec<Candidate>, scope: &str) {
         let now = jiff::ZonedDateTime::now();
-        let phonetic_only = self.shuangpin.is_none() && !self.zhuyin && self.code.is_none();
-        let allow_calendar = self.calendar_shortcuts && self.shuangpin.is_none() && !self.zhuyin;
+        let phonetic_only = self.shuangpin.is_none() && self.code.is_none();
+        let allow_calendar = self.calendar_shortcuts && self.shuangpin.is_none();
         if allow_calendar
             && self.calendar_group_first
             && phonetic_only
@@ -174,12 +171,7 @@ impl Engine {
             items.splice(..0, shortcut::as_candidates(forms));
             return;
         }
-        let expression_char =
-            if self.zhuyin && crate::zhuyin::layout::map_key(self.modes().expression).is_some() {
-                '\0'
-            } else {
-                self.modes().expression
-            };
+        let expression_char = self.modes().expression;
         self.insert_interjection(items, scope);
         let shortcuts = shortcut::candidates_with_options(
             scope,

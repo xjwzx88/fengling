@@ -61,7 +61,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest,
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,
             typed_display: None,
@@ -106,7 +106,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest,
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,
             typed_display: None,
@@ -151,7 +151,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest,
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,
             typed_display: None,
@@ -178,7 +178,7 @@ impl Engine {
         rest: String,
         start: Instant,
     ) -> Query {
-        let body = self.modes().question_body(scope, self.zhuyin);
+        let body = self.modes().question_body(scope);
         let prefix = &scope[..scope.len() - body.len()];
         let (candidates, tail) = match shortcut::unicode_form(body) {
             Some(text) => (
@@ -252,7 +252,7 @@ impl Engine {
             text: self.composition.text().to_owned(),
             cursor: self.composition.cursor(),
             rest,
-            decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+            decoded_keys: self.shuangpin.is_some(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,
             typed_display: None,
@@ -393,13 +393,13 @@ impl Engine {
                         table.strokes_of(hit.ch).map(str::to_owned).or_else(|| {
                             Some(qingjian_dictionary::marked(
                                 hit.reading,
-                                crate::zhuyin::tone::usual(hit.ch, hit.reading),
+                                crate::tone::usual(hit.ch, hit.reading),
                             ))
                         })
                     } else {
                         Some(qingjian_dictionary::marked(
                             hit.reading,
-                            crate::zhuyin::tone::usual(hit.ch, hit.reading),
+                            crate::tone::usual(hit.ch, hit.reading),
                         ))
                     },
                     translation: None,

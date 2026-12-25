@@ -1,7 +1,6 @@
 //! 原样预编辑与原样提交的一致性、无副作用及光标回归。
 mod basic;
 mod learner;
-mod zhuyin;
 
 use crate::Engine;
 use crate::engine::tests::{MemoryLogger, MemoryMeter};

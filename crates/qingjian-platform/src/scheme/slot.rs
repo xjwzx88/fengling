@@ -134,7 +134,6 @@ impl SchemeSlot {
                 None => engine.set_shuangpin(prepared.pinyin.shuangpin()),
             }
         }
-        engine.set_zhuyin_mode(prepared.pinyin == Scheme::Zhuyin);
         if let Some(scheme) = prepared.code {
             engine.set_code_scheme(Some(scheme));
         } else if let Some((entry, _)) = &prepared.slot.code {

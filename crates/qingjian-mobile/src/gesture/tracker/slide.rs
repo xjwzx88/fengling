@@ -224,16 +224,12 @@ impl GestureTracker {
                     return (false, false, actions);
                 }
 
-                let is_nine_key_digit = matches!(
-                    slot.action,
-                    KeyAction::NineKeyDigit(_) | KeyAction::StrokeKey { .. }
-                );
+                let is_nine_key_digit = matches!(slot.action, KeyAction::NineKeyDigit(_));
                 let can_flick_up = match &slot.action {
                     KeyAction::SemicolonShift => true,
                     KeyAction::Letter { flick: Some(_), .. }
                     | KeyAction::PairKey { flick: Some(_), .. }
-                    | KeyAction::NineKeyDigit(_)
-                    | KeyAction::StrokeKey { .. } => self.config.flick_symbols,
+                    | KeyAction::NineKeyDigit(_) => self.config.flick_symbols,
                     _ => false,
                 };
                 let can_flick_down = !composing
@@ -338,7 +334,6 @@ impl GestureTracker {
 
     pub(in crate::gesture::tracker) fn allows_swipe(&self, layout: &KeyboardLayout) -> bool {
         self.config.swipe_input
-            && layout.language != InputLanguage::Japanese
             && !layout.mode.is_temporary()
             && (layout.language == InputLanguage::English || layout.mode == KeyboardMode::Qwerty)
     }

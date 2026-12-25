@@ -5,7 +5,6 @@
 
 mod char_reading;
 mod diff;
-mod furigana;
 mod kind;
 mod language;
 mod layout;
@@ -20,7 +19,6 @@ use serde::{Deserialize, Serialize};
 
 pub use char_reading::CharReading;
 pub use diff::differs_from_lead;
-pub use furigana::{FuriganaSegment, furigana};
 pub use kind::{CandidateKind, blockable};
 pub use language::{LEARNING_LANGUAGE_OFF, Language, UnknownLanguage, learning_languages};
 pub use layout::{CandidateLayout, Cell, GRID_ROWS, Grid, MAX_CELL_EMS, arrows};

@@ -16,7 +16,6 @@ impl InputSession {
             && self.engine.prediction_enabled()
             && self.engine.prediction_policy().automatic
             && !self.engine.composition().is_empty()
-            && self.kana.is_none()
     }
 
     /// 丢弃当前就绪的晚到云联想结果（用户已在操作候选条/已滚动/已展开时不挪动候选，issue #1330）。
@@ -37,7 +36,7 @@ impl InputSession {
         let Some(prediction) = self.engine.poll_prediction() else {
             return false;
         };
-        if self.engine.composition().is_empty() || self.kana.is_some() {
+        if self.engine.composition().is_empty() {
             return false;
         }
         let local = &self.raw_candidates.items;
@@ -110,7 +109,7 @@ impl InputSession {
 
     /// 非组句态按光标前文字提供邮箱后缀或算式结果补全；若候选条内容有变化返回 true。
     pub fn complete(&mut self, before_cursor: &str) -> bool {
-        if self.is_composing() || self.kana.is_some() {
+        if self.is_composing() {
             return false;
         }
         if self.undo_active {
@@ -194,7 +193,6 @@ impl InputSession {
     pub(in crate::session::input) fn offer_follow_ups(&mut self, committed: &str) {
         if !self.follow_ups_enabled
             || self.tools_open
-            || self.kana.is_some()
             || !self.chinese_mode()
             || committed.is_empty()
             || !self.engine.composition().is_empty()

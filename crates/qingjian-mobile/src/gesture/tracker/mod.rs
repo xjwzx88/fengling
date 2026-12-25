@@ -59,7 +59,6 @@ fn has_long_press_choices(action: &KeyAction) -> bool {
         action,
         KeyAction::Letter { flick: Some(_), .. }
             | KeyAction::NineKeyDigit(_)
-            | KeyAction::StrokeKey { .. }
             | KeyAction::PairKey { .. }
             | KeyAction::ToggleLanguage
     )
@@ -70,10 +69,8 @@ fn is_rollover_committable(action: &KeyAction) -> bool {
         action,
         KeyAction::Letter { .. }
             | KeyAction::NineKeyDigit(_)
-            | KeyAction::StrokeKey { .. }
             | KeyAction::PairKey { .. }
             | KeyAction::Separator
-            | KeyAction::ZhuyinKey(_)
             | KeyAction::SemicolonShift
             | KeyAction::Text(_)
             | KeyAction::Punct { .. }

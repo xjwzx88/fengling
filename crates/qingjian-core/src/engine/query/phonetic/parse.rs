@@ -31,7 +31,6 @@ pub(super) struct ParsedPhonetic {
     pub unlikely: bool,
     pub correction: Option<Correction>,
     pub mixed_readings: bool,
-    pub tones: Vec<Option<u8>>,
     pub parse: Duration,
 }
 
@@ -71,11 +70,7 @@ impl Engine {
         // 末尾是英文词（`woxiangxuehaorust` / 双拼 `woderust`）：拼音候选与整句只按头段算，尾段整个跟在整句后面。
         // 整段也能读成拼音时（`database`、`…rust` 当简拼）两种读法比分，英文赢了才按头段算，
         // 输了整段按拼音读、英文读法排在拼音整句后面
-        let mut english_tail = if !self.zhuyin {
-            self.split_english_tail(keys)
-        } else {
-            None
-        };
+        let mut english_tail = self.split_english_tail(keys);
         let head_wins = match english_tail.as_mut() {
             Some(tail) if !tail.competes => true,
             Some(tail) => match self.compare_mixed_tail(keys, tail) {
@@ -91,7 +86,6 @@ impl Engine {
         // 开头是英文词、后接完整拼音（`firefoxliulanqi` → Firefox浏览器、`githubvhhc` → GitHub账号）：
         // 句末英文未胜出且不在辅码筛词态时尝试，胜出则走独立分支，避免把尾段拼音词裸放到头段导致上屏消费错位
         if !head_wins
-            && !self.zhuyin
             && self.aux_filter().is_none()
             && let Some(english_head) = self.split_english_head(keys)
             && (!english_head.competes || self.mixed_head_beats_plain(keys, &english_head))
@@ -186,7 +180,7 @@ impl Engine {
                     text: self.composition.text().to_owned(),
                     cursor: self.composition.cursor(),
                     rest: rest.to_owned(),
-                    decoded_keys: self.shuangpin.is_some() || self.zhuyin,
+                    decoded_keys: self.shuangpin.is_some(),
                     shuangpin_raw_preedit: self.shuangpin.is_some() && self.shuangpin_raw_preedit,
                     shuangpin_raw_window: self.shuangpin.is_some() && self.shuangpin_raw_window,
                     typed_display: decoded.as_ref().map(|d| d.marked()),
@@ -305,11 +299,6 @@ impl Engine {
             sources.swap(0, best);
         }
         let parse = start.elapsed();
-        // 注音每个音节敲的声调：词库不带调，查词照旧，只在排序里把对不上的字词往后放。纠错换了切分时不比
-        let tones = match (readings.first(), &correction) {
-            (Some(d), None) => d.tones(),
-            _ => Vec::new(),
-        };
         Ok(ParseOutcome::Ready(ParsedPhonetic {
             readings,
             english_tail,
@@ -325,7 +314,6 @@ impl Engine {
             unlikely,
             correction,
             mixed_readings,
-            tones,
             parse,
         }))
     }

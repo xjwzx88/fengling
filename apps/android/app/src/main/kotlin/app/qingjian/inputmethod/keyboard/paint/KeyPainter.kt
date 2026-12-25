@@ -105,7 +105,6 @@ class KeyPainter(
             else -> {
                 val size = when (key) {
                     is Key.Letter -> 22f
-                    is Key.Zhuyin -> 20f
                     is Key.Text -> 20f
                     is Key.Space -> 13f
                     else -> 15f

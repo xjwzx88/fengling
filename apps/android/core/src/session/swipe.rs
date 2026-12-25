@@ -11,12 +11,10 @@ impl Session {
         self.decode_with(trace, keys, self.english_lexicon())
     }
 
-    /// 滑完一笔：解出的字母依次进组句（日语进假名），回之后的一帧；候选、选词与点出来的完全一样。
-    /// 中文按拼音的音节串解，英文模式按英文词；日语还没有词可比，按拐点取字母。
+    /// 滑完一笔：解出的字母依次进组句，回之后的一帧；候选、选词与点出来的完全一样。
+    /// 中文按拼音的音节串解，英文模式按英文词。
     pub fn swipe(&mut self, trace: &[SwipePoint], keys: &[SwipeKey]) -> Frame {
-        let letters = if self.kana.is_some() {
-            self.decode_with(trace, keys, &SwipeLexicon::default())
-        } else if self.engine.english_mode() {
+        let letters = if self.engine.english_mode() {
             self.decode_with(trace, keys, self.english_lexicon())
         } else {
             let pinyin = self
@@ -25,14 +23,7 @@ impl Session {
             self.decode_with(trace, keys, pinyin)
         };
         for letter in letters.chars() {
-            match &mut self.kana {
-                Some(kana) => {
-                    kana.push(letter);
-                }
-                None => {
-                    self.engine.push(letter);
-                }
-            }
+            self.engine.push(letter);
         }
         self.refresh(String::new())
     }

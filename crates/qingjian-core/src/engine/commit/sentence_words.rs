@@ -35,14 +35,12 @@ impl Engine {
         {
             return Some(words);
         }
-        if !self.zhuyin
-            && let Some(tail) = self.split_english_tail(scope)
+        if let Some(tail) = self.split_english_tail(scope)
             && let Some(words) = self.mixed_words(scope, &tail, &candidate.text)
         {
             return Some(words);
         }
-        if !self.zhuyin
-            && let Some(head) = self.split_english_head(scope)
+        if let Some(head) = self.split_english_head(scope)
             && let Some(words) = self.mixed_head_words(scope, &head, &candidate.text)
         {
             return Some(words);

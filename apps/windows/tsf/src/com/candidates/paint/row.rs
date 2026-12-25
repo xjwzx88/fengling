@@ -105,20 +105,11 @@ pub(crate) fn from_candidate(
             } else {
                 Tone::Gloss
             };
-            for segment in sense.furigana() {
-                annotation.push(Seg {
-                    text: segment.text,
-                    tone,
-                    sense: Some(i),
-                });
-                if let Some(reading) = segment.reading {
-                    annotation.push(Seg {
-                        text: format!("({reading})"),
-                        tone: Tone::Faint,
-                        sense: Some(i),
-                    });
-                }
-            }
+            annotation.push(Seg {
+                text: sense.text.clone(),
+                tone,
+                sense: Some(i),
+            });
             if let Some(pronunciation) = &sense.pronunciation {
                 annotation.push(Seg {
                     text: format!(" {pronunciation}"),

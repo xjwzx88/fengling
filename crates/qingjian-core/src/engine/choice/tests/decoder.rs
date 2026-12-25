@@ -82,28 +82,3 @@ fn rerank_scores_globally_spell_corrected_sentences() {
     assert_eq!(texts[0], "我可以玩吗", "{texts:?}");
 }
 
-/// 解码器只认读音：注音敲了声调时，它给的别的声调的字不进候选。
-#[test]
-fn typed_tones_keep_the_decoder_out() {
-    let mut engine = Engine::new(
-        Dictionary::parse("我\two\t9000\n想\txiang\t8000\n买\tmai\t9000\n卖\tmai\t3000\n").unwrap(),
-    );
-    engine.set_choice_model(Some(Arc::new(DecoderComposer {
-        sentences: vec!["我想麦"],
-        prefer: "我想麦",
-    })));
-    engine.set_zhuyin_mode(true);
-    // ㄨㄛˇ ㄒㄧㄤˇ ㄇㄞˋ
-    engine.set_input("ji3vu;3a94");
-    let texts = |engine: &mut Engine| -> Vec<String> {
-        engine.query().unwrap();
-        settle(engine);
-        let query = engine.query().unwrap();
-        query.candidates.items.into_iter().map(|c| c.text).collect()
-    };
-    let toned = texts(&mut engine);
-    assert!(!toned.contains(&"我想麦".to_owned()), "{toned:?}");
-    // 没敲声调时照常并进来
-    engine.set_input("jivu;a9");
-    assert!(texts(&mut engine).contains(&"我想麦".to_owned()));
-}

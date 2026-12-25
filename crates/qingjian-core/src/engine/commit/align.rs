@@ -144,7 +144,7 @@ impl Engine {
             steps.push((rest.len(), false));
         }
         let boundary_transpose =
-            self.spelling_correction && self.shuangpin.is_none() && !self.zhuyin && !self.nine_key;
+            self.spelling_correction && self.shuangpin.is_none() && !self.nine_key;
         for len in (1..=rest.len().min(parser::MAX_SYLLABLE_LEN)).rev() {
             if exact && len == syllable.len() {
                 continue;

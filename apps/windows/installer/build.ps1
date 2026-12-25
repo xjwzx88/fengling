@@ -45,7 +45,6 @@ $data = @(
     'data\generated\dict.qj',
     'data\generated\zhangju-full.qjm',
     'data\generated\english.qj',
-    'data\generated\vietnamese.qj',
     'data\generated\reigns.tsv',
     'data\generated\misreadings.tsv',
     'data\generated\chars\*.tsv',

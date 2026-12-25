@@ -14,8 +14,8 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use qingjian_core::{
-    CandidateList, Engine, RomajiComposer, ShapeDecoder, SwipeDecoder, SwipeLexicon,
-    TraditionalVariant, differs_from_lead,
+    CandidateList, Engine, ShapeDecoder, SwipeDecoder, SwipeLexicon, TraditionalVariant,
+    differs_from_lead,
 };
 
 use crate::frame::{Frame, FrameCandidate};
@@ -40,9 +40,6 @@ pub struct Session {
 
     /// 不在组句时候选条上的补全（邮箱后缀、算式结果）：上屏前删掉光标前几个字符、要上屏的文字，下标同帧里的候选；空即没在补全。
     completions: Vec<(usize, String)>,
-
-    /// 日语罗马音模式的缓冲区；`Some` 时敲键、选词都走它，不经拼音引擎（还没有日语词库，见 Core 的 `japanese`）。
-    kana: Option<RomajiComposer>,
 
     /// 五笔码表的位置（随包数据里的 `wubi86.qj`）；切到五笔时才读。
     code_table: PathBuf,
@@ -103,7 +100,6 @@ impl Session {
             preedit_pinned: (0, 0),
             pinyin_choices: Vec::new(),
             completions: Vec::new(),
-            kana: None,
             traditional_variant: TraditionalVariant::Taiwan,
             dictionaries: Vec::new(),
             contact_details: false,
@@ -134,9 +130,6 @@ impl Session {
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
-        if let Some(kana) = &mut self.kana {
-            kana.clear();
-        }
     }
 
     fn refresh(&mut self, commit: String) -> Frame {
@@ -147,28 +140,6 @@ impl Session {
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
-        if let Some(kana) = &self.kana {
-            self.preedit = kana.preedit();
-            self.preedit_cursor = self.preedit.chars().count();
-            let candidates = kana
-                .candidates()
-                .iter()
-                .map(|text| FrameCandidate::plain(text))
-                .collect();
-            self.candidates.items.clear();
-            return Frame {
-                commit,
-                replace: 0,
-                preedit: self.preedit.clone(),
-                preedit_cursor: self.preedit_cursor,
-                preedit_pinned: (0, 0),
-                notice: String::new(),
-                pinyin_choices: Vec::new(),
-                candidates,
-                expression: false,
-                single_chars: false,
-            };
-        }
         if self.engine.composition().is_empty() {
             self.candidates.items.clear();
             self.preedit.clear();

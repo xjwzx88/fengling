@@ -28,18 +28,6 @@ pub enum KeyAction {
     /// 十四键分词符（组句中推入 `'`）。
     Separator,
 
-    /// 大千注音键（`code` 为对应电脑键盘 ASCII 键码，传给 Core `zhuyin_mode`）。
-    ZhuyinKey(char),
-
-    /// 笔画九宫格键（`code` 为 `h`/`s`/`p`/`n`/`z`/`?`/`'` 或标点 `:`/`;`，上滑/长按输出数字 `digit`）。
-    StrokeKey {
-        /// 笔画键码或标点半角字符。
-        code: char,
-
-        /// 上滑或长按输出的数字 `'1'`..=`'9'`。
-        digit: char,
-    },
-
     /// 微软双拼左下角 `;` / 上滑 Shift 复用键（点按输入 `;`，上滑切换 Shift）。
     SemicolonShift,
 
@@ -64,7 +52,7 @@ pub enum KeyAction {
     /// 九宫格重输（清空当前组句）。
     Clear,
 
-    /// 空格（注音缺声调补一声、组句中上屏首选、非组句插入空格）。
+    /// 空格（组句中上屏首选、非组句插入空格）。
     Space,
 
     /// 回车/发送/换行（组句中上屏原始输入，非组句换行）。

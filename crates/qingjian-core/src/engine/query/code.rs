@@ -113,7 +113,6 @@ impl Engine {
                 abbreviated: 0,
                 weight: self.learner.weight(hit.text),
                 penalty: 0.0,
-                tone_cost: 0,
                 split: false,
             })
             .collect();

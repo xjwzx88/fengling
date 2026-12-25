@@ -495,7 +495,7 @@ impl Engine {
         model: &dyn ChoiceModel,
     ) -> Option<String> {
         let literal = || scope.chars().filter(|c| *c != '\'').collect();
-        if english || (self.shuangpin.is_none() && !self.zhuyin) {
+        if english || self.shuangpin.is_none() {
             return Some(literal());
         }
         if self.direct_aux_active() {

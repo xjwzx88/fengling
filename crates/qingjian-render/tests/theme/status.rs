@@ -168,14 +168,8 @@ fn labels_replace_the_mode_text_and_keep_the_length() {
             chinese.rendered.pixmap.data(),
             written.rendered.pixmap.data()
         );
-        for (text, mode) in [
-            ("英", StatusMode::English),
-            ("越", StatusMode::Vietnamese),
-            ("注", StatusMode::Zhuyin),
-        ] {
-            let other = draw(&theme, text, Some(mode));
-            assert_eq!(other.cell_edges, chinese.cell_edges, "{text}");
-        }
+        let other = draw(&theme, "英", Some(StatusMode::English));
+        assert_eq!(other.cell_edges, chinese.cell_edges, "英");
     }
 }
 

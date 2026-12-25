@@ -1,9 +1,9 @@
 //! 按键怎么作用到 Engine / 高亮上。分流规则与 macOS 壳的 `handle_text` / `handle_command` 对齐。
 
 use qingjian_core::candidate::arrows::{Arrow, Focus};
-use qingjian_core::{Backspace, CandidateKind, PairEdit, QUESTION_PREFIX, punctuation, zhuyin};
+use qingjian_core::{Backspace, CandidateKind, PairEdit, QUESTION_PREFIX, punctuation};
 use qingjian_platform::protocol::{CaretEdit, KeyEvent, KeyModifiers};
-use qingjian_platform::{CommitKey, CommitKeys, CommitRoute, NumpadDigit};
+use qingjian_platform::{CommitKeys, CommitRoute, NumpadDigit};
 
 use super::{Effect, codes, with_prefix};
 use crate::dispatch::Router;
@@ -12,18 +12,6 @@ impl Router {
     /// 功能键靠键码，其余靠字符。组句中修饰键 + 数字是快捷键；带 Ctrl / Alt / Win 而没配到快捷键的键归应用。
     /// 表达式模式里 Shift + 数字打的是 `^ * ( )`，不当快捷键。
     pub(crate) fn apply_key(&mut self, event: &KeyEvent) -> Effect {
-        if event.modifiers.vietnamese_mode {
-            return self.apply_vietnamese(event);
-        }
-        if !self.vietnamese.is_empty() {
-            let prefix = self.vietnamese.commit();
-            self.composed = None;
-            let effect = self.apply_key(event);
-            return match event.character {
-                Some(c) => with_prefix(Some(prefix), effect, c),
-                None => Effect::Changed(Some(prefix)),
-            };
-        }
         if self.config.toggle_traditional.is_some_and(|combo| {
             event.virtual_key == combo.key.to_ascii_uppercase() as u32
                 && event.modifiers.chord() == combo.modifiers.into()
@@ -171,23 +159,6 @@ impl Router {
                 Effect::Passthrough
             };
         }
-        // 大千注音下按纯 Ctrl + `, . ; / ' -` 直接输入标点（原键位被注音韵母占用，#397）。
-        if self.engine.is_zhuyin_mode()
-            && !event.modifiers.caps
-            && !event.modifiers.english_mode
-            && ctrl_only(event.modifiers)
-            && let Some(key) = zhuyin_ctrl_punct_key(event)
-            && let Some(mark) = zhuyin::punctuation_for(key, self.full_width_for(false))
-        {
-            let prefix = if self.composing() {
-                self.commit_highlighted() + &self.engine.take_held()
-            } else {
-                String::new()
-            };
-            self.engine
-                .note_passthrough(mark.chars().next().unwrap_or(key));
-            return Effect::Changed(Some(format!("{prefix}{mark}")));
-        }
         if event.modifiers.has_command_key() {
             return Effect::Passthrough;
         }
@@ -241,19 +212,10 @@ impl Router {
         with_prefix(flushed, effect, c)
     }
 
-    /// 组句中换过的上屏键（`[shortcut] commit_candidate` / `commit_raw`，怎么分见 `CommitKeys::route`）；
-    /// 注音下缺省键仍走既有的空格一声 / 回车选词规则，自定义换键时放行生效（#1264），但缺声调时空格仍优先补一声。
+    /// 组句中换过的上屏键（`[shortcut] commit_candidate` / `commit_raw`，怎么分见 `CommitKeys::route`）。
     fn apply_commit_key(&mut self, event: &KeyEvent) -> Option<Effect> {
         if !self.composing() {
             return None;
-        }
-        if self.engine.is_zhuyin_mode() {
-            if self.engine.zhuyin_needs_tone() && CommitKey::SPACE.matches(event) {
-                return None;
-            }
-            if self.config.commit_keys == CommitKeys::default() {
-                return None;
-            }
         }
         let route = self.config.commit_keys.route(event);
         if route == CommitRoute::Keep {
@@ -333,17 +295,7 @@ impl Router {
                 }
                 Effect::Changed(None)
             }
-            codes::RETURN => {
-                if self.engine.is_zhuyin_mode() {
-                    if event.modifiers.shift {
-                        Effect::Changed(Some(self.engine.take_raw()))
-                    } else {
-                        Effect::Changed(Some(self.commit_highlighted()))
-                    }
-                } else {
-                    Effect::Changed(Some(self.engine.take_raw()))
-                }
-            }
+            codes::RETURN => Effect::Changed(Some(self.engine.take_raw())),
             codes::TAB if event.modifiers.shift => {
                 self.page(-1);
                 Effect::Navigated
@@ -423,24 +375,7 @@ impl Router {
     /// 配 `[general] shift_letter = "compose"` 时大写也收进缓冲区（Core 按小写匹配、原样上屏时还原大小写）。
     /// 没在组句时的其他字符走全角标点；组句中会转全角的标点先上屏高亮候选再补标点，其余符号仍进英文直输段（见 apply_printable）。
     fn apply_chinese(&mut self, c: char, event: &KeyEvent) -> Effect {
-        // 注音模式下小键盘数字与运算符直接出数字 / 半角符号，不被大千键位吞掉（#397）。
-        if self.engine.is_zhuyin_mode() && codes::is_keypad(event.virtual_key) {
-            if !self.composing() {
-                return self.apply_punctuation(c, event);
-            }
-            let committed = self.commit_highlighted() + &self.engine.take_held();
-            let effect = self.apply_punctuation(c, event);
-            return with_prefix(Some(committed), effect, c);
-        }
-        // 注音模式下主键盘数字与 `- ; , . /` 就是键盘上的音节键，跟着进缓冲区；
-        // 方向键切到候选选词态（`navigated`）后，数字键让给下游选候选。
-        let is_zhuyin_key = self.engine.is_zhuyin_mode()
-            && ((c.is_ascii_digit() && (!self.composing() || !self.navigated))
-                || matches!(c, '-' | ';' | ',' | '.' | '/'));
-        if c.is_ascii_lowercase()
-            || is_zhuyin_key
-            || (c.is_ascii_uppercase() && self.config.shift_letter_compose)
-        {
+        if c.is_ascii_lowercase() || (c.is_ascii_uppercase() && self.config.shift_letter_compose) {
             // 辅码态：字母进码段（逐键加权），不进拼音缓冲区
             if c.is_ascii_lowercase() && self.engine.push_aux_code(c) {
                 return Effect::Changed(None);
@@ -612,13 +547,12 @@ impl Router {
                 return Effect::Changed(None);
             }
         }
-        // 只改普通中文组句；表达式、码点、问字与注音保留各自数字键语义。
+        // 只改普通中文组句；表达式、码点与问字保留各自数字键语义。
         if self.config.numpad_digit == NumpadDigit::Direct
             && (0x60..=0x69).contains(&event.virtual_key)
             && c.is_ascii_digit()
             && !expression
             && !self.engine.question_mode()
-            && !self.engine.is_zhuyin_mode()
         {
             self.engine.clear_aux();
             self.engine.push(c);
@@ -639,9 +573,7 @@ impl Router {
         {
             return Effect::Changed(None);
         }
-        if let Some(digit) = codes::digit(event)
-            && (!self.engine.is_zhuyin_mode() || self.navigated)
-        {
+        if let Some(digit) = codes::digit(event) {
             if let Some(index) = self.slot_index(digit) {
                 return Effect::Changed(self.commit_index(index));
             }
@@ -651,11 +583,10 @@ impl Router {
             }
         }
         // 组句中二三候选符号快捷键（`[shortcut] select_second` / `select_third`，缺省关）；
-        // 避开算式、问字、辅码态、注音、翻页键，以及当前页不足 2 / 3 个候选的情况（落回原语义）。
+        // 避开算式、问字、辅码态、翻页键，以及当前页不足 2 / 3 个候选的情况（落回原语义）。
         if !expression
             && !self.engine.question_mode()
             && !self.engine.in_aux()
-            && !self.engine.is_zhuyin_mode()
             && self.page_step(event).is_none()
             && let Some(slot) = self.config.quick_select.slot(c)
             && let Some(index) = self.slot_index(slot)
@@ -670,10 +601,6 @@ impl Router {
             return Effect::Navigated;
         }
         if c == ' ' {
-            if self.engine.zhuyin_needs_tone() {
-                self.engine.push(c);
-                return Effect::Changed(None);
-            }
             return Effect::Changed(Some(self.commit_highlighted()));
         }
         // 表达式 / 问字模式下的其他字符不进缓冲区（与 macOS 壳一致），辅码态里敲标点同理（码段随之清空）；
@@ -688,7 +615,7 @@ impl Router {
             && if special {
                 c == '\''
             } else {
-                !self.engine.is_zhuyin_mode() && self.config.separator_key == Some(c)
+                self.config.separator_key == Some(c)
             };
         if is_separator {
             self.engine.push('\'');
@@ -730,7 +657,7 @@ impl Router {
     }
 
     pub(in crate::dispatch) fn composing(&self) -> bool {
-        !self.engine.composition().is_empty() || !self.vietnamese.is_empty()
+        !self.engine.composition().is_empty()
     }
 }
 
@@ -744,19 +671,4 @@ fn ctrl_without_alt_win(modifiers: KeyModifiers) -> bool {
 fn ctrl_only(modifiers: KeyModifiers) -> bool {
     let chord = modifiers.chord();
     chord.ctrl && !chord.shift && !chord.alt && !chord.win
-}
-
-/// 大千注音 `Ctrl + 标点` 对应的半角标点键（按虚拟键码优先，兼容 Ctrl 组合下 `character` 为控制符或空）。
-fn zhuyin_ctrl_punct_key(event: &KeyEvent) -> Option<char> {
-    match event.virtual_key {
-        0xBC => Some(','),
-        0xBE => Some('.'),
-        0xBA => Some(';'),
-        0xBF => Some('/'),
-        0xDE => Some('\''),
-        0xBD => Some('-'),
-        _ => event
-            .character
-            .filter(|c| matches!(c, ',' | '.' | ';' | '/' | '\'' | '-')),
-    }
 }

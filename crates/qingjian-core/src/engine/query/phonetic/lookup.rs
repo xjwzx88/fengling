@@ -188,7 +188,6 @@ impl Engine {
                 Vec::new()
             };
             last_readings.extend(spatial_last);
-            let has_tones = !parsed.tones.is_empty();
             let has_weights = self.learner.has_weights();
             let has_user_words = !user_words.is_empty();
             let has_alternatives = positions.iter().any(|p| p.len() > 1);
@@ -287,11 +286,6 @@ impl Engine {
                 } else {
                     0
                 };
-                let tone_cost = if has_tones {
-                    crate::zhuyin::tone::cost(hit.text, hit.syllables(), &parsed.tones)
-                } else {
-                    0
-                };
                 scored.push(Scored {
                     hit,
                     full_last: !shuangpin_abbr_fair && (typed_last || fuzzy_last),
@@ -299,7 +293,6 @@ impl Engine {
                     abbreviated,
                     weight: learned_weight.max(u32::from(user_word)),
                     penalty,
-                    tone_cost,
                     split: whole_split,
                 });
                 if allow_stream_compact && scored.len() >= next_compact_at {
@@ -347,11 +340,6 @@ impl Engine {
                             } else {
                                 0.0
                             };
-                            let tone_cost = if has_tones {
-                                crate::zhuyin::tone::cost(hit.text, hit.syllables(), &parsed.tones)
-                            } else {
-                                0
-                            };
                             scored.push(Scored {
                                 // 对整个输入来说它不是精确命中，只是覆盖了前面一部分
                                 hit: Match {
@@ -363,7 +351,6 @@ impl Engine {
                                 abbreviated,
                                 weight: learned_weight,
                                 penalty,
-                                tone_cost,
                                 // 拆开的读法的前缀也算拆开的（`shi sha n` 的 是啥）；同一个词从全是完整音节的切法也命中时那条排在前面
                                 split: prefix_split,
                             });
@@ -393,11 +380,6 @@ impl Engine {
                                 abbreviated,
                                 weight: self.learner.weight(hit.text),
                                 penalty: expanded.penalty(hit.syllables()),
-                                tone_cost: crate::zhuyin::tone::cost(
-                                    hit.text,
-                                    hit.syllables(),
-                                    &parsed.tones,
-                                ),
                                 split: prefix_split,
                             });
                         }

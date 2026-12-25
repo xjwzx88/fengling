@@ -445,12 +445,6 @@ pub struct Engine {
     /// 双拼方案下始终允许简拼（#1324）：即使输入能完整解成双拼，也让单键声母/零声母简拼与完整双拼混合切分并参与竞争。
     shuangpin_abbreviation: bool,
 
-    /// 注音模式开关，開著時緩衝區裡是注音大千鍵位，查詞前先解成拼音（見 [`crate::zhuyin`]）。
-    zhuyin: bool,
-
-    /// 笔画模式开关，开着时缓冲区里是笔画键码（`h`/`s`/`p`/`n`/`z`/`?`/`'`），见 [`crate::stroke`]。
-    stroke: bool,
-
     /// 九宫格 / 十四键方案：缓冲区里是键码（可混着已选定的字母），见 [`crate::nine_key`]。
     nine_key: bool,
 
@@ -665,8 +659,6 @@ impl Engine {
             shuangpin_raw_window: false,
             shuangpin_full_pinyin: false,
             shuangpin_abbreviation: false,
-            zhuyin: false,
-            stroke: false,
             nine_key: false,
             keypad: Keypad::Nine,
             nine_key_fuzzy_table: None,

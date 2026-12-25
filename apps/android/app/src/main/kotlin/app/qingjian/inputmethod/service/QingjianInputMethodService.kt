@@ -469,25 +469,24 @@ class QingjianInputMethodService :
         keyboard.languageChoice = composer.language.ordinal
         keyboard.enterLabel = editor?.enterLabel ?: enterLabel
         val fullWidth = composer.options.fullWidthPunctuation
-        // 滑行只给拼音全键盘与英文键盘（常用语编辑条的英文键盘也算）：双拼、五笔、日语的字母不是这样拼词的
+        // 滑行只给拼音全键盘与英文键盘（常用语编辑条的英文键盘也算）：双拼、五笔的字母不是这样拼词的
         keyboard.swipeLayout = composer.page == Composer.Page.LETTERS && (
-            editor?.lettersOnly == true || (!composer.nineKey && !composer.fourteenKey && !composer.zhuyin && !composer.shuangpin && !composer.wubi && !composer.japanese)
+            editor?.lettersOnly == true || (!composer.nineKey && !composer.fourteenKey && !composer.shuangpin && !composer.wubi)
         )
         when {
             composer.page == Composer.Page.NUMBERS -> keyboard.setRows(KeyboardLayout.numbers(), side = true)
             composer.page == Composer.Page.SYMBOLS -> keyboard.setRows(KeyboardLayout.symbols(composer.chinese, fullWidth))
-            // 常用语的输入码只收字母，九宫格、注音打不出来，换成英文全键盘
+            // 常用语的输入码只收字母，九宫格打不出来，换成英文全键盘
             editor?.lettersOnly == true -> keyboard.setRows(KeyboardLayout.qwerty(chinese = false))
             composer.nineKey -> keyboard.setRows(KeyboardLayout.nineKey(), side = true)
             composer.fourteenKey -> keyboard.setRows(KeyboardLayout.fourteenKey(fullWidth))
-            composer.zhuyin -> keyboard.setRows(KeyboardLayout.zhuyin(fullWidth))
             composer.shuangpin -> keyboard.setRows(
                 KeyboardLayout.shuangpin(
                     Shuangpin.keycaps(composer.shuangpinScheme), composer.shuangpinScheme, fullWidth,
                     hints = settings.shuangpinHints,
                 ),
             )
-            else -> keyboard.setRows(KeyboardLayout.qwerty(composer.chinese, composer.japanese, fullWidth))
+            else -> keyboard.setRows(KeyboardLayout.qwerty(composer.chinese, fullWidth))
         }
         showSideItems(emptyList())
     }
@@ -597,14 +596,7 @@ class QingjianInputMethodService :
         composer.chooseLanguage(Language.ENGLISH)
     }
 
-    override fun chooseJapanese() {
-        closePanel()
-        composer.chooseLanguage(Language.JAPANESE)
-    }
-
-    override val english: Boolean get() = !composer.chinese && !composer.japanese
-
-    override val japanese: Boolean get() = composer.japanese
+    override val english: Boolean get() = !composer.chinese
 
     override fun setToggle(key: String, on: Boolean) {
         reopenPanel = panel?.openPanel

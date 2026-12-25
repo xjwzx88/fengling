@@ -1,9 +1,9 @@
-//! 输入方案与语言的切换：九宫格与十四键、注音、双拼、五笔、繁体、日语、中英。
+//! 输入方案与语言的切换：九宫格与十四键、双拼、五笔、繁体、中英。
 
 use std::str::FromStr;
 
 use qingjian_core::nine_key::Keypad;
-use qingjian_core::{CodeScheme, RomajiComposer, ShuangpinScheme, TraditionalVariant};
+use qingjian_core::{CodeScheme, ShuangpinScheme, TraditionalVariant};
 use qingjian_dictionary::CodeTable;
 
 use super::Session;
@@ -17,13 +17,6 @@ impl Session {
         if let Some(keypad) = keypad {
             self.engine.set_keypad(keypad);
         }
-        self.refresh(raw)
-    }
-
-    /// 切换注音（大千）方案：组句中的输入先原样上屏。
-    pub fn set_zhuyin(&mut self, on: bool) -> Frame {
-        let raw = self.engine.take_raw();
-        self.engine.set_zhuyin_mode(on);
         self.refresh(raw)
     }
 
@@ -71,16 +64,6 @@ impl Session {
         };
         self.engine.set_traditional(variant);
         self.refresh(String::new())
-    }
-
-    /// 切换日语罗马音：拼音组句中的字母先原样上屏，日语缓冲区里的先上屏平假名。
-    pub fn set_japanese(&mut self, on: bool) -> Frame {
-        let mut commit = self.engine.take_raw();
-        if let Some(kana) = self.kana.take() {
-            commit.push_str(&kana.hiragana());
-        }
-        self.kana = on.then(RomajiComposer::default);
-        self.refresh(commit)
     }
 
     /// 中 / 英切换：组句中的字母先原样上屏。

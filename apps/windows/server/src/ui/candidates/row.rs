@@ -49,13 +49,7 @@ pub(crate) fn from_candidate(
             } else {
                 Tone::Gloss
             };
-            for segment in sense.furigana() {
-                annotation.push((segment.text, tone));
-                if let Some(reading) = segment.reading {
-                    annotation.push((format!("({reading})"), Tone::Faint));
-                }
-            }
-            // 译文的音标跟在译词后面、不带括号（`hello /həˈloʊ/`）；括号是日语假名的写法
+            annotation.push((sense.text.clone(), tone));
             if let Some(pronunciation) = &sense.pronunciation {
                 annotation.push((format!(" {pronunciation}"), Tone::Faint));
             }

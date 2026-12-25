@@ -61,8 +61,6 @@ internal object Native {
 
     external fun setEnglishMode(handle: Long, on: Boolean): String?
 
-    external fun setZhuyin(handle: Long, on: Boolean): String?
-
     /** 双拼方案（空串为全拼）与 preedit 是否显示敲的键。 */
     external fun setShuangpin(handle: Long, scheme: String, rawPreedit: Boolean): String?
 
@@ -79,13 +77,10 @@ internal object Native {
     /** 没在组句时的退格：刚补完一对时回这一对（两个字），否则 null。 */
     external fun pairBackspace(handle: Long): String?
 
-    /** 日语罗马音模式开关：开着时敲键、选词走 Core 的罗马音缓冲区。 */
-    external fun setJapanese(handle: Long, on: Boolean): String?
-
     /** 繁体输出开关；字形按键盘选项里的。 */
     external fun setTraditional(handle: Long, on: Boolean): String?
 
-    /** 组句中按空格：注音缺声调时是一声，否则上屏第一个候选。 */
+    /** 组句中按空格：上屏第一个候选。 */
     external fun space(handle: Long): String?
 
     /** 不在组句时按光标前的文字给补全（邮箱后缀），放在帧的候选里。 */

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use super::{StrokeHit, align};
+use super::align;
 
 /// 一个候选的档位：全读音最自然，混输次之，全笔画再次，倒着的笔画最后。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -428,97 +428,6 @@ impl ChaiziTable {
                 *rank,
             ));
         }
-    }
-
-    /// 笔画输入法单字查询：精确打全在前，其次按字频序的前缀命中；支持 `?` 匹配任意一笔。
-    /// 精确与前缀都为空且无 `?`、长度 ≥ 3 时回退到编辑距离 ≤ 2 的笔顺容错。
-    pub(crate) fn lookup_stroke_chars(&self, pattern: &str, limit: usize) -> Vec<StrokeHit> {
-        if pattern.is_empty() || limit == 0 || !pattern.chars().all(crate::stroke::is_stroke_unit) {
-            return Vec::new();
-        }
-        let mut exact = Vec::new();
-        let mut prefix = Vec::new();
-
-        // 前 1..=3 位不含 `?` 时走前缀桶，避免扫全表
-        let fixed_head_len = pattern.bytes().take(3).take_while(|&b| b != b'?').count();
-
-        let mut visit = |&(ch, reading, all_readings, sequence, rank): &(
-            char,
-            &'static str,
-            &'static str,
-            &'static str,
-            u32,
-        )| {
-            if !crate::stroke::matches_prefix(sequence, pattern) {
-                return;
-            }
-            let is_exact = sequence.len() == pattern.len();
-            let hit = StrokeHit {
-                ch,
-                reading,
-                all_readings,
-                exact: is_exact,
-                fuzzy: false,
-                rank,
-            };
-            if is_exact {
-                exact.push(hit);
-            } else if prefix.len() < limit {
-                prefix.push(hit);
-            }
-        };
-
-        if fixed_head_len > 0 {
-            if let Some(bucket) = self.stroke_prefix.get(&pattern[..fixed_head_len]) {
-                for &idx in bucket {
-                    visit(&self.stroke_order[idx as usize]);
-                }
-            }
-        } else {
-            for row in &self.stroke_order {
-                visit(row);
-            }
-        }
-
-        let mut out = Vec::with_capacity((exact.len() + prefix.len()).min(limit));
-        out.extend(exact.into_iter().take(limit));
-        if out.len() < limit {
-            out.extend(prefix.into_iter().take(limit - out.len()));
-        }
-
-        // 无精确与前缀命中时走轻量笔顺容错（不带通配符且至少敲了 3 笔）
-        if out.is_empty() && !pattern.contains('?') && pattern.len() >= 3 {
-            let typed = pattern.len();
-            let mut fuzzy: Vec<(usize, StrokeHit)> = Vec::new();
-            for length in typed.saturating_sub(2)..=typed + 2 {
-                let Some(bucket) = self.stroke_by_len.get(&length) else {
-                    continue;
-                };
-                for &idx in bucket {
-                    let (ch, reading, all_readings, sequence, rank) =
-                        self.stroke_order[idx as usize];
-                    let distance = edit_distance(pattern, sequence);
-                    if distance == 0 || distance > 2 {
-                        continue;
-                    }
-                    fuzzy.push((
-                        distance,
-                        StrokeHit {
-                            ch,
-                            reading,
-                            all_readings,
-                            exact: false,
-                            fuzzy: true,
-                            rank,
-                        },
-                    ));
-                }
-            }
-            fuzzy.sort_by_key(|(dist, hit)| (*dist, hit.rank));
-            out.extend(fuzzy.into_iter().take(limit).map(|(_, hit)| hit));
-        }
-
-        out
     }
 
     /// 有没有字的部件读音连写以 `keys` 开头（`umumu` / `umu'mu` → `mumu`）：问字模式据此判断数字键是选字还是码点的一部分。

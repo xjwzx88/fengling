@@ -88,7 +88,7 @@ impl KeySlot {
         if !self.popup
             && !matches!(
                 self.action,
-                KeyAction::Backspace | KeyAction::NineKeyDigit(_) | KeyAction::StrokeKey { .. }
+                KeyAction::Backspace | KeyAction::NineKeyDigit(_)
             )
         {
             return base;

@@ -33,7 +33,7 @@ impl Engine {
         raw_segmentations: &[Segmentation],
         tail_empty: bool,
     ) {
-        if !self.misreading_correction || self.zhuyin || !tail_empty {
+        if !self.misreading_correction || !tail_empty {
             return;
         }
         let Some(table) = self.misreadings.as_ref() else {

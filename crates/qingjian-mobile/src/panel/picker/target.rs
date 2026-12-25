@@ -7,5 +7,4 @@ use crate::layout::KeyboardMode;
 pub(in crate::panel) enum PickerTarget {
     Chinese(KeyboardMode),
     English,
-    Japanese,
 }

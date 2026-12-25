@@ -3,7 +3,6 @@
 
 use super::{KeySlot, KeyboardMode, LayoutSpec, SideSlot, SurfaceMetrics};
 use crate::layout::build::fourteen_key::build_fourteen_key;
-use crate::layout::build::japanese::build_japanese;
 use crate::layout::build::nine_key::NINE_KEY_SIDE_PUNCT_FULL;
 use crate::layout::build::nine_key::NINE_KEY_SIDE_PUNCT_HALF;
 use crate::layout::build::nine_key::build_nine_key;
@@ -11,9 +10,7 @@ use crate::layout::build::numeric::NUMERIC_SIDE_SYMBOLS;
 use crate::layout::build::numeric::build_numeric;
 use crate::layout::build::qwerty::build_qwerty;
 use crate::layout::build::shuangpin::build_shuangpin;
-use crate::layout::build::stroke::build_stroke;
 use crate::layout::build::symbols::build_symbols;
-use crate::layout::build::zhuyin::build_zhuyin;
 use crate::layout::half_of_full;
 use crate::session::InputLanguage;
 use bamboo_slip::DirtyRect;
@@ -107,10 +104,6 @@ impl KeyboardLayout {
                 build_symbols(width_px as f32, kb_top, kb_height, scale, metrics, spec),
                 None,
             ),
-            _ if spec.language == InputLanguage::Japanese => (
-                build_japanese(width_px as f32, kb_top, kb_height, scale, metrics, spec),
-                None,
-            ),
             KeyboardMode::Qwerty | KeyboardMode::Wubi => (
                 build_qwerty(width_px as f32, kb_top, kb_height, scale, metrics, spec),
                 None,
@@ -132,15 +125,8 @@ impl KeyboardLayout {
                 build_fourteen_key(width_px as f32, kb_top, kb_height, scale, metrics, spec),
                 None,
             ),
-            KeyboardMode::Zhuyin => (
-                build_zhuyin(width_px as f32, kb_top, kb_height, scale, metrics, spec),
-                None,
-            ),
             KeyboardMode::NineKey => {
                 build_nine_key(width_px as f32, kb_top, kb_height, scale, metrics, spec)
-            }
-            KeyboardMode::Stroke => {
-                build_stroke(width_px as f32, kb_top, kb_height, scale, metrics, spec)
             }
         };
 
@@ -228,10 +214,8 @@ impl KeyboardLayout {
             return (Vec::new(), 0.0);
         };
         let (items, is_pinyin): (Vec<String>, bool) = match self.mode {
-            KeyboardMode::NineKey | KeyboardMode::Stroke if !pinyin_choices.is_empty() => {
-                (pinyin_choices.to_vec(), true)
-            }
-            KeyboardMode::NineKey | KeyboardMode::Stroke => {
+            KeyboardMode::NineKey if !pinyin_choices.is_empty() => (pinyin_choices.to_vec(), true),
+            KeyboardMode::NineKey => {
                 if self.nine_key_punct.is_empty() {
                     let source = if self.metrics.full_width_punct {
                         &NINE_KEY_SIDE_PUNCT_FULL
@@ -263,7 +247,6 @@ impl KeyboardLayout {
             | KeyboardMode::FourteenKey
             | KeyboardMode::Shuangpin
             | KeyboardMode::Wubi
-            | KeyboardMode::Zhuyin
             | KeyboardMode::Symbols => return (Vec::new(), 0.0),
         };
         if items.is_empty() {

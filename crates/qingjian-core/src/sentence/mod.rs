@@ -116,10 +116,6 @@ pub const EMITTED_SPAN_EXTRAS: usize = 3;
 /// 找这几个词时往名额后面看多远（按词频）。
 pub const EMITTED_SPAN_POOL: usize = 24;
 
-/// 注音声调代价（[`crate::zhuyin::tone::cost`]）每一点扣的分：次要读音 / 表里没有的字词频减半，
-/// 对不上声调的（代价 16）扣到几乎不进路径；格子选词也按它打折，ㄕ 一声的 师 才挤得进 是 时 事 前面。
-pub const TONE_PENALTY: f64 = std::f64::consts::LN_2;
-
 /// 要的整句路径多于束宽时（给选词模型整句重排），每个词留几条来路：只留最优一条的话末尾几条路径只差最后一个词。
 pub const NBEST_HISTORIES: usize = 4;
 

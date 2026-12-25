@@ -264,8 +264,7 @@ impl Engine {
                         abbreviated,
                         weight,
                         penalty: prefix_penalty + last_penalty,
-                        tone_cost: 0,
-                        split: false,
+                            split: false,
                     });
                 });
                 steps.pop();
@@ -292,7 +291,6 @@ impl Engine {
                     abbreviated,
                     weight,
                     penalty,
-                    tone_cost: 0,
                     split: false,
                 });
             });
@@ -346,8 +344,7 @@ impl Engine {
                         abbreviated,
                         weight,
                         penalty: 0.0,
-                        tone_cost: 0,
-                        split: false,
+                            split: false,
                     });
                 });
                 patterns.pop();
@@ -375,7 +372,6 @@ impl Engine {
                     abbreviated,
                     weight,
                     penalty: 0.0,
-                    tone_cost: 0,
                     split: false,
                 });
             });

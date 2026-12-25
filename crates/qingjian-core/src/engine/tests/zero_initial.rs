@@ -82,9 +82,8 @@ fn trailing_single_letter_is_not_expanded() {
 ///
 /// 双拼下 `a` 是「啊」那个键、`q` 是 `iu` 之类的韵母键，小鹤的 `an` 是 `j`；
 /// 把 `a` 当成「an / ai / ang」的简拼会把正常的双拼串读错。
-/// 注音同理（键位完全另一套）。
 #[test]
-fn zero_initial_abbreviation_does_not_touch_shuangpin_or_zhuyin() {
+fn zero_initial_abbreviation_does_not_touch_shuangpin() {
     let _abbreviation = Abbreviation::on();
     // 小鹤双拼：`an` 的键是 `j`，`quan` 是 `qm`。`aj` 是 a + an 两键，合法。
     // 全拼的零声母简拼会给 `a` 加上 implied（ai / an / ang / ao），双拼下不该有。
@@ -99,22 +98,6 @@ fn zero_initial_abbreviation_does_not_touch_shuangpin_or_zhuyin() {
                 "双拼里不该出现零声母简拼的 implied：{:?}",
                 segmentation
             );
-        }
-    }
-
-    // 注音：键位是 ㄅㄆㄇ 那一套，`a` 根本不是合法键位，同样不产生 implied
-    let mut zhuyin_mode = engine();
-    zhuyin_mode.set_zhuyin_mode(true);
-    zhuyin_mode.set_input("j4"); // ㄨˋ → wu
-    if let Ok(query) = zhuyin_mode.query() {
-        for segmentation in &query.segmentations {
-            for syllable in &segmentation.syllables {
-                assert!(
-                    syllable.implied.is_none(),
-                    "注音里不该出现零声母简拼的 implied：{:?}",
-                    segmentation
-                );
-            }
         }
     }
 }

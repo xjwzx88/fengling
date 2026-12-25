@@ -93,12 +93,12 @@ class InputSettingsActivity : PageActivity() {
         })
     }
 
-    /** 输入方案按每行 4 个排成两行方块，选中的描品牌色边；笔画只有新版键盘有，用旧版键盘时不列。 */
-    private fun layoutPicker(current: Settings.Layout, rustKeyboard: Boolean) = LinearLayout(this).apply {
+    /** 输入方案按每行 4 个排成两行方块，选中的描品牌色边。 */
+    private fun layoutPicker(current: Settings.Layout, @Suppress("UNUSED_PARAMETER") rustKeyboard: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(ui.dp(8), ui.dp(16), ui.dp(8), ui.dp(8))
         val cols = 4
-        LAYOUTS.filter { (layout, _) -> rustKeyboard || layout != Settings.Layout.STROKE }.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+        LAYOUTS.chunked(cols).forEachIndexed { rowIdx, rowItems ->
             addView(LinearLayout(this@InputSettingsActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 if (rowIdx > 0) setPadding(0, ui.dp(12), 0, 0)
@@ -136,7 +136,6 @@ class InputSettingsActivity : PageActivity() {
     private fun layoutNote(layout: Settings.Layout) = when (layout) {
         Settings.Layout.NINE_KEY -> R.string.layout_nine_note
         Settings.Layout.FOURTEEN_KEY -> R.string.layout_fourteen_note
-        Settings.Layout.STROKE -> R.string.layout_stroke_note
         else -> R.string.layout_english_note
     }
 
@@ -193,8 +192,6 @@ class InputSettingsActivity : PageActivity() {
             Settings.Layout.NINE_KEY to "9",
             Settings.Layout.SHUANGPIN to "双",
             Settings.Layout.WUBI to "五",
-            Settings.Layout.ZHUYIN to "ㄅ",
-            Settings.Layout.STROKE to "笔",
         )
     }
 }

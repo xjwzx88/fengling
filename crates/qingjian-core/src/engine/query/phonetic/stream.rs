@@ -57,7 +57,6 @@ mod tests {
             abbreviated: 0,
             weight: 0,
             penalty: 0.0,
-            tone_cost: 0,
             split: false,
         }
     }

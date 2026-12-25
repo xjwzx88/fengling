@@ -34,7 +34,6 @@ mod shortcut;
 mod status_bar;
 mod switch_key;
 mod template;
-mod third_input_method;
 mod transfer;
 mod update;
 
@@ -96,7 +95,6 @@ pub use shortcut::ShortcutConfig;
 pub use status_bar::StatusBarConfig;
 pub use switch_key::{SwitchKey, SwitchKeys};
 pub use template::TEMPLATE;
-pub use third_input_method::ThirdInputMethod;
 pub use transfer::{export_settings, import_settings};
 pub use update::{UpdateChannel, UpdateConfig};
 

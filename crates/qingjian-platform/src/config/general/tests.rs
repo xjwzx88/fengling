@@ -67,16 +67,6 @@ fn punct_commits_defaults_off() {
 }
 
 #[test]
-fn double_shift_third_input_defaults_off() {
-    assert_eq!(
-        GeneralConfig::default().double_shift_input,
-        ThirdInputMethod::Off
-    );
-    let general: GeneralConfig = toml::from_str("double_shift_input = \"vietnamese\"\n").unwrap();
-    assert_eq!(general.double_shift_input, ThirdInputMethod::Vietnamese);
-}
-
-#[test]
 fn aux_code_key_falls_back_to_the_default() {
     let mut general = GeneralConfig::default();
     assert_eq!(general.aux_code_key(), ';');
@@ -195,7 +185,7 @@ fn files_written_before_the_scheme_key_keep_their_scheme() {
         parse("shuangpin = \"xiaohe\"\n"),
         Scheme::Shuangpin(ShuangpinScheme::Xiaohe)
     );
-    assert_eq!(parse("zhuyin = true\n"), Scheme::Zhuyin);
+    assert_eq!(parse("zhuyin = true\n"), Scheme::Pinyin);
     assert_eq!(parse("shuangpin = \"\"\nzhuyin = false\n"), Scheme::Pinyin);
     assert_eq!(parse(""), Scheme::Pinyin);
     // 新键写了就以它为准
@@ -263,12 +253,10 @@ fn legacy_shuangpin_and_zhuyin_keys_are_read_but_scheme_wins() {
     general.shuangpin = Some("xiaohe".to_owned());
     assert_eq!(general.scheme(), Scheme::Shuangpin(ShuangpinScheme::Xiaohe));
     general.zhuyin = Some(true);
-    assert_eq!(general.scheme(), Scheme::Zhuyin);
-    assert!(general.is_zhuyin());
+    assert_eq!(general.scheme(), Scheme::Shuangpin(ShuangpinScheme::Xiaohe));
     // 旧配置里两个都写是不合法的，新键写了就不看它们
     general.scheme = "pinyin".to_owned();
     assert_eq!(general.scheme(), Scheme::Pinyin);
-    assert!(!general.is_zhuyin());
 }
 
 #[test]

@@ -16,21 +16,14 @@ pub(in crate::engine) fn is_raw(
     text: &str,
     modes: ModeKeys,
     shuangpin: Option<&Layout>,
-    zhuyin: bool,
     fuzzy: &FuzzyRules,
     aux_gather_key: Option<char>,
 ) -> bool {
-    let is_key = |c: char| {
-        if zhuyin {
-            crate::zhuyin::layout::map_key(c).is_some() || c == ' '
-        } else {
-            match shuangpin {
-                Some(scheme) => scheme.is_key(c),
-                None => c.is_ascii_lowercase(),
-            }
-        }
+    let is_key = |c: char| match shuangpin {
+        Some(scheme) => scheme.is_key(c),
+        None => c.is_ascii_lowercase(),
     };
-    if text.is_empty() || modes.is_expression(text, zhuyin) || modes.is_question(text, zhuyin) {
+    if text.is_empty() || modes.is_expression(text) || modes.is_question(text) {
         return false;
     }
     for (idx, c) in text.char_indices() {

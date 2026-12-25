@@ -98,7 +98,7 @@ impl Engine {
         let Some(layout) = self.shuangpin.as_deref() else {
             return Vec::new();
         };
-        if self.zhuyin || keys.is_empty() {
+        if keys.is_empty() {
             return Vec::new();
         }
         let chars: Vec<char> = keys.chars().collect();

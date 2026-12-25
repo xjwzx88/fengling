@@ -92,7 +92,6 @@ impl ITfLangBarItemButton_Impl for ModeButton_Impl {
         Ok(BSTR::from(match self.glyph() {
             Glyph::Chinese => "中",
             Glyph::English => "英",
-            Glyph::Vietnamese => "越",
             Glyph::CapsLock => "A",
         }))
     }
@@ -105,8 +104,6 @@ impl ModeButton_Impl {
             Glyph::CapsLock
         } else if self.state.english() {
             Glyph::English
-        } else if self.state.vietnamese() {
-            Glyph::Vietnamese
         } else {
             Glyph::Chinese
         }

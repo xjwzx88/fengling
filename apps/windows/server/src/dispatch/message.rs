@@ -42,7 +42,6 @@ impl Router {
                         app,
                         private: false,
                         english: None,
-                        vietnamese: None,
                         protocol,
                     },
                 );
@@ -100,13 +99,9 @@ impl Router {
                 }
                 None
             }
-            ClientMessage::ModeChanged {
-                session,
-                english,
-                vietnamese,
-            } => {
-                tracing::debug!(?session, english, vietnamese, "输入模式");
-                self.handle_mode_changed(session, english, vietnamese);
+            ClientMessage::ModeChanged { session, english } => {
+                tracing::debug!(?session, english, "输入模式");
+                self.handle_mode_changed(session, english);
                 None
             }
             ClientMessage::SyncMode { session } => {
@@ -115,7 +110,6 @@ impl Router {
                 Some(ServerMessage::ModeSync {
                     session,
                     english: Some(self.english),
-                    vietnamese: Some(self.vietnamese_mode),
                     input: self.input_settings(session),
                     indicator: self.indicator_state(),
                 })
@@ -168,9 +162,7 @@ impl Router {
         let applied = started.elapsed();
         let (commit, outcome) = match effect {
             Effect::Changed(commit) => {
-                if !event.modifiers.vietnamese_mode {
-                    self.recompose();
-                }
+                self.recompose();
                 (commit, KeyOutcome::Consumed)
             }
             Effect::Navigated => (None, KeyOutcome::Consumed),

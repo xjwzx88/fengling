@@ -1,16 +1,13 @@
 //! 各种布局的键位构建：按行排键、底排与角标提示。
 
 pub(in crate::layout) mod fourteen_key;
-pub(in crate::layout) mod japanese;
 pub(in crate::layout) mod key_spec;
 pub(in crate::layout) mod nine_key;
 pub(in crate::layout) mod numeric;
 mod pad_bottom_row;
 pub(in crate::layout) mod qwerty;
 pub(in crate::layout) mod shuangpin;
-pub(in crate::layout) mod stroke;
 pub(in crate::layout) mod symbols;
-pub(in crate::layout) mod zhuyin;
 
 use crate::layout::build::key_spec::KeySpec;
 use crate::layout::keyboard::BOTTOM_PADDING_PT;
@@ -32,10 +29,6 @@ pub(in crate::layout) const MIDDLE_HINTS_ZH: &str = "~!@#%“”*?";
 pub(in crate::layout) const MIDDLE_HINTS_EN: &str = "~!@#%'&*?";
 
 pub(in crate::layout) const BOTTOM_HINTS: &str = "()-_:;/";
-
-pub(in crate::layout) const MIDDLE_HINTS_JA: &str = "@#¥_&「」()";
-
-pub(in crate::layout) const BOTTOM_HINTS_JA: &str = "*\"':;!?";
 
 pub(in crate::layout) fn letter_row(chars: &str, hints: &str) -> Vec<KeySpec> {
     chars

@@ -19,9 +19,7 @@
 
 mod align;
 mod source;
-mod stroke_hit;
 mod table;
 
 pub(crate) use source::CharTables;
-pub(crate) use stroke_hit::StrokeHit;
 pub use table::{Hit, Tier};

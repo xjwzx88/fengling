@@ -126,14 +126,12 @@ impl Engine {
             None
         };
         if self.english_mode
-            || self.stroke
-            || self.modes().is_expression(scope, self.zhuyin)
+            || self.modes().is_expression(scope)
             || (nine_key_pinyin.is_none()
                 && is_raw(
                     scope,
                     self.modes(),
                     self.shuangpin.as_deref(),
-                    self.zhuyin,
                     &self.fuzzy,
                     self.direct_aux_active().then_some(self.aux_gather_key),
                 ))
@@ -141,13 +139,13 @@ impl Engine {
             return None;
         }
         // 问字模式：问题本身就是全部上下文，不带应用文本、不要整句、本地没有候选可提示
-        let question = self.modes().is_question(scope, self.zhuyin);
+        let question = self.modes().is_question(scope);
         // 不需要云端词或整句补全时不发空的组句请求；候选翻译单独请求。
         if !question && policy.slots == 0 && !policy.sentence {
             return None;
         }
         if question
-            && (shortcut::unicode_form(self.modes().question_body(scope, self.zhuyin)).is_some()
+            && (shortcut::unicode_form(self.modes().question_body(scope)).is_some()
                 || self.english_word_candidate(scope).is_some())
         {
             // 码点输入本地出字符、整段是英文词本地出词，都不问云端
@@ -156,7 +154,7 @@ impl Engine {
         let (kind, pinyin_source, before, after) = if question {
             (
                 PredictionKind::Question,
-                self.modes().question_body(scope, self.zhuyin),
+                self.modes().question_body(scope),
                 String::new(),
                 String::new(),
             )

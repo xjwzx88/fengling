@@ -3,7 +3,7 @@ use qingjian_platform::protocol::{CandidateSkin, KeyModifiers};
 use qingjian_platform::{
     Appearance, AppsConfig, CandidateRenderer, CommitKeys, Config, FontSize, FontSlot,
     HighlightKeys, KeyCombo, KeyHintMode, LayoutMode, LogLevel, NumpadDigit, PageKeys, PreeditMode,
-    QuickSelectKeys, Scheme, SwitchKeys, ThirdInputMethod,
+    QuickSelectKeys, Scheme, SwitchKeys,
 };
 use qingjian_render::{TextWeights, UserFonts};
 
@@ -98,9 +98,6 @@ pub struct RouterConfig {
     /// 中英切换键（`[shortcut] switch_mode`）：由 Server 经协议下发给 DLL，由它认键。
     pub switch_mode: SwitchKeys,
 
-    /// 双击 Shift 切换到的第三输入法。
-    pub double_shift_input: ThirdInputMethod,
-
     /// 候选高亮由哪对方向键移动（`[shortcut] highlight_keys`）。
     pub highlight_keys: HighlightKeys,
 
@@ -113,7 +110,7 @@ pub struct RouterConfig {
     /// 英文模式的那一份（`[general] english_full_width_punctuation`）。
     pub english_full_width: bool,
 
-    /// 中文与日文模式的成对符号自动补全（`[general] pair_punctuation`）。
+    /// 中文模式的成对符号自动补全（`[general] pair_punctuation`）。
     pub pair_punctuation: bool,
 
     /// 英文模式的成对符号自动补全（`[general] english_pair_punctuation`）。
@@ -122,9 +119,6 @@ pub struct RouterConfig {
     /// 组句中可转全角的标点先把高亮候选上屏再补标点（`[general] punct_commits`）；
     /// 关掉恢复老行为：标点进英文直输段。缺省开。
     pub punct_commits: bool,
-
-    /// 大千注音（`[general]` zhuyin）。
-    pub zhuyin: bool,
 
     /// 按应用的设置（`[apps]`），按宿主 exe 名认。
     pub apps: AppsConfig,
@@ -302,7 +296,6 @@ impl From<&Config> for RouterConfig {
             default_english: config.general.default_english,
             remember_mode_per_app: config.general.remember_mode_per_app,
             switch_mode: config.shortcut.switch_mode,
-            double_shift_input: config.general.double_shift_input,
             highlight_keys: config.shortcut.highlight_keys,
             toggle_punctuation: config.shortcut.toggle_punctuation,
             full_width: config.general.full_width_punctuation,
@@ -310,7 +303,6 @@ impl From<&Config> for RouterConfig {
             pair_punctuation: config.general.pair_punctuation,
             english_pair_punctuation: config.general.english_pair_punctuation,
             punct_commits: config.general.punct_commits,
-            zhuyin: config.general.is_zhuyin(),
             apps: config.apps.clone(),
             translation_keys: {
                 let (first, second) = config.shortcut.translation_keys();

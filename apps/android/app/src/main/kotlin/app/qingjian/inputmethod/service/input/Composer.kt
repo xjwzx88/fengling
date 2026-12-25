@@ -121,9 +121,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
 
     val chinese: Boolean get() = language == Language.CHINESE
 
-    /** 日语罗马音：敲的字母进 Core 的罗马音缓冲区，不经拼音引擎。 */
-    val japanese: Boolean get() = language == Language.JAPANESE
-
     private val english: Boolean get() = language == Language.ENGLISH
 
     /** 上次点 Shift 的时刻，两次点得够近就锁定。 */
@@ -156,9 +153,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
     /** 十四键同样只管中文；引擎里与九宫格是同一个方案，只换并键的码。 */
     val fourteenKey: Boolean get() = layout == Settings.Layout.FOURTEEN_KEY && chinese
 
-    /** 注音（大千）同样只管中文，英文退回全键盘。 */
-    val zhuyin: Boolean get() = layout == Settings.Layout.ZHUYIN && chinese
-
     /** 双拼、五笔也只管中文；英文退回全键盘、英文模式。 */
     val shuangpin: Boolean get() = layout == Settings.Layout.SHUANGPIN && chinese
 
@@ -181,8 +175,8 @@ class Composer(internal val engine: Engine, internal val host: Host) {
     /** 英文键盘也组句给英文词候选；关了字母直接上屏。 */
     var englishCandidates = true
 
-    /** 敲的字母进组句：中文、日语总是进，英文看 [englishCandidates]。 */
-    private val composesLetters: Boolean get() = !directInput && (chinese || japanese || englishCandidates)
+    /** 敲的字母进组句：中文总是进，英文看 [englishCandidates]。 */
+    private val composesLetters: Boolean get() = !directInput && (chinese || englishCandidates)
 
     internal val composing: Boolean get() = preedit.isNotEmpty()
 
@@ -245,9 +239,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
             // 分词键只在组句中有意义
             Key.Separator -> if (composing && engine.ready) apply(engine.push('\''.code))
 
-            is Key.Zhuyin ->
-                if (engine.ready && !directInput) apply(engine.push(key.code.code)) else commit(key.label)
-
             is Key.Digit -> when {
                 !engine.ready -> Unit
                 key.digit != SEPARATOR_DIGIT -> apply(engine.push(key.digit.code))
@@ -256,11 +247,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
             }
 
             is Key.Text -> {
-                // 日语里的长音：罗马音的 `-`，进缓冲区转成「ー」
-                if (japanese && engine.ready && !directInput && key.text in LONG_VOWEL) {
-                    apply(engine.push('-'.code))
-                    return
-                }
                 if (composing && expression) {
                     onExpressionText(key.text)
                     return
@@ -268,7 +254,7 @@ class Composer(internal val engine: Engine, internal val host: Host) {
                 when {
                     !composing -> Unit
                     // 敲邮箱：@ 前的字母是用户名，原样落下，不顶首选
-                    key.text == "@" && !zhuyin -> apply(engine.commitRaw())
+                    key.text == "@" -> apply(engine.commitRaw())
                     // 英文同空格：数字、标点前落下敲的字母，不换成候选（验证码、型号这类串不是词）
                     english || plainPunctuation -> apply(engine.commitRaw())
                     else -> selectFirst()
@@ -289,7 +275,7 @@ class Composer(internal val engine: Engine, internal val host: Host) {
 
             Key.Clear -> if (composing) apply(engine.clear())
 
-            // 拼音、日语组句里的大写字母另有含义，组句中只有英文能换大小写
+            // 拼音组句里的大写字母另有含义，组句中只有英文能换大小写
             Key.Shift -> if (!composing || english) toggleShift()
 
             Key.Backspace -> if (composing || (repeat && backspaceComposing)) {
@@ -304,7 +290,7 @@ class Composer(internal val engine: Engine, internal val host: Host) {
 
             is Key.Space -> when {
                 !composing -> commit(" ")
-                chinese || japanese -> apply(engine.space())
+                chinese -> apply(engine.space())
                 // 英文模式：敲的字母原样上屏，空格照给
                 else -> {
                     apply(engine.commitRaw())
@@ -353,8 +339,7 @@ class Composer(internal val engine: Engine, internal val host: Host) {
     }
 
     /**
-     * 长按中英键或键盘选择里挑了 [target]：切过去，并把中英键的另一边定下来。[keepChinese] 开着另一边总有中文
-     * （挑中文时另一边是切走前那种）；关着另一边就是切走前的语言，英 ↔ 日 这种也行。
+     * 长按中英键或键盘选择里挑了 [target]：切过去，并把中英键的另一边定下来。
      */
     fun chooseLanguage(target: Language) {
         if (target == language) return
@@ -364,14 +349,11 @@ class Composer(internal val engine: Engine, internal val host: Host) {
         host.onLanguageChanged()
     }
 
-    /** 切到 [target]：离开日语先关罗马音缓冲区，进英文 / 中文换引擎的模式；组句中的输入由会话先落下。 */
+    /** 切到 [target]：换引擎的中英模式；组句中的输入由会话先落下。 */
     private fun switchTo(target: Language) {
         if (target == language) return
-        if (composing && zhuyin) selectFirst()
-        val wasJapanese = japanese
         language = target
         if (engine.ready) {
-            if (wasJapanese) apply(engine.setJapanese(false))
             applyLanguage()
         }
         host.showKeyboard()
@@ -379,12 +361,8 @@ class Composer(internal val engine: Engine, internal val host: Host) {
 
     /** 引擎按 [language] 设好模式。 */
     private fun applyLanguage() {
-        if (japanese) {
-            apply(engine.setJapanese(true))
-        } else {
-            apply(engine.setEnglishMode(!chinese))
-            applyScheme()
-        }
+        apply(engine.setEnglishMode(!chinese))
+        applyScheme()
     }
 
     /** 表情 / 剪贴板 / 常用语面板里点的一格：组句中先顶首选再上屏。 */
@@ -573,15 +551,12 @@ class Composer(internal val engine: Engine, internal val host: Host) {
     fun applyScheme() {
         if (!engine.ready) return
         apply(engine.setNineKey(nineKey || fourteenKey, fourteenKey))
-        apply(engine.setZhuyin(zhuyin))
         apply(engine.setShuangpin(if (shuangpin) shuangpinScheme else "", shuangpinRawPreedit))
         apply(engine.setWubi(wubi, wubiMixed, wubiClearOnEmpty))
     }
 
-    /**
-     * 回车、挪光标时把组句落下：拼音原样落下敲的字母；注音缓冲区里是大千键位的 ASCII，落下没意义，上屏首选（与桌面端回车一致）。
-     */
-    internal fun settle() = if (zhuyin) selectFirst() else apply(engine.commitRaw())
+    /** 回车、挪光标时把组句落下：原样落下敲的字母。 */
+    internal fun settle() = apply(engine.commitRaw())
 
     /** 点 Shift：灭 → 单次；单次时紧接着再点 → 锁定，隔久了再点 → 灭；锁定时点 → 灭。 */
     private fun toggleShift() {
@@ -743,9 +718,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
         internal const val MAX_LINE = 4000
     /** 删一词时往回看多少字：一个词不会有这么长，够用来找到边界就行。 */
         internal const val MAX_WORD = 200
-
-        /** 日语里当长音敲的键。 */
-        val LONG_VOWEL = setOf("-", "ー")
 
         /**
          * 字母键角标里转全角后还是同一个符号的标点：中文键盘上划、长按出它们时按「中文标点」设置转全角。

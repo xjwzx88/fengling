@@ -4,7 +4,7 @@ use crate::session::ShellCommand;
 use crate::session::input::InputSession;
 
 impl InputSession {
-    /// 退格删除：组句中删拼音或罗马音；组句删空后的长按连发停在输入法内（issue #932）；
+    /// 退格删除：组句删空后的长按连发停在输入法内（issue #932）；
     /// 非组句态有补全、联系人电话邮箱或清空撤销时只收起、不删字；有上屏后联想时收起并照常删字（issue #1344）。
     pub fn backspace(&mut self, repeat: bool) -> Option<ShellCommand> {
         if !repeat {
@@ -14,17 +14,6 @@ impl InputSession {
             } else {
                 None
             };
-        }
-        if let Some(kana) = &mut self.kana {
-            if !kana.is_empty() {
-                kana.backspace();
-                self.refresh();
-                return None;
-            }
-            if repeat && self.backspace_started_composing {
-                return None;
-            }
-            return Some(ShellCommand::DeleteBackward(1));
         }
         if !self.engine.composition().is_empty() {
             if self.engine.composition().cursor() == 0 {
@@ -56,14 +45,6 @@ impl InputSession {
     /// 删掉组句里光标前的一个字母（拖删「中文逐字」关着时的一步，不动 `preedit_at_press` 与连删状态）。
     pub fn delete_composing_char(&mut self) -> bool {
         let before = self.raw_before_cursor();
-        if let Some(kana) = &mut self.kana {
-            if kana.is_empty() {
-                return false;
-            }
-            kana.backspace();
-            self.refresh();
-            return self.raw_before_cursor().len() < before.len();
-        }
         if self.engine.composition().is_empty() {
             return false;
         }
@@ -76,17 +57,8 @@ impl InputSession {
     }
 
     /// 删掉组句里光标前的一个音节（拖删「中文逐字」开着时的一步）：全拼按最优切分、
-    /// 双拼两键一音节、注音与九宫格按各自切法；日语退一字符；没在组句或已删空时不动。
+    /// 双拼两键一音节、九宫格按各自切法；没在组句或已删空时不动。
     pub fn delete_syllable(&mut self) -> bool {
-        let before = self.raw_before_cursor();
-        if let Some(kana) = &mut self.kana {
-            if kana.is_empty() {
-                return false;
-            }
-            kana.backspace();
-            self.refresh();
-            return self.raw_before_cursor().len() < before.len();
-        }
         if self.engine.composition().is_empty() {
             return false;
         }
@@ -100,9 +72,6 @@ impl InputSession {
 
     /// 当前组句中光标前的原始输入串（用于拖删记账与右滑逐格放回）。
     pub fn raw_before_cursor(&self) -> String {
-        if let Some(kana) = &self.kana {
-            return kana.raw().to_owned();
-        }
         let typed = self.engine.composition().typed_text();
         let cursor = self.engine.composition().cursor();
         if cursor == 0 || cursor >= typed.len() || !typed.is_char_boundary(cursor) {
@@ -117,13 +86,6 @@ impl InputSession {
         if text.is_empty() {
             return;
         }
-        if let Some(kana) = &mut self.kana {
-            for ch in text.chars() {
-                kana.push(ch);
-            }
-            self.refresh();
-            return;
-        }
         for ch in text.chars() {
             self.engine.push(ch);
         }
@@ -132,9 +94,6 @@ impl InputSession {
 
     /// 清空当前组句（九宫格「重输」）。
     pub fn clear(&mut self) {
-        if let Some(kana) = &mut self.kana {
-            kana.clear();
-        }
         self.preedit_at_press = None;
         self.engine.clear();
         self.refresh();
@@ -155,7 +114,7 @@ impl InputSession {
 
     /// 点击拼音行移动组句光标到 `char_index` 个字符后。
     pub fn move_caret(&mut self, char_index: usize) -> bool {
-        if self.kana.is_some() || self.engine.composition().is_empty() {
+        if self.engine.composition().is_empty() {
             return false;
         }
         if let Ok(query) = self.engine.query()

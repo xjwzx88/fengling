@@ -104,8 +104,6 @@ class Engine(
 
     fun setEnglishMode(on: Boolean): Frame = Frame.parse(Native.setEnglishMode(handle, on))
 
-    fun setZhuyin(on: Boolean): Frame = Frame.parse(Native.setZhuyin(handle, on))
-
     fun setShuangpin(scheme: String, rawPreedit: Boolean): Frame = Frame.parse(Native.setShuangpin(handle, scheme, rawPreedit))
 
     fun setWubi(on: Boolean, mixed: Boolean, clearOnEmpty: Boolean): Frame =
@@ -155,8 +153,6 @@ class Engine(
     /** 交通讯录（见 [Native.setContacts]）；引擎还没装好返回 -1。 */
     fun setContacts(contacts: String, details: Boolean): Int =
         if (ready) Native.setContacts(handle, contacts, details) else -1
-
-    fun setJapanese(on: Boolean): Frame = Frame.parse(Native.setJapanese(handle, on))
 
     fun setTraditional(on: Boolean): Frame = Frame.parse(Native.setTraditional(handle, on))
 

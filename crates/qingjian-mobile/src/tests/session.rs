@@ -307,35 +307,8 @@ fn session_swipe_space_fallback_and_key_choice() {
         "纯文本面板提交（不应触发成对补全"
     );
 
-    // 日语禁用滑行；英文 Shift+滑行套用首字母大写并消耗 Shift
+    // 英文 Shift+滑行套用首字母大写并消耗 Shift
     kb.set_mode(KeyboardMode::Qwerty);
-    let _ = kb.choose_language(crate::InputLanguage::Japanese);
-    let (hx, hy) = find_key_center(&kb, |a| matches!(a, KeyAction::Letter { ch: 'h', .. }));
-    let (ox, oy) = find_key_center(&kb, |a| matches!(a, KeyAction::Letter { ch: 'o', .. }));
-    let _ = kb.on_touch(TouchEvent {
-        id: 11,
-        phase: TouchPhase::Down,
-        x: hx,
-        y: hy,
-        time_ms: 1200,
-    });
-    let ja_move = kb.on_touch(TouchEvent {
-        id: 11,
-        phase: TouchPhase::Move,
-        x: ox,
-        y: oy,
-        time_ms: 1240,
-    });
-    assert!(!ja_move.needs_render, "日语模式下不应进入滑行轨迹重绘");
-    let _ = kb.on_touch(TouchEvent {
-        id: 11,
-        phase: TouchPhase::Up,
-        x: ox,
-        y: oy,
-        time_ms: 1260,
-    });
-    kb.reset_session();
-
     let _ = kb.choose_language(crate::InputLanguage::English);
     let (shx, shy) = find_key_center(&kb, |a| matches!(a, KeyAction::Shift));
     let _ = tap_at(&mut kb, 12, shx, shy, 1300);

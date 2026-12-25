@@ -9,7 +9,6 @@ mod menu;
 mod navigation;
 mod panel;
 mod shortcut;
-mod vietnamese;
 
 pub(super) use self::codes::ESCAPE;
 pub(super) use self::effect::Effect;

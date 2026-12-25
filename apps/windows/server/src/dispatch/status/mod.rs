@@ -11,7 +11,7 @@ mod view;
 
 use qingjian_core::TraditionalVariant;
 use qingjian_platform::protocol::{IndicatorCommand, SessionId};
-use qingjian_platform::{Config, Scheme};
+use qingjian_platform::Config;
 use qingjian_render::StatusMode;
 
 pub use self::event::StatusEvent;
@@ -28,15 +28,9 @@ impl Router {
     }
 
     /// DLL 那边用户切了模式：记入当前应用或全局模式。内置英文模式关着时不收英文。
-    pub(super) fn handle_mode_changed(
-        &mut self,
-        session: SessionId,
-        english: bool,
-        vietnamese: bool,
-    ) {
+    pub(super) fn handle_mode_changed(&mut self, session: SessionId, english: bool) {
         self.mode_session = Some(session);
         self.english = english && self.config.english_mode;
-        self.vietnamese_mode = vietnamese && !self.english;
         self.remember_mode();
         self.note_ime_activity();
         self.ime_active = true;
@@ -70,7 +64,6 @@ impl Router {
                     return;
                 }
                 self.english = !self.english;
-                self.vietnamese_mode = false;
                 self.remember_mode();
                 tracing::debug!(english = self.english, "status bar toggled input mode");
             }
@@ -79,9 +72,8 @@ impl Router {
                     tracing::debug!("built-in English mode disabled, ignoring English selection");
                     return;
                 }
-                if self.english != english || self.vietnamese_mode {
+                if self.english != english {
                     self.english = english;
-                    self.vietnamese_mode = false;
                     self.remember_mode();
                     tracing::debug!(english, "indicator menu set input mode");
                 }
@@ -203,14 +195,10 @@ impl Router {
         }
     }
 
-    /// 状态条模式格表示的状态。越南语与英文先看，注音只在中文时算。
+    /// 状态条模式格表示的状态。
     fn status_mode(&self) -> StatusMode {
-        if self.vietnamese_mode {
-            StatusMode::Vietnamese
-        } else if self.english {
+        if self.english {
             StatusMode::English
-        } else if self.config.scheme == Scheme::Zhuyin {
-            StatusMode::Zhuyin
         } else {
             StatusMode::Chinese
         }

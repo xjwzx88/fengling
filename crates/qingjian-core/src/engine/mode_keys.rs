@@ -123,16 +123,12 @@ impl ModeKeys {
         }
     }
 
-    pub fn is_expression(&self, input: &str, zhuyin: bool) -> bool {
-        self.expression != Self::DISABLED
-            && input.starts_with(self.expression)
-            && (!zhuyin || crate::zhuyin::layout::map_key(self.expression).is_none())
+    pub fn is_expression(&self, input: &str) -> bool {
+        self.expression != Self::DISABLED && input.starts_with(self.expression)
     }
 
-    pub fn is_question(&self, input: &str, zhuyin: bool) -> bool {
-        (self.question != Self::DISABLED
-            && input.starts_with(self.question)
-            && (!zhuyin || crate::zhuyin::layout::map_key(self.question).is_none()))
+    pub fn is_question(&self, input: &str) -> bool {
+        (self.question != Self::DISABLED && input.starts_with(self.question))
             || self.is_question_mark(input)
     }
 
@@ -142,10 +138,10 @@ impl ModeKeys {
     }
 
     /// 问字模式下前缀之后的部分。不在问字模式时原样返回。
-    pub fn question_body<'a>(&self, input: &'a str, zhuyin: bool) -> &'a str {
+    pub fn question_body<'a>(&self, input: &'a str) -> &'a str {
         if self.is_question_mark(input) {
             &input[QUESTION_PREFIX.len_utf8()..]
-        } else if self.is_question(input, zhuyin) {
+        } else if self.is_question(input) {
             &input[self.question.len_utf8()..]
         } else {
             input
@@ -160,12 +156,12 @@ mod tests {
     #[test]
     fn defaults_are_v_and_u_and_question_mark_is_off() {
         let keys = ModeKeys::default();
-        assert!(keys.is_expression("v12", false));
-        assert!(keys.is_question("usangemu", false));
-        assert!(!keys.is_question("?sangemu", false));
-        assert_eq!(keys.question_body("usangemu", false), "sangemu");
-        assert_eq!(keys.question_body("?sangemu", false), "?sangemu");
-        assert!(!keys.is_question("nihao", false));
+        assert!(keys.is_expression("v12"));
+        assert!(keys.is_question("usangemu"));
+        assert!(!keys.is_question("?sangemu"));
+        assert_eq!(keys.question_body("usangemu"), "sangemu");
+        assert_eq!(keys.question_body("?sangemu"), "?sangemu");
+        assert!(!keys.is_question("nihao"));
     }
 
     #[test]
@@ -174,16 +170,16 @@ mod tests {
             question_mark: true,
             ..ModeKeys::default()
         };
-        assert!(keys.is_question("?sangemu", false));
-        assert_eq!(keys.question_body("?sangemu", false), "sangemu");
+        assert!(keys.is_question("?sangemu"));
+        assert_eq!(keys.question_body("?sangemu"), "sangemu");
         // 双拼下字母键换成大写，`?` 开关跟着走
         let shifted = keys.shifted();
-        assert!(!shifted.is_question("usangemu", false));
-        assert!(shifted.is_question("Usangemu", false));
-        assert!(shifted.is_expression("V1+2", false));
-        assert_eq!(shifted.question_body("Usangemu", false), "sangemu");
-        assert!(shifted.is_question("?sangemu", false));
-        assert!(!ModeKeys::default().shifted().is_question("?x", false));
+        assert!(!shifted.is_question("usangemu"));
+        assert!(shifted.is_question("Usangemu"));
+        assert!(shifted.is_expression("V1+2"));
+        assert_eq!(shifted.question_body("Usangemu"), "sangemu");
+        assert!(shifted.is_question("?sangemu"));
+        assert!(!ModeKeys::default().shifted().is_question("?x"));
     }
 
     #[test]
@@ -193,11 +189,11 @@ mod tests {
             ..ModeKeys::default()
         };
         let letterless = keys.letterless();
-        assert!(!letterless.is_expression("v1+2", false));
-        assert!(!letterless.is_question("usangemu", false));
-        assert!(letterless.is_question("?sangemu", false));
-        assert_eq!(letterless.question_body("?sangemu", false), "sangemu");
-        assert!(!ModeKeys::default().letterless().is_question("?x", false));
+        assert!(!letterless.is_expression("v1+2"));
+        assert!(!letterless.is_question("usangemu"));
+        assert!(letterless.is_question("?sangemu"));
+        assert_eq!(letterless.question_body("?sangemu"), "sangemu");
+        assert!(!ModeKeys::default().letterless().is_question("?x"));
     }
 
     #[test]
@@ -227,7 +223,7 @@ mod tests {
             question_mark: false,
         };
         assert!(swapped.is_valid());
-        assert!(swapped.is_question("v4e00", false));
+        assert!(swapped.is_question("v4e00"));
     }
 
     #[test]
@@ -249,9 +245,9 @@ mod tests {
         assert!(no_question.is_valid());
         assert_eq!(no_question.sanitized(), no_question);
         assert_eq!(no_question.question, ModeKeys::DISABLED);
-        assert!(no_question.is_expression("v1+2", false));
-        assert!(!no_question.is_question("unfortunately", false));
-        assert!(!no_question.shifted().is_question("Unfortunate", false));
+        assert!(no_question.is_expression("v1+2"));
+        assert!(!no_question.is_question("unfortunately"));
+        assert!(!no_question.shifted().is_question("Unfortunate"));
 
         let both_off: ModeKeys =
             toml::from_str("expression = \"\"\nquestion = \"off\"\nquestion_mark = true\n")
@@ -259,9 +255,9 @@ mod tests {
         assert!(both_off.is_valid());
         assert_eq!(both_off.expression, ModeKeys::DISABLED);
         assert_eq!(both_off.question, ModeKeys::DISABLED);
-        assert!(!both_off.is_expression("very", false));
-        assert!(!both_off.is_question("update", false));
-        assert!(both_off.is_question("?sangemu", false));
+        assert!(!both_off.is_expression("very"));
+        assert!(!both_off.is_question("update"));
+        assert!(both_off.is_question("?sangemu"));
         assert_eq!(ModeKeys::key_string(ModeKeys::DISABLED), "");
         assert_eq!(ModeKeys::key_string('u'), "u");
 

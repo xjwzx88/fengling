@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use super::scheme::Scheme;
 use super::{
     Appearance, CandidateRenderer, EmojiCount, FontSize, KeyHintMode, LayoutMode,
-    LegacyTraditional, LogLevel, NumpadDigit, PreeditMode, ShiftLetter, ThirdInputMethod,
+    LegacyTraditional, LogLevel, NumpadDigit, PreeditMode, ShiftLetter,
 };
 use crate::code_schemes::{self, WUBI86};
 
@@ -186,9 +186,6 @@ pub struct GeneralConfig {
 
     /// macOS（勾了「单击 Shift」时按 bundle identifier）与 Windows（按 exe 名）：按应用记住中英状态，仅保存在本次运行期间。
     pub remember_mode_per_app: bool,
-
-    /// 连按两次 Shift 时切换到的第三输入法；缺省关。当前先保存用户选择，运行时接入随第三输入法实现补上。
-    pub double_shift_input: ThirdInputMethod,
 
     /// 中文模式下不在组句时敲的标点转成全角（`，。？！` 等；数字后的 `.` 见 `half_width_period_after_digit`）。
     /// Windows 悬浮状态条上可点切换；macOS 在偏好设置中选择默认模式。
@@ -376,7 +373,6 @@ impl Default for GeneralConfig {
             english_mode: true,
             default_english: false,
             remember_mode_per_app: false,
-            double_shift_input: ThirdInputMethod::default(),
             full_width_punctuation: true,
             english_full_width_punctuation: false,
             pair_punctuation: !cfg!(target_os = "macos"),
@@ -490,8 +486,7 @@ impl GeneralConfig {
             };
         }
         if self.zhuyin == Some(true) {
-            tracing::info!("[general] zhuyin 已并入 scheme，可改成 scheme = \"zhuyin\"");
-            return Scheme::Zhuyin;
+            tracing::warn!("[general] 注音方案已移除，按全拼");
         }
         let Some(legacy) = self
             .shuangpin
@@ -541,11 +536,6 @@ impl GeneralConfig {
     /// 拼音侧选的用户双拼方案（id）；不是 [`Scheme::Custom`] 时为 `None`。这里只读配置，方案在不在由壳去找。
     pub fn custom_shuangpin(&self) -> Option<String> {
         (self.scheme() == Scheme::Custom).then(|| self.scheme.trim().to_owned())
-    }
-
-    /// 当前方案是不是大千注音。
-    pub fn is_zhuyin(&self) -> bool {
-        self.scheme() == Scheme::Zhuyin
     }
 
     /// 形码侧选了哪套方案（id），关着为 `None`。这里只读配置，id 对应的方案在不在由壳去找。

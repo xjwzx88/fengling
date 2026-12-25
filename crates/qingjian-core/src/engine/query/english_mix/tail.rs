@@ -95,7 +95,6 @@ impl Engine {
 
     fn exact_english_tail(&self, scope: &str) -> Option<EnglishTail> {
         if !self.english_in_chinese
-            || self.zhuyin
             || scope.len() < MIN_ENGLISH_TAIL_HEAD_LETTERS + MIN_ENGLISH_TAIL_LETTERS
         {
             return None;

@@ -123,7 +123,7 @@ data class Settings(
     /** 更新渠道：`stable` 正式版 / `beta` 测试版。 */
     val updateChannel: String,
 ) {
-    enum class Layout { QWERTY, NINE_KEY, FOURTEEN_KEY, ZHUYIN, SHUANGPIN, WUBI, STROKE }
+    enum class Layout { QWERTY, NINE_KEY, FOURTEEN_KEY, SHUANGPIN, WUBI }
 
     /**
      * 面板与按键的常用手排布。缺省那套一直不变（肌肉记忆）：
@@ -232,11 +232,8 @@ data class Settings(
 
         fun load(context: Context): Settings {
             val prefs = preferences(context)
-            val rustKeyboard = prefs.getBoolean(KEY_RUST_KEYBOARD, true)
             return Settings(
-                // 笔画只有新版键盘有：用旧版键盘时当全键盘，存的选择不动
                 layout = Layout.entries.firstOrNull { it.name == prefs.getString(KEY_LAYOUT, null) }
-                    ?.takeUnless { it == Layout.STROKE && !rustKeyboard }
                     ?: Layout.QWERTY,
                 heightPercent = prefs.getInt(KEY_HEIGHT, 100).coerceIn(HEIGHT_MIN, HEIGHT_MAX),
                 fullscreenAdapt = prefs.getBoolean(KEY_FULLSCREEN, true),

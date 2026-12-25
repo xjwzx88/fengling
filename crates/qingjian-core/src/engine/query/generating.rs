@@ -91,7 +91,7 @@ impl Engine {
         sentences: &[Candidate],
     ) -> GeneratedSentences {
         let generator = self.generates_sentences();
-        let (model_keys, mode, clean, lead) = if self.shuangpin.is_some() || self.zhuyin {
+        let (model_keys, mode, clean, lead) = if self.shuangpin.is_some() {
             if !generator || !tail_empty || corrected || best.incomplete_count() > 0 {
                 return GeneratedSentences::none();
             }

@@ -98,11 +98,6 @@ impl MobileKeyboard {
                 self.push_language_settings(commands);
                 self.close_panel();
             }
-            PanelHit::PickJapanese => {
-                commands.extend(self.choose_language(InputLanguage::Japanese));
-                self.push_language_settings(commands);
-                self.close_panel();
-            }
             PanelHit::SelectCategory(idx) => {
                 if let ActivePanel::Catalog {
                     kind,

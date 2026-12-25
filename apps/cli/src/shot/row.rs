@@ -27,12 +27,7 @@ pub fn from_candidate(position: usize, candidate: &Candidate) -> Row {
             } else {
                 Tone::Gloss
             };
-            for segment in sense.furigana() {
-                annotation.push((segment.text, tone));
-                if let Some(reading) = segment.reading {
-                    annotation.push((format!("({reading})"), Tone::Faint));
-                }
-            }
+            annotation.push((sense.text.clone(), tone));
         }
     }
     if let Some(comment) = candidate.comment.as_ref() {

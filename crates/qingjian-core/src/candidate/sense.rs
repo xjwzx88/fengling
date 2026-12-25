@@ -23,16 +23,3 @@ pub struct Sense {
     #[serde(default)]
     pub fresh: bool,
 }
-
-impl Sense {
-    /// 译文按汉字段配上假名（振り仮名）；没有读音时只有译文本身一段。
-    pub fn furigana(&self) -> Vec<super::FuriganaSegment> {
-        match &self.reading {
-            Some(reading) => super::furigana(&self.text, reading),
-            None => vec![super::FuriganaSegment {
-                text: self.text.clone(),
-                reading: None,
-            }],
-        }
-    }
-}

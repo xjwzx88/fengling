@@ -351,16 +351,7 @@ pub(in crate::surface) fn build_strip_gloss_segments(
     } else {
         item.gloss_text.as_str()
     };
-    let parts: Vec<(String, GlossTone)> = match item.gloss_reading.as_deref() {
-        Some(reading) => qingjian_core::candidate::furigana(text, reading)
-            .into_iter()
-            .flat_map(|seg| {
-                let r = seg.reading.map(|r| (format!("({r})"), GlossTone::Faint));
-                std::iter::once((seg.text, body_tone)).chain(r)
-            })
-            .collect(),
-        None => vec![(text.to_owned(), body_tone)],
-    };
+    let parts: Vec<(String, GlossTone)> = vec![(text.to_owned(), body_tone)];
     out.extend(fit_gloss_parts(parts, room.max(0.0), &mut measure));
     let total_w: f32 = out.iter().map(|(s, _)| measure(s)).sum();
     (out, total_w)

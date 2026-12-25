@@ -176,15 +176,7 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
             t.senses()
                 .iter()
                 .map(|s| {
-                    // 日文译词按汉字段注平假名：開発(かいはつ)する
-                    let mut text: String = s
-                        .furigana()
-                        .iter()
-                        .map(|segment| match &segment.reading {
-                            Some(reading) => format!("{}({reading})", segment.text),
-                            None => segment.text.clone(),
-                        })
-                        .collect();
+                    let mut text = s.text.clone();
                     // 英文音标跟在译词后面、不加括号：hello /həˈloʊ/
                     if let Some(pronunciation) = &s.pronunciation {
                         text.push_str(&format!(" {pronunciation}"));

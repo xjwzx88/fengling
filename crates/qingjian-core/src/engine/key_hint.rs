@@ -28,9 +28,7 @@ impl Engine {
 
     /// 英文、直输、表达式、问字、辅码与符号面板都不画键盘。
     fn hint_applies(&self) -> bool {
-        !(self.zhuyin
-            || self.stroke
-            || self.english_mode()
+        !(self.english_mode()
             || self.raw_mode()
             || self.expression_mode()
             || self.question_mode()

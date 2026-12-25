@@ -20,8 +20,22 @@ members = [
     "crates/qingjian-clipboard-sync",
     "crates/qingjian-code",
     "crates/qingjian-download",
-    "apps/linux/server", "apps/linux/ibus", "apps/android/core", "apps/cli", "apps/settings", "apps/clipboard", "apps/macos", "apps/windows/server", "apps/windows/tsf", "apps/windows/settings", "tools/dict-convert", "tools/gloss-gen", "tools/release-sign",
+    "apps/android/core",
+    "apps/cli",
+    "apps/settings",
+    "apps/clipboard",
+    "apps/windows/server",
+    "apps/windows/tsf",
+    "tools/dict-convert",
+    "tools/release-sign",
 ]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+opt-level = 3
+panic = "unwind"
 
 [workspace.package]
 version = "0.1.1"
@@ -73,7 +87,6 @@ toml_edit = "0.25"
 jiff = "1.0.3"
 # 农历、节气、节日（日历缩写 jq / jr）
 lunar-lite = "2.1.0"
-plist = "1.7"
 # 热路径上的字符串键哈希表（词频 / 语言模型 / 个人 n-gram）：SipHash 一次查表几十纳秒，单字母简拼一键要查几万次
 foldhash = "0.2.0"
 # 简繁转换（OpenCC 的纯 Rust 实现，Apache-2.0）：字典在编译期编进产物，运行时不读外部文件。
@@ -101,9 +114,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 webpki-roots = "1"
 tokio = { version = "1.53.1", features = ["rt", "time"] }
 
-# Linux IBus 前端：IBus 走 D-Bus，纯 Rust
-zbus = { version = "6.3.0", default-features = false, features = ["tokio", "proxy", "service"] }
-
 # 检查更新：releases.json 的 ed25519 签名（发版时 tools/release-sign 签，客户端验）
 ed25519-dalek = "3.0.0"
 base64 = "0.23.1"
@@ -120,20 +130,7 @@ taffy = { version = "0.15.0", default-features = false, features = ["std", "taff
 winit = "0.30.13"
 softbuffer = "0.4.8"
 # 输入框的复制粘贴；不要图片剪贴板，免得拉进 image。
-# wayland-data-control：Linux 上只编 X11 后端时走 XWayland 桥，niri 这类会话里桥是空的，
-# 设置程序粘贴拿到空串（2026-10-23 实测）；开 Wayland 协议直读，失败 arboard 自己回退 X11。
-arboard = { version = "3.6.1", default-features = false, features = ["wayland-data-control"] }
-
-# macOS 平台层
-objc2 = "0.6.4"
-objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSAttributedString", "NSBundle", "NSDictionary", "NSGeometry", "NSObject", "NSProcessInfo", "NSRange", "NSString", "NSTimer", "NSURL", "NSUserDefaults", "NSValue"] }
-objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSAttributedString", "NSEvent", "NSBezierPath", "NSBitmapImageRep", "NSColor", "NSFont", "NSGraphics", "NSImage", "NSImageRep", "NSImageView", "NSPanel", "NSResponder", "NSScreen", "NSShadow", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSMenu", "NSMenuItem", "NSOpenPanel", "NSPasteboard", "NSSavePanel", "NSCell", "NSFontManager", "NSPopUpButton", "NSPopover", "NSSearchField", "NSSearchFieldCell", "NSViewController", "NSTextField", "NSSecureTextField", "NSTextFieldCell", "NSActionCell", "NSRunningApplication", "NSAppearance", "NSText", "NSButton", "NSButtonCell", "NSControl", "NSStringDrawing", "NSTabView", "NSTabViewItem", "NSView", "NSWindow", "NSScrollView", "NSClipView", "NSTextView", "NSTableView", "NSTableColumn", "NSTableHeaderView", "NSTableHeaderCell", "NSTrackingArea", "NSParagraphStyle", "NSWorkspace", "NSAccessibility", "NSVisualEffectView", "NSGlassEffectView", "block2"] }
-objc2-input-method-kit = "0.3.2"
-# 候选窗字体设置：按字族名找字体文件（渲染器只加载指定文件）
-objc2-core-text = { version = "0.3.2", features = ["CTFont", "CTFontDescriptor"] }
-objc2-core-foundation = { version = "0.3.2", features = ["CFArray", "CFBase", "CFDictionary", "CFNumber", "CFSet", "CFString", "CFURL"] }
-objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGWindow", "CGGeometry"] }
-objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std"] }
+arboard = { version = "3.6.1", default-features = false }
 
 # Windows 平台层
 embed-manifest = "1.4.0"

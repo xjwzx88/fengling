@@ -3,25 +3,16 @@
 mod neon;
 mod payload;
 
-#[cfg(target_os = "macos")]
-mod macos;
 #[cfg(windows)]
 mod windows;
 
 /// 当前平台的实现，平台无关的模块（霓虹灯）从这里取窗口。
-#[cfg(target_os = "macos")]
-use macos as platform;
 #[cfg(windows)]
 use windows as platform;
 
 use qingjian_clipboard::{Capture, ClipSettings, WorkArea};
 use qingjian_clipboard_sync::SyncEvent;
 
-#[cfg(target_os = "macos")]
-pub use macos::{
-    Watch, claim_single_instance, computer_name, copy, key_down, load_icon, own_write_is_current,
-    paste, refocus, spawn_listener, write_payload,
-};
 pub use neon::Neon;
 pub use payload::Payload;
 #[cfg(windows)]

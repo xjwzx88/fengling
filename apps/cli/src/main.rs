@@ -41,9 +41,6 @@ use qingjian_translate::Glossary;
 use crate::args::Args;
 use crate::error::CliError;
 
-/// 知意用几个线程，与 Windows Server 一致。
-const ZHIYI_THREADS: usize = 2;
-
 fn main() {
     if let Err(error) = run() {
         eprintln!("error: {error}");
@@ -411,17 +408,6 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
             load_ms = started.elapsed().as_millis(),
             tier = args.zhiyi_tier.key(),
             "zhiyi model enabled"
-        );
-    }
-    if let (Some(dir), Some(runtime)) = (&args.zhiyi_onnx, &args.onnx_runtime) {
-        let started = Instant::now();
-        let scorer = qingjian_neural::zhiyi::ChoiceScorer::load_onnx(dir, runtime, ZHIYI_THREADS)?;
-        engine.set_choice_model(Some(Arc::new(scorer)));
-        engine.set_choice_tier(args.zhiyi_tier.choice_tier());
-        tracing::info!(
-            load_ms = started.elapsed().as_millis(),
-            tier = args.zhiyi_tier.key(),
-            "zhiyi reranking enabled"
         );
     }
     let generated = Path::new("data/generated");

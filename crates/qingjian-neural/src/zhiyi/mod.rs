@@ -1,9 +1,7 @@
 //! 试验：知意输入法的选词模型给候选打分，CLI 回放对比与 Core 的选词重排共用。认两代模型包：1.4V2-Long-L12 与
 //! zhen-feather（紧凑格式），按包里的 `config.json` / `unified_vocab.json` 区分。
 //! 两种权重：safetensors 版由 candle 跑（`candle_forward`，结构按模型包里的 README 实现：mmBERT-small 剪成的编码器 + 选词头），
-//! int8 ONNX 版由 ONNX Runtime 跑（`onnx_forward`，Windows 用）。分词、对齐、序列拼法两边共用。
-//! 权重 2026-10-20 起是 Apache-2.0，不随包，放用户目录；目录里要有 `tokenizer.json`、`unified_vocab.json`，
-//! 再加 `model.safetensors` + `config.json`，或 `laya.int8g.onnx`。
+//! 权重 2026-10-20 起是 Apache-2.0，不随包，放用户目录；目录里要有 `tokenizer.json`、`unified_vocab.json`、`model.safetensors` 和 `config.json`。
 
 mod bpe;
 mod candle_forward;
@@ -14,8 +12,6 @@ mod forward;
 mod head;
 mod input;
 mod mask;
-#[cfg(feature = "zhiyi-onnx")]
-mod onnx_forward;
 mod profile;
 mod readings;
 mod tokenizer;
@@ -111,13 +107,6 @@ impl ChoiceScorer {
             Box::new(CandleForward::load(dir)?)
         };
         Self::with_forward(dir, forward)
-    }
-
-    /// int8 ONNX 版：`runtime` 是 ONNX Runtime 动态库（`onnxruntime.dll`），CPU 跑 `threads` 个线程。
-    #[cfg(feature = "zhiyi-onnx")]
-    pub fn load_onnx(dir: &Path, runtime: &Path, threads: usize) -> Result<Self, NeuralError> {
-        let forward = onnx_forward::OnnxForward::load(dir, runtime, threads)?;
-        Self::with_forward(dir, Box::new(forward))
     }
 
     fn with_forward(dir: &Path, forward: Box<dyn Forward>) -> Result<Self, NeuralError> {

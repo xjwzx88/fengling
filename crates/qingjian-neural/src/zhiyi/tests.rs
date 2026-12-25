@@ -86,61 +86,8 @@ fn matches_the_reference_vectors() {
     assert!(checked > 0, "no test vectors");
 }
 
-/// ONNX 版与 candle 版对拍：同样的输入首选一致、分差不大。要设 `QINGJIAN_ZHIYI_DIR`（safetensors 版）、
-/// `QINGJIAN_ZHIYI_ONNX_DIR`（ONNX 版）与 `QINGJIAN_ONNXRUNTIME`（运行库路径），缺一个就跳过。
-#[cfg(feature = "zhiyi-onnx")]
-#[test]
-fn onnx_agrees_with_candle() {
-    let var = |name| std::env::var_os(name).map(PathBuf::from);
-    let (Some(dir), Some(onnx_dir), Some(runtime)) = (
-        var("QINGJIAN_ZHIYI_DIR"),
-        var("QINGJIAN_ZHIYI_ONNX_DIR"),
-        var("QINGJIAN_ONNXRUNTIME"),
-    ) else {
-        eprintln!("没设知意的两个模型目录与运行库，跳过");
-        return;
-    };
-    let candle = ChoiceScorer::load(&dir).unwrap();
-    let onnx = ChoiceScorer::load_onnx(&onnx_dir, &runtime, 2).unwrap();
-    let cases: [(&str, &str, &[&str], &[&str]); 4] = [
-        (
-            "今天天气",
-            "henhao",
-            &["hen", "hao"],
-            &["很好", "很号", "恨好"],
-        ),
-        ("", "shi", &["shi"], &["是", "时", "事", "十", "使"]),
-        (
-            "我们一起去",
-            "chifan",
-            &["chi", "fan"],
-            &["吃饭", "迟饭", "池帆"],
-        ),
-        ("He said", "hello", &[], &["hello", "help", "held"]),
-    ];
-    for (context, keys, syllables, candidates) in cases {
-        let syllables: Vec<String> = syllables.iter().map(|s| (*s).to_owned()).collect();
-        let typed = |scorer: &ChoiceScorer| {
-            scorer
-                .align(keys, &syllables)
-                .unwrap_or_else(|| scorer.letter_units(keys))
-        };
-        let a = candle.score(context, &typed(&candle), candidates).unwrap();
-        let b = onnx.score(context, &typed(&onnx), candidates).unwrap();
-        eprintln!("{keys}: candle {a:?} onnx {b:?}");
-        let best = |v: &[f32]| {
-            v.iter()
-                .enumerate()
-                .max_by(|x, y| x.1.total_cmp(y.1))
-                .map(|(i, _)| i)
-        };
-        assert_eq!(best(&a), best(&b), "{keys}");
-        assert!((a[0] - b[0]).abs() < 1.0, "{keys}: {a:?} vs {b:?}");
-    }
-}
-
 /// 自己的分词与 `tokenizers` 逐个 token 一致：几条边角输入，加上仓库 `docs/` 里每篇文档的每一行与全文
-/// （中英混排、代码、换行）。要设 `QINGJIAN_ZHIYI_DIR` 或 `QINGJIAN_ZHIYI_ONNX_DIR`，都没设就跳过。
+/// （中英混排、代码、换行）。要设 `QINGJIAN_ZHIYI_DIR`，没设就跳过。
 #[test]
 fn tokenizes_like_the_reference_tokenizer() {
     let Some(dir) = std::env::var_os("QINGJIAN_ZHIYI_DIR")

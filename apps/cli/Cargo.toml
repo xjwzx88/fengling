@@ -22,7 +22,7 @@ qingjian-platform.workspace = true
 qingjian-predict.workspace = true
 qingjian-render.workspace = true
 qingjian-lm.workspace = true
-qingjian-neural = { workspace = true, features = ["zhiyi", "zhiyi-onnx"] }
+qingjian-neural = { workspace = true, features = ["zhiyi"] }
 qingjian-translate.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

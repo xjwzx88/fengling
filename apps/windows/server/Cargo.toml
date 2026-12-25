@@ -21,7 +21,7 @@ arboard.workspace = true
 qingjian-dictionary.workspace = true
 qingjian-learning.workspace = true
 qingjian-lm.workspace = true
-qingjian-neural = { workspace = true, features = ["zhiyi-onnx"] }
+qingjian-neural = { workspace = true, features = ["zhiyi"] }
 qingjian-platform.workspace = true
 qingjian-predict.workspace = true
 qingjian-render.workspace = true

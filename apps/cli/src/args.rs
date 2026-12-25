@@ -199,18 +199,9 @@ pub struct Args {
     #[arg(long, default_value_t = 0.0)]
     pub zhiyi_rank_weight: f64,
 
-    /// 知意选词模型（safetensors 目录，与 macOS 壳同一条路）：接到引擎的选词重排与整句字分布上
-    #[arg(long, conflicts_with_all = ["zhiyi", "zhiyi_onnx"])]
+    /// 知意选词模型（safetensors 目录，纯 Rust SIMD 推理）：接到引擎的选词重排与整句字分布上
+    #[arg(long, conflicts_with = "zhiyi")]
     pub zhiyi_model: Option<PathBuf>,
-
-    /// 知意的 ONNX 版（与 Windows Server 同一条路）：模型目录（含 `laya.int8g.onnx`），接到引擎的选词重排上，
-    /// 查询后等分数回来再取结果；要配 `--onnx-runtime`
-    #[arg(long, requires = "onnx_runtime", conflicts_with = "zhiyi")]
-    pub zhiyi_onnx: Option<PathBuf>,
-
-    /// ONNX Runtime 动态库（Windows 是安装目录里的 `onnxruntime.dll`），配 `--zhiyi-onnx`
-    #[arg(long, requires = "zhiyi_onnx")]
-    pub onnx_runtime: Option<PathBuf>,
 
     /// 显式指定词级三元模型（`.qjm` 或裸 `.ngram`，覆盖默认的随包含章·章句）：选词重排与整句词图改由它打分
     #[arg(long)]

@@ -10,9 +10,6 @@ use qingjian_neural::{CharScorer, NeuralError, P2cScorer};
 
 use super::models::ModelFiles;
 
-/// 知意用几个线程：多了发热，两个线程准确档一次也只要 30–40 ms。
-const ZHIYI_THREADS: usize = 2;
-
 /// 加载线程送回来的模型。
 pub(super) enum LoadedModel {
     /// 含章：整句重打分。
@@ -50,12 +47,11 @@ impl ModelLoader {
                 let loaded = match &files {
                     ModelFiles::Sentence(path) => load_sentence(path),
                     ModelFiles::Zhiyi { dir } => load_zhiyi_safetensors(dir),
-                    ModelFiles::ZhiyiOnnx { dir, runtime } => load_zhiyi_onnx(dir, runtime),
                 };
                 if let Ok((_, kind)) = &loaded {
                     let path = match &files {
                         ModelFiles::Sentence(path) => path,
-                        ModelFiles::Zhiyi { dir } | ModelFiles::ZhiyiOnnx { dir, .. } => dir,
+                        ModelFiles::Zhiyi { dir } => dir,
                     };
                     tracing::info!(
                         path = %path.display(),
@@ -105,15 +101,4 @@ fn load_zhiyi_safetensors(
     let typed = scorer.letter_units("ni");
     scorer.score("", &typed, &["ni", "nin"])?;
     Ok((LoadedModel::Choice(Arc::new(scorer)), "知意"))
-}
-
-/// 旧版 ONNX 知意：加载并预热一次（第一次前向要做图优化）。
-fn load_zhiyi_onnx(
-    dir: &std::path::Path,
-    runtime: &std::path::Path,
-) -> Result<(LoadedModel, &'static str), NeuralError> {
-    let scorer = ChoiceScorer::load_onnx(dir, runtime, ZHIYI_THREADS)?;
-    let typed = scorer.letter_units("ni");
-    scorer.score("", &typed, &["ni", "nin"])?;
-    Ok((LoadedModel::Choice(Arc::new(scorer)), "知意 (ONNX)"))
 }

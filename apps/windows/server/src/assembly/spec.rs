@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use qingjian_core::Language;
 use qingjian_platform::{AuxCodeConfig, DictionariesConfig, UserDirs};
 
 use super::LanguageModelFiles;
@@ -10,17 +9,8 @@ pub struct AssemblySpec {
     /// 主词库（`.qj` 或 TSV）。
     pub dict: PathBuf,
 
-    /// 学习语言的释义表。
-    pub glossary: Option<(Language, PathBuf)>,
-
-    /// 英→中释义表（英文候选的中文释义）。
-    pub english_glossary: Option<PathBuf>,
-
     /// 英文词表。
     pub english: Option<PathBuf>,
-
-    /// 英文音标表（随包 `english-ipa.qj`）。可选，没有就只是不显示音标。
-    pub english_ipa: Option<PathBuf>,
 
     /// emoji 表（多张合成一张）。
     pub emoji: Vec<PathBuf>,
@@ -66,10 +56,7 @@ impl AssemblySpec {
     pub fn new(dict: impl Into<PathBuf>) -> Self {
         Self {
             dict: dict.into(),
-            glossary: None,
-            english_glossary: None,
             english: None,
-            english_ipa: None,
             emoji: Vec::new(),
             language_model: None,
             bundled_dicts_dir: None,

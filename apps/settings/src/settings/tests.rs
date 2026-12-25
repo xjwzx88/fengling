@@ -182,7 +182,6 @@ fn words_subpages_support_history_and_search() {
 
     assert_eq!(PageId::Phrases.parent(), Some(PageId::Words));
     assert_eq!(PageId::Dictionaries.parent(), Some(PageId::Words));
-    assert_eq!(PageId::ChineseGloss.parent(), Some(PageId::Words));
     assert_eq!(PageId::Words.parent(), None);
 
     // 浏览历史：Input -> Words -> Phrases -> Back(Words) -> Forward(Phrases)
@@ -210,11 +209,6 @@ fn words_subpages_support_history_and_search() {
         .collect();
     assert_eq!(phrases_hits.len(), 1);
     assert_eq!(phrases_hits[0].page, PageId::Phrases);
-    assert!(
-        index
-            .iter()
-            .any(|entry| entry.page == PageId::ChineseGloss && entry.key.is_none())
-    );
     assert!(index.iter().any(|entry| {
         entry.page == PageId::Dictionaries && entry.title == crate::i18n::tr("dictionaries.import")
     }));

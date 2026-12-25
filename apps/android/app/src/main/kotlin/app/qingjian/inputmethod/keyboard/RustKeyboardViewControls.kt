@@ -1,17 +1,13 @@
 package app.qingjian.inputmethod.keyboard
 
 import app.qingjian.inputmethod.core.Native
-import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.PREDICTION_POLL_MS
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.PendingInputContext
-import app.qingjian.inputmethod.panel.VoicePanel
-import app.qingjian.inputmethod.panel.VoiceSurface
 
-// 输入法服务对自绘键盘的操作：会话落定与重置、输入框状态、面板、剪贴板与常用语、删除手势、语音、云联想与补全。
+// 输入法服务对自绘键盘的操作：会话落定与重置、输入框状态、面板、剪贴板与常用语、删除手势与补全。
 
-/** 收尾当前组句（如语音启动前提交拼音原始串 / 注音首候选），并同步清掉内联组句态。 */
+/** 收尾当前组句（如提交拼音原始串 / 注音首候选），并同步清掉内联组句态。 */
 fun RustKeyboardView.settleSession() {
     cancelTick()
-    stopPredictionPolling()
     choicePopupOverlay.dismiss()
     val h = handle
     if (destroyed || h == 0L) return
@@ -33,13 +29,11 @@ fun RustKeyboardView.settleSession() {
 /** 输入框切换或键盘收起时重置组句与手势状态并落盘学习数据。 */
 fun RustKeyboardView.resetSession() {
     cancelTick()
-    stopPredictionPolling()
     choicePopupOverlay.dismiss()
     lastComposingPreedit = ""
     sentPreedits.clear()
     composingLost = false
     activeTouchPointers = 0
-    host.onTranslateCancel()
     val h = handle
     if (h != 0L) {
         Native.mobileReset(h)
@@ -134,7 +128,7 @@ fun RustKeyboardView.hasOpenPanel(): Boolean {
     return !destroyed && h != 0L && (Native.mobileHasOpenPanel(h) || Native.mobileHasTopBar(h))
 }
 
-/** 当前是否打开了 Rust 自绘顶部浮条（常用语编辑条 / 快捷翻译条）。 */
+/** 当前是否打开了 Rust 自绘顶部浮条（常用语 / 剪贴板编辑条）。 */
 fun RustKeyboardView.hasTopBar(): Boolean {
     val h = handle
     return !destroyed && h != 0L && Native.mobileHasTopBar(h)
@@ -159,19 +153,7 @@ fun RustKeyboardView.closePanel(): Boolean {
     return false
 }
 
-/** 打开 Rust 自绘快捷翻译条。 */
-fun RustKeyboardView.openTranslateBar(source: String, target: String) {
-    val h = handle
-    if (destroyed || h == 0L) return
-    choicePopupOverlay.dismiss()
-    val hasCommands = Native.mobileOpenTranslateBar(h, source, target)
-    val committed = if (hasCommands) drainCommands() else false
-    syncComposingText(Native.mobilePreedit(h).orEmpty(), committed)
-    renderDirty()
-    notifyStripStateIfChanged(h)
-}
-
-/** 关闭 Rust 自绘顶部浮条；`confirmTranslate` 为 true 时若翻译条有译文则一并提交。 */
+/** 关闭 Rust 自绘顶部浮条。 */
 fun RustKeyboardView.closeTopBar(confirmTranslate: Boolean = false) {
     val h = handle
     if (destroyed || h == 0L || !Native.mobileHasTopBar(h)) return
@@ -181,25 +163,6 @@ fun RustKeyboardView.closeTopBar(confirmTranslate: Boolean = false) {
     syncComposingText(Native.mobilePreedit(h).orEmpty(), committed)
     renderDirty()
     notifyStripStateIfChanged(h)
-}
-
-/** 回传快捷翻译成功结果到 Rust 顶部浮条并同步实时译文预览。 */
-fun RustKeyboardView.setTranslateResult(seq: Long, translated: String) {
-    val h = handle
-    if (destroyed || h == 0L) return
-    if (Native.mobileSetTranslateResult(h, seq, translated)) {
-        syncComposingText(Native.mobilePreedit(h).orEmpty(), committed = false)
-        renderDirty()
-    }
-}
-
-/** 回传快捷翻译失败原因到 Rust 顶部浮条。 */
-fun RustKeyboardView.setTranslateError(seq: Long, message: String) {
-    val h = handle
-    if (destroyed || h == 0L) return
-    if (Native.mobileSetTranslateError(h, seq, message)) {
-        renderDirty()
-    }
 }
 
 internal fun RustKeyboardView.applyExtraTopHeight(heightDp: Float) {
@@ -339,37 +302,6 @@ fun RustKeyboardView.setContacts(json: String, details: Boolean): Int {
     return Native.mobileSetContacts(h, json, details)
 }
 
-/** 语音识别结果经 Rust 引擎上屏（转繁体并记统计与历史），返回最终文本。 */
-fun RustKeyboardView.commitVoice(text: String): String {
-    val h = handle
-    if (destroyed || h == 0L) return text
-    val committed = Native.mobileCommitVoice(h, text) ?: text
-    renderDirty()
-    notifyStripStateIfChanged(h)
-    return committed
-}
-
-/** 同步云联想与释义兜底配置 JSON 到 Rust 引擎；句柄未就绪时暂存。 */
-fun RustKeyboardView.syncCloud(cloudJson: String?, glossFillJson: String?) {
-    pendingCloudJson = cloudJson
-    pendingGlossFillJson = glossFillJson
-    val h = handle
-    if (!destroyed && h != 0L) {
-        Native.mobileSetCloud(h, cloudJson)
-        Native.mobileSetGlossFill(h, glossFillJson)
-    }
-}
-
-/** 工具框打开时关闭输入统计与云联想，关闭后恢复。 */
-fun RustKeyboardView.setMetered(metered: Boolean) {
-    pendingMetered = metered
-    val h = handle
-    if (!destroyed && h != 0L) {
-        Native.mobileSetMetered(h, metered)
-        if (!metered) stopPredictionPolling()
-    }
-}
-
 /** 删除键上滑清空光标前文字后，在候选条放一个「撤销」按钮。 */
 fun RustKeyboardView.offerUndoClear(text: String) {
     val h = handle
@@ -439,74 +371,6 @@ fun RustKeyboardView.setCodeInputMode(enabled: Boolean) {
     val h = handle
     if (!destroyed && h != 0L) {
         Native.mobileSetCodeInputMode(h, enabled)
-        renderDirty()
-    }
-}
-
-internal fun RustKeyboardView.updatePredictionPolling(h: Long) {
-    if (Native.mobilePredictionActive(h)) {
-        if (!surroundingSent) {
-            surroundingSent = true
-            host.onRequestSurrounding()?.let { (before, after) ->
-                Native.mobileSetSurrounding(h, before, after)
-            }
-        }
-        if (!predictionPolling) {
-            predictionPolling = true
-            mainHandler.postDelayed(predictionPollRunnable, PREDICTION_POLL_MS)
-        }
-    } else {
-        stopPredictionPolling()
-    }
-}
-
-internal fun RustKeyboardView.stopPredictionPolling() {
-    predictionPolling = false
-    surroundingSent = false
-    mainHandler.removeCallbacks(predictionPollRunnable)
-}
-
-/** 打开 Rust 全自绘语音面板，返回 `VoicePanel.Surface` 供 `VoiceInput` 推送音量波形与识别状态。 */
-fun RustKeyboardView.openVoiceSurface(
-    actions: VoicePanel.Actions,
-    holding: Boolean,
-    actionLabel: String,
-): VoiceSurface? {
-    val h = handle
-    if (destroyed || h == 0L) return null
-    choicePopupOverlay.dismiss()
-    voiceActions = actions
-    Native.mobileOpenVoicePanel(h, holding, actionLabel)
-    renderDirty()
-    return object : VoiceSurface {
-        override var holding: Boolean = holding
-        override var recognizing: Boolean = false
-            set(value) {
-                field = value
-                val cur = handle
-                if (!destroyed && cur != 0L && Native.mobileSetVoiceRecognizing(cur, value)) {
-                    renderDirty()
-                }
-            }
-        override val target: VoicePanel.Target = VoicePanel.Target.NONE
-        override fun addLevel(level: Float) {
-            val cur = handle
-            if (!destroyed && cur != 0L && Native.mobilePushVoiceLevel(cur, level)) {
-                renderDirty()
-            }
-        }
-        override fun track(screenX: Float, screenY: Float) {
-            // 按住空格滑动选区已由 Rust `MobileKeyboard` 直接处理
-        }
-    }
-}
-
-/** 关闭 Rust 全自绘语音面板。 */
-fun RustKeyboardView.closeVoiceSurface() {
-    voiceActions = null
-    val h = handle
-    if (!destroyed && h != 0L) {
-        Native.mobileCloseVoicePanel(h)
         renderDirty()
     }
 }

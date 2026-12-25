@@ -183,16 +183,6 @@ fn export_visual_previews() {
     ]));
     save(&mut kb, "14_pieces_panel.png");
 
-    kb.open_voice_panel(false, "发送");
-    for (i, level) in [0.15, 0.3, 0.55, 0.8, 0.65, 0.4, 0.7, 0.9, 0.5, 0.25]
-        .into_iter()
-        .enumerate()
-    {
-        let _ = i;
-        kb.push_voice_level(level);
-    }
-    save(&mut kb, "15_voice_panel.png");
-
     // 16) 联想/补全态候选条右端「关闭候选」按钮
     kb.close_panel();
     kb.reset_session();

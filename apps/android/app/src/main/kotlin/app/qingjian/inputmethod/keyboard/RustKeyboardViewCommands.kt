@@ -70,9 +70,6 @@ internal fun RustKeyboardView.createAsync(widthPt: Float, heightPt: Float) {
             Native.mobileSetHasSelection(created, pendingHasSelection)
             Native.mobileSetGameKeyboard(created, pendingGameKeyboard)
             Native.mobileSetToolsReplaced(created, pendingToolsReplaced)
-            Native.mobileSetCloud(created, pendingCloudJson)
-            Native.mobileSetGlossFill(created, pendingGlossFillJson)
-            Native.mobileSetMetered(created, pendingMetered)
             if (pendingCodeInputMode) {
                 Native.mobileSetCodeInputMode(created, true)
             }
@@ -164,7 +161,6 @@ internal fun RustKeyboardView.applySettingsToHandle(h: Long, current: Settings, 
         current.fullscreenAdapt,
         current.keepChinese,
     )
-    Native.mobileSetVoiceHoldSpace(h, current.voiceHoldSpace)
 }
 
 internal fun RustKeyboardView.handleOutcome(packed: Long) {
@@ -209,7 +205,6 @@ internal fun RustKeyboardView.applyOutcome(
     if (!destroyed && activeH != 0L) {
         syncChoicePopupOverlay(activeH)
         notifyStripStateIfChanged(activeH)
-        updatePredictionPolling(activeH)
     } else {
         choicePopupOverlay.dismiss()
     }
@@ -256,8 +251,6 @@ internal fun RustKeyboardView.drainCommands(): Boolean {
             encoded == "G" -> host.onSwitchInputMethod()
             encoded == "H" -> host.onHideKeyboard()
             encoded == "O:S" -> host.onOpenSettings()
-            encoded == "O:V" -> host.onOpenVoice()
-            encoded == "O:T" -> host.onOpenTranslate()
             encoded == "O:C0" -> host.onOpenClipboard(phrasesFirst = false)
             encoded == "O:C1" -> host.onOpenClipboard(phrasesFirst = true)
             encoded.startsWith("S:") -> {
@@ -285,17 +278,6 @@ internal fun RustKeyboardView.drainCommands(): Boolean {
             }
             encoded.startsWith("Y:") -> host.onCopyToClipboard(encoded.substring(2))
             encoded == "Z" -> host.onClipboardChanged()
-            encoded == "V:H" -> {
-                if (!host.onVoiceHoldStart()) {
-                    Native.mobileVoiceHoldFallback(h)
-                }
-            }
-            encoded == "V:C" -> voiceActions?.onCancel()
-            encoded.startsWith("V:F") && encoded.length >= 5 -> {
-                val act = encoded[3] == '1'
-                val hide = encoded[4] == '1'
-                voiceActions?.onFinish(act = act, hide = hide)
-            }
             encoded.startsWith("CI:") -> host.onCommitImage(encoded.substring(3))
             encoded.startsWith("SI:") -> host.onSaveImage(encoded.substring(3))
             encoded.startsWith("CP:") -> {
@@ -336,14 +318,6 @@ internal fun RustKeyboardView.drainCommands(): Boolean {
                 val heightDp = encoded.substring(3).toFloatOrNull()?.coerceAtLeast(0f) ?: 0f
                 applyExtraTopHeight(heightDp)
             }
-            encoded.startsWith("TR:") -> {
-                val parts = encoded.substring(3).split('\t', limit = 4)
-                val seq = parts.getOrNull(0)?.toLongOrNull()
-                if (seq != null && parts.size == 4) {
-                    host.onTranslateRequest(seq, parts[1], parts[2], parts[3])
-                }
-            }
-            encoded == "TC" -> host.onTranslateCancel()
         }
     }
     return committed

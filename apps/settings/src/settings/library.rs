@@ -1,7 +1,5 @@
 //! 词库导入完成后的收尾，升级后补下词库。
 
-use bamboo_slip::Key;
-use qingjian_core::Language;
 use qingjian_download::Item;
 use qingjian_platform::code_schemes::WUBI86;
 use qingjian_platform::code_tables::STROKE;
@@ -133,49 +131,6 @@ impl Settings {
             }
         }
         self.library = Library::scan();
-    }
-
-    /// 直接移除一张下载的外语释义表（可随时重新下载，不弹窗）。
-    pub(super) fn remove_glossary(&mut self, stem: &str) {
-        self.menu = None;
-        let name = self
-            .library
-            .glossaries
-            .iter()
-            .find(|entry| entry.stem == stem)
-            .map_or_else(|| stem.to_owned(), |entry| entry.name.clone());
-        match library::remove_glossary(stem) {
-            Ok(()) => {
-                self.notice = Some((
-                    "dicts_download",
-                    tr_args("common.removed", &[("name", &name)]),
-                ));
-            }
-            Err(error) => {
-                self.notice = Some(("dicts_download", error));
-            }
-        }
-        self.library = Library::scan();
-        self.sync_translation_branch();
-    }
-
-    /// 译文语言没装释义表时自动展开 Windows 的「译文」卡片，让下载入口立即可见；装好或切走后收起。
-    pub(super) fn sync_translation_branch(&mut self) {
-        let key = Key::ROOT.child(("branch", "translation"));
-        let missing = !self.config.general.learning_language_off()
-            && self
-                .config
-                .general
-                .learning_language
-                .parse::<Language>()
-                .is_ok_and(|lang| !self.library.glossary_languages.contains(&lang));
-        if missing {
-            if !self.expanded.contains(&key) {
-                self.expanded.push(key);
-            }
-        } else {
-            self.expanded.retain(|item| *item != key);
-        }
     }
 
     /// 升级后要补下的词库全部排进下载队列（已经在下、在排的不重复加）。词库清单到手时调；

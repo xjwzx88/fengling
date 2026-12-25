@@ -11,7 +11,6 @@ pub use text_kind::TextKind;
 pub use theme::{Surface, ThemeMessage};
 
 use bamboo_slip::{Edit, KeyPress, TableEvent};
-use qingjian_core::Language;
 use qingjian_download::Item;
 use qingjian_learning::HabitKind;
 use qingjian_platform::FontSlot;
@@ -20,7 +19,6 @@ use crate::library::Kind;
 use crate::page_id::PageId;
 use crate::shortcut::Shortcut;
 use crate::system::action::Action;
-use crate::vocabulary::{Filter, Format, Sort, View};
 
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -51,7 +49,6 @@ pub enum Message {
     Commit(FieldId),
     /// Esc：扔掉没存的改动。
     Cancel(FieldId),
-    TestCloud,
     /// 开始录这个快捷键。
     Record(Shortcut),
     /// 录制中按下的键。
@@ -105,21 +102,6 @@ pub enum Message {
     CancelDeleteBlocked,
     ImportBlocked,
     ExportBlocked,
-    /// 中文释义表格事件与行内编辑。
-    GlossTable(TableEvent),
-    AddGlossInline,
-    EditGlossInline(usize),
-    CommitGlossInline,
-    /// 焦点离开了正在编辑的那一行。
-    LeaveGlossInline,
-    CancelGlossInline,
-    DeleteGlossDirect(Vec<usize>),
-    ConfirmDeleteGloss,
-    CancelDeleteGloss,
-    /// 导入自定义中文词条释义表（TSV）。
-    ImportChineseGloss,
-    /// 导出自定义中文词条释义表（TSV）。
-    ExportChineseGloss,
     /// 当前数据表格页撤销一步（⌘Z / Ctrl+Z 或点状态行「撤销」）。
     Undo,
     /// 选文件导入 `.qjt` / `.zip` 主题包。
@@ -137,8 +119,6 @@ pub enum Message {
     /// 确认移除弹窗里的移除 / 取消。
     ConfirmRemove,
     CancelRemove,
-    /// 直接移除一张下载的外语释义表（文件名主干，如 `glossary-ja`）。
-    RemoveGlossary(String),
     /// 把「我的词库」里的一本导出成 TSV（文件名不含扩展名）。
     ExportDict(String),
     /// 勾掉或勾上 Windows 的系统 Ctrl + Space（改的是系统设置，不是配置文件）。
@@ -152,7 +132,7 @@ pub enum Message {
     FetchModelIndex,
     /// 「词库」页从词库仓库取可下载的词库清单（失败后的「重试」也是它）。
     FetchDictIndex,
-    /// 「获取更多词库」「外语释义」下载清单里的这一本（id；更新与重试也是它）。
+    /// 「获取更多词库」下载清单里的这一本（id；更新与重试也是它）。
     DownloadDict(String),
     /// 点了作者名：交给系统打开这个主页（打开前再核一次地址）。
     OpenLink(String),
@@ -168,8 +148,6 @@ pub enum Message {
     ToggleSources,
     /// 选一个程序，从它复制的内容不进剪贴板历史。
     ExcludeClipboardApp,
-    /// 统计页切到「云服务」层（`false` 回「输入」层）。
-    StatsCloud(bool),
     /// 搜索框里打字。
     Search(Edit),
     /// 搜索框里回车：跳到 ↑ ↓ 选到的那条，没选过跳第一条。
@@ -180,22 +158,6 @@ pub enum Message {
     ClearSearch,
     /// 点了第几条搜索结果。
     Jump(usize),
-    /// 生词本切「时间线 / 词表」。
-    VocabularyView(View),
-    /// 生词本切到这门语言。
-    VocabularyLanguage(Language),
-    /// 时间线翻到这天。
-    VocabularyDay(jiff::civil::Date),
-    VocabularyFilter(Filter),
-    VocabularySort(Sort),
-    /// 生词本翻到第几页（从 0 起）。
-    VocabularyPage(usize),
-    /// 标这个词认识（`false` 取消）。
-    VocabularyKnown(String, bool),
-    VocabularyRemove(String),
-    /// 清空生词本（第一下只是确认）。
-    VocabularyClear,
-    VocabularyExport(Format),
     /// 点了 ⓘ、「了解更多」或页面的帮助：打开这个网址（官网文档的一段）。
     OpenDoc(String),
     Quit,

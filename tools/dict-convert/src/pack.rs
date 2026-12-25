@@ -4,11 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use qingjian_core::Language;
 use qingjian_dictionary::{CodeTable, Dictionary, WordList};
 use qingjian_format::Metadata;
 use qingjian_lm::TrigramModel;
-use qingjian_translate::Glossary;
 
 use crate::args::PackKind;
 use crate::error::ConvertError;
@@ -44,7 +42,7 @@ pub fn pack(
     kind: PackKind,
     inputs: &[PathBuf],
     paths: &CodePaths<'_>,
-    language: &str,
+    _language: &str,
     metadata: Metadata,
     out_dir: &Path,
 ) -> Result<(), ConvertError> {
@@ -83,21 +81,6 @@ pub fn pack(
             let out = out_dir.join("dict.qj");
             dictionary.write_qj(&out, &metadata)?;
             report(&out, dictionary.len(), started);
-        }
-        PackKind::Glossary => {
-            let language: Language = language.parse().map_err(|_| ConvertError::Format {
-                path: PathBuf::from(language),
-                line: 0,
-                reason: "language must be en / ja / zh / es / de".to_owned(),
-            })?;
-            let input = inputs
-                .first()
-                .cloned()
-                .unwrap_or_else(|| out_dir.join(format!("glossary-{}.tsv", language.code())));
-            let glossary = Glossary::from_path(language, &input)?;
-            let out = out_dir.join(format!("glossary-{}.qj", language.code()));
-            glossary.write_qj(&out, &metadata)?;
-            report(&out, glossary.len(), started);
         }
         PackKind::Wordlist | PackKind::Pronunciations | PackKind::Codetable => {
             let [input] = inputs else {

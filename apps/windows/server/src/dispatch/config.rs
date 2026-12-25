@@ -264,8 +264,8 @@ impl From<&Config> for RouterConfig {
     fn from(config: &Config) -> Self {
         let mut router = Self {
             page_size: config.general.page_size(),
-            cloud_slots: config.predict.slots,
-            cloud_enabled: config.predict.enabled,
+            cloud_slots: 0,
+            cloud_enabled: false,
             shift_letter_compose: config.general.shift_letter.compose(),
             numpad_digit: config.general.numpad_digit,
             layout: config.general.layout,

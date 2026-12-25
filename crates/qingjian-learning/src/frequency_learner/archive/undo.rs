@@ -101,8 +101,6 @@ pub struct ImportHabitsDelta {
     typos: Vec<(String, String, CountGain)>,
 
     demotions: Vec<DemotionGain>,
-
-    cloud_blocked: Vec<String>,
 }
 
 impl FrequencyLearner {
@@ -111,11 +109,6 @@ impl FrequencyLearner {
         let count_before = |text: &str| self.counts.get(text).map_or(0, |entry| entry.count);
         let mut delta = ImportHabitsDelta {
             transitions: self.ngram.gains_from(&incoming.ngram),
-            cloud_blocked: incoming
-                .cloud_blocked
-                .difference(&self.cloud_blocked)
-                .cloned()
-                .collect(),
             ..ImportHabitsDelta::default()
         };
         for (text, entry) in &incoming.counts {
@@ -299,9 +292,6 @@ impl FrequencyLearner {
         }
         for gain in &delta.demotions {
             self.take_back_demotion(gain);
-        }
-        for text in &delta.cloud_blocked {
-            self.unblock_cloud(text);
         }
     }
 

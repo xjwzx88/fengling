@@ -11,12 +11,6 @@ pub struct DownloadItem {
 
     pub name: String,
 
-    /// 是释义表（列在「可下载的释义表」）还是附加词库。
-    pub glossary: bool,
-
-    /// 释义表的语言代码（`ja`），词库为空。
-    pub language: String,
-
     pub description: String,
 
     pub author: String,

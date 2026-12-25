@@ -7,13 +7,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use qingjian_core::{EmojiTable, Engine, Language};
+use qingjian_core::{EmojiTable, Engine};
 use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_learning::{FrequencyLearner, InputLog, PanelUsage, UsageStats, VocabularyBook};
+use qingjian_learning::{FrequencyLearner, InputLog, PanelUsage};
 use qingjian_platform::code_tables::AuxCodeSources;
-use qingjian_platform::pronunciations::load_english_pronunciations;
-use qingjian_platform::{Config, UserDirs, extra_dictionaries};
-use qingjian_translate::{Glossary, LayeredTranslator, PersonalGlossary, downloaded_glossary};
+use qingjian_platform::{UserDirs, extra_dictionaries};
 
 use crate::error::ServerError;
 
@@ -37,21 +35,9 @@ pub fn assemble(spec: &AssemblySpec) -> Result<Engine, ServerError> {
         "dictionary and learning data loaded"
     );
     let mut engine = Engine::new(dictionary).with_learner(Box::new(learner));
-    if let Some((language, path)) = &spec.glossary {
-        engine = engine.with_translator(Box::new(load_glossary(
-            *language,
-            path,
-            spec.user.as_ref().map(UserDirs::learning).as_deref(),
-        )?));
-    }
     if let Some(user) = &spec.user {
         let records = user.records();
-        engine = engine
-            .with_usage_meter(Box::new(UsageStats::open(&records)))
-            .with_panel_history(Box::new(PanelUsage::open(&records)))
-            .with_vocabulary_tracker(Box::new(VocabularyBook::open(
-                records.join("user-vocab.tsv"),
-            )));
+        engine = engine.with_panel_history(Box::new(PanelUsage::open(&records)));
         if spec.input_log {
             let path = user.input_log();
             tracing::info!(path = %path.display(), "input log enabled");
@@ -88,20 +74,10 @@ pub fn assemble(spec: &AssemblySpec) -> Result<Engine, ServerError> {
         user_dir: spec.user.as_ref().map(UserDirs::custom),
     };
     engine.set_aux_codes(aux_sources.load(&spec.aux_code));
-    if let Some(glossary) = spec
-        .english_glossary
-        .as_deref()
-        .and_then(load_english_glossary)
-    {
-        engine = engine.with_english_translator(Box::new(glossary));
-    }
     if let Some(path) = &spec.english {
         let words = WordList::from_path(path)?;
         tracing::info!(words = words.len(), "english word list loaded");
         engine = engine.with_english(words);
-    }
-    if let Some(path) = &spec.english_ipa {
-        engine.set_english_pronunciations(load_english_pronunciations(path));
     }
     if let Some(table) = load_emoji(&spec.emoji) {
         tracing::info!(words = table.len(), "emoji table loaded");
@@ -150,89 +126,6 @@ fn load_learner(dir: &Path) -> FrequencyLearner {
             FrequencyLearner::default()
         }
     }
-}
-
-/// 配置里的学习语言；`off` 为 `None`（不显示译文），写得不认识按英文。
-pub fn learning_language(config: &Config) -> Option<Language> {
-    if config.general.learning_language_off() {
-        return None;
-    }
-    let code = &config.general.learning_language;
-    Some(code.parse().unwrap_or_else(|_| {
-        tracing::warn!(code, "不认识的学习语言，按英文");
-        Language::English
-    }))
-}
-
-/// 某语言的释义表：设置页下载的（`downloads\glossaries\`，`downloads` 是下载目录）优先，其次 `<root>/data/generated/` 打包过的 `.qj`，
-/// 再次同一目录里开发时导出的 TSV；都没有为 `None`。
-///
-/// 启动装配（main）与热加载（swap_translator）都走这里。中文那张是英→中表，缺失本就可选、保持静默；
-/// 其他学习语言几处都缺时警告一条——只陈述查找事实，不断言后果，
-/// 因为两种语境后果不同：启动装配时是候选旁不显示译文；热加载时旧译文继续显示（由
-/// reload/mod.rs 那条「没有这门语言的释义表，学习语言不变」说明）。
-pub fn glossary_file(root: &Path, downloads: Option<&Path>, language: Language) -> Option<PathBuf> {
-    let code = language.code();
-    let candidates = [
-        downloads.map(|dir| downloaded_glossary(dir, language)),
-        Some(
-            root.join("data/generated")
-                .join(format!("glossary-{code}.qj")),
-        ),
-        Some(
-            root.join("data/generated")
-                .join(format!("glossary-{code}.tsv")),
-        ),
-    ];
-    if let Some(path) = candidates.iter().flatten().find(|path| path.is_file()) {
-        return Some(path.clone());
-    }
-    if language != Language::Chinese {
-        tracing::warn!(
-            language = code,
-            bundled = %root.join("data/generated").display(),
-            "no glossary found for the learning language"
-        );
-    }
-    None
-}
-
-/// 英→中释义表（英文候选右侧的中文）：装不上记日志返回 `None`。启动装配与下载后重装共用。
-pub fn load_english_glossary(path: &Path) -> Option<Glossary> {
-    match Glossary::from_path(Language::Chinese, path) {
-        Ok(glossary) => {
-            tracing::info!(glosses = glossary.len(), "英→中释义表已加载");
-            Some(glossary)
-        }
-        Err(error) => {
-            tracing::warn!(%error, "英→中释义表加载失败");
-            None
-        }
-    }
-}
-
-/// 随包释义表叠上学习数据目录里的个人释义表（`user-glossary-<语言>.tsv`）。启动装配与热加载换语言共用。
-pub(crate) fn load_glossary(
-    language: Language,
-    path: &Path,
-    learning: Option<&Path>,
-) -> Result<LayeredTranslator, ServerError> {
-    let bundled = Glossary::from_path(language, path)?;
-    let personal = match learning {
-        Some(dir) => PersonalGlossary::open(
-            language,
-            dir.join(format!("user-glossary-{}.tsv", language.code())),
-        ),
-        None => PersonalGlossary::in_memory(language),
-    };
-    if !personal.is_empty() {
-        tracing::info!(
-            language = language.code(),
-            entries = personal.len(),
-            "个人释义表已加载"
-        );
-    }
-    Ok(LayeredTranslator::new(bundled, personal))
 }
 
 /// 几张 emoji 表合成一张；坏的跳过。

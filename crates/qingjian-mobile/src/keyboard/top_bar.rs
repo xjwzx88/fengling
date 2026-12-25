@@ -1,13 +1,12 @@
-//! 顶部自绘浮条（常用语 / 剪贴板编辑条、快捷翻译条）的生命周期、触摸分发、命令拦截与防抖调度。
+//! 顶部自绘浮条（常用语 / 剪贴板编辑条）的生命周期、触摸分发与命令拦截。
 
 use bamboo_slip::{TouchEvent, TouchPhase};
 use qingjian_learning::{DEFAULT_GROUP, PhraseBook};
 
 use crate::gesture::TouchOutcome;
-use crate::keyboard::{MobileKeyboard, min_tick};
+use crate::keyboard::MobileKeyboard;
 use crate::session::{CursorDirection, EditAction, ShellCommand};
 use crate::top_bar::phrase_editor::{EditorTarget, PhraseEditorState};
-use crate::top_bar::translate::TranslateBarState;
 use crate::top_bar::{TopBar, TopBarAction, TopBarDrawMetrics};
 
 impl MobileKeyboard {
@@ -16,7 +15,7 @@ impl MobileKeyboard {
         self.top_bar.height_pt()
     }
 
-    /// 当前是否打开了顶部自绘浮条（常用语编辑条或快捷翻译条）。
+    /// 当前是否打开了顶部自绘浮条（常用语 / 剪贴板编辑条）。
     pub fn has_top_bar(&self) -> bool {
         self.top_bar.is_open()
     }
@@ -26,7 +25,7 @@ impl MobileKeyboard {
         &self.top_bar
     }
 
-    /// 打开常用语新增 / 编辑浮条（关闭当前覆盖面板、停用统计与云联想、返回高度变化命令）。
+    /// 打开常用语新增 / 编辑浮条（关闭当前覆盖面板、停用统计、返回高度变化命令）。
     pub fn open_phrase_editor(
         &mut self,
         index: Option<usize>,
@@ -66,39 +65,9 @@ impl MobileKeyboard {
         commands
     }
 
-    /// 打开快捷翻译条（传入当前持久化的源/目标语种代码）。
-    pub fn open_translate_bar(&mut self, source: &str, target: &str) -> Vec<ShellCommand> {
-        let mut commands = self.close_top_bar_inner(false);
-        self.close_panel();
-        self.choice_popup = None;
-        self.gesture.cancel_all();
-        self.session.reset();
-        self.candidates_dirty = true;
-
-        let state = TranslateBarState::new(source, target);
-        self.mount_top_bar(TopBar::Translate(state), &mut commands);
-        commands
-    }
-
-    /// 关闭当前顶部浮条；`confirm_translate` 为 `true` 时若翻译条有译文会顺带提交。
-    pub fn close_top_bar(&mut self, confirm_translate: bool) -> Vec<ShellCommand> {
-        self.close_top_bar_inner(confirm_translate)
-    }
-
-    /// 宿主收到云端翻译成功结果后回写到快捷翻译条；返回是否需要重绘与同步 `preedit()`。
-    pub fn set_translate_result(&mut self, seq: u64, translated: &str) -> bool {
-        let TopBar::Translate(bar) = &mut self.top_bar else {
-            return false;
-        };
-        bar.apply_result(seq, translated)
-    }
-
-    /// 宿主收到云端翻译失败后回写到快捷翻译条；返回是否需要重绘。
-    pub fn set_translate_error(&mut self, seq: u64, message: &str) -> bool {
-        let TopBar::Translate(bar) = &mut self.top_bar else {
-            return false;
-        };
-        bar.apply_error(seq, message)
+    /// 关闭当前顶部浮条。
+    pub fn close_top_bar(&mut self, _confirm: bool) -> Vec<ShellCommand> {
+        self.close_top_bar_inner(false)
     }
 
     fn load_phrase_editor_seed(
@@ -153,21 +122,12 @@ impl MobileKeyboard {
         commands.push(ShellCommand::TopBarHeightChanged(next_height.round() as u32));
     }
 
-    pub(in crate::keyboard) fn close_top_bar_inner(
-        &mut self,
-        confirm_translate: bool,
-    ) -> Vec<ShellCommand> {
+    pub(in crate::keyboard) fn close_top_bar_inner(&mut self, _confirm: bool) -> Vec<ShellCommand> {
         if !self.top_bar.is_open() {
             return Vec::new();
         }
         let mut commands = Vec::new();
-        let prev = std::mem::take(&mut self.top_bar);
-        if let TopBar::Translate(bar) = prev {
-            commands.push(ShellCommand::TranslateCancel);
-            if confirm_translate && !bar.live_translation.is_empty() {
-                commands.push(ShellCommand::CommitText(bar.live_translation));
-            }
-        }
+        let _prev = std::mem::take(&mut self.top_bar);
         self.set_code_input_mode(false);
         self.session.set_metered(true);
         self.session.reset();
@@ -180,23 +140,11 @@ impl MobileKeyboard {
         commands
     }
 
-    /// 渲染后把顶栏计算出的滚动偏移 / 翻译条窗口起止写回状态。
+    /// 渲染后把顶栏计算出的滚动偏移写回状态。
     pub(in crate::keyboard) fn sync_top_bar_metrics(&mut self, metrics: TopBarDrawMetrics) {
-        match (metrics, &mut self.top_bar) {
-            (TopBarDrawMetrics::PhraseScroll(scroll), TopBar::PhraseEditor(s)) => {
-                s.text_scroll_px = scroll;
-            }
-            (
-                TopBarDrawMetrics::TranslateWindow {
-                    drawn_start,
-                    drawn_left,
-                },
-                TopBar::Translate(s),
-            ) => {
-                s.drawn_start = drawn_start;
-                s.drawn_left = drawn_left;
-            }
-            _ => {}
+        let TopBarDrawMetrics::PhraseScroll(scroll) = metrics;
+        if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+            s.text_scroll_px = scroll;
         }
     }
 
@@ -221,7 +169,7 @@ impl MobileKeyboard {
         );
         let mut commands = Vec::new();
         for action in actions {
-            let changed = self.apply_top_bar_action(action, event.time_ms, &mut commands);
+            let changed = self.apply_top_bar_action(action, &mut commands);
             needs_render |= changed;
         }
         if self.candidates_dirty {
@@ -239,12 +187,10 @@ impl MobileKeyboard {
     fn apply_top_bar_action(
         &mut self,
         action: TopBarAction,
-        now_ms: u64,
         commands: &mut Vec<ShellCommand>,
     ) -> bool {
         match action {
             TopBarAction::CursorMoved => {
-                // 挪动光标或切换格位时，先把在组句的拼音收尾清掉（跟外部输入框行为一致）
                 if self.session.is_composing() {
                     self.session.reset();
                     self.gesture.reset_candidate_scroll();
@@ -311,95 +257,30 @@ impl MobileKeyboard {
                 self.open_clipboard_panel(false);
                 true
             }
-            TopBarAction::TranslateLanguagesChanged { source, target } => {
-                commands.push(ShellCommand::SetSetting {
-                    key: "translate_source".to_owned(),
-                    value: source.to_owned(),
-                });
-                commands.push(ShellCommand::SetSetting {
-                    key: "translate_target".to_owned(),
-                    value: target.to_owned(),
-                });
-                if let TopBar::Translate(bar) = &mut self.top_bar {
-                    bar.schedule_immediate(now_ms);
-                    if let Some((seq, text, src, tgt)) = bar.take_due_request(now_ms) {
-                        commands.push(ShellCommand::TranslateRequest {
-                            seq,
-                            text,
-                            source: src.to_owned(),
-                            target: tgt.to_owned(),
-                        });
-                    }
-                }
-                true
-            }
-            TopBarAction::TranslateCleared => {
-                self.session.reset();
-                self.gesture.reset_candidate_scroll();
-                self.candidates_dirty = true;
-                if let TopBar::Translate(bar) = &mut self.top_bar {
-                    let _ = bar.on_source_edited(now_ms);
-                }
-                commands.push(ShellCommand::TranslateCancel);
-                true
-            }
-            TopBarAction::TranslateCancel => {
-                commands.extend(self.close_top_bar_inner(false));
-                true
-            }
-            TopBarAction::TranslateConfirm => {
-                commands.extend(self.close_top_bar_inner(true));
-                true
-            }
         }
     }
 
     fn settle_composing_into_top_bar(&mut self) {
-        if let Some(ShellCommand::CommitText(settled)) = self.session.settle() {
-            match &mut self.top_bar {
-                TopBar::PhraseEditor(s) => {
-                    let _ = s.insert_text(&settled);
-                }
-                TopBar::Translate(s) => {
-                    let _ = s.insert_text(&settled);
-                }
-                TopBar::None => {}
-            }
+        if let Some(ShellCommand::CommitText(settled)) = self.session.settle()
+            && let TopBar::PhraseEditor(s) = &mut self.top_bar
+        {
+            let _ = s.insert_text(&settled);
         }
     }
 
-    /// 定时驱动快捷翻译防抖到期发射 `TranslateRequest`。
-    pub(in crate::keyboard) fn tick_top_bar(&mut self, now_ms: u64) -> Option<TouchOutcome> {
-        let TopBar::Translate(bar) = &mut self.top_bar else {
-            return None;
-        };
-        let (seq, text, src, tgt) = bar.take_due_request(now_ms)?;
-        Some(TouchOutcome {
-            haptic: false,
-            haptic_hold: false,
-            needs_render: true,
-            commands: vec![ShellCommand::TranslateRequest {
-                seq,
-                text,
-                source: src.to_owned(),
-                target: tgt.to_owned(),
-            }],
-            next_tick_ms: min_tick(self.gesture.next_tick_ms(now_ms), self.fling_next_tick_ms()),
-        })
+    pub(in crate::keyboard) fn tick_top_bar(&mut self, _now_ms: u64) -> Option<TouchOutcome> {
+        None
     }
 
-    pub(in crate::keyboard) fn top_bar_next_tick_ms(&self, now_ms: u64) -> Option<u64> {
-        match &self.top_bar {
-            TopBar::Translate(bar) => bar.next_tick_ms(now_ms),
-            _ => None,
-        }
+    pub(in crate::keyboard) fn top_bar_next_tick_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
     }
 
     /// 顶部浮条打开期间，把键盘/候选/面板产出的文本编辑命令全部截留在浮条内部，不碰外部输入框。
     pub(in crate::keyboard) fn intercept_top_bar_commands(
         &mut self,
         commands: &mut Vec<ShellCommand>,
-        now_ms: u64,
+        _now_ms: u64,
     ) -> bool {
         if !self.top_bar.is_open() || commands.is_empty() {
             return false;
@@ -407,7 +288,6 @@ impl MobileKeyboard {
         let incoming = std::mem::take(commands);
         let mut out = Vec::with_capacity(incoming.len());
         let mut bar_changed = false;
-        let mut translate_source_touched = false;
 
         for cmd in incoming {
             if !self.top_bar.is_open() {
@@ -416,85 +296,43 @@ impl MobileKeyboard {
             }
             match cmd {
                 ShellCommand::CommitText(text) => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.insert_text(&text),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.insert_text(&text)
-                        }
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.insert_text(&text);
+                    }
                 }
                 ShellCommand::CommitPair { text, back } => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.insert_pair(&text, back as usize),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.insert_pair(&text, back as usize)
-                        }
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.insert_pair(&text, back as usize);
+                    }
                 }
                 ShellCommand::SkipCloser(closer) => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.skip_closer(&closer),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.skip_closer(&closer)
-                        }
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.skip_closer(&closer);
+                    }
                 }
                 ShellCommand::DeletePair { open, close } => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.delete_pair(&open, &close),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.delete_pair(&open, &close)
-                        }
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.delete_pair(&open, &close);
+                    }
                 }
                 ShellCommand::DeleteBackward(count) => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.delete_backward(count as usize),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.delete_backward(count as usize)
-                        }
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.delete_backward(count as usize);
+                    }
                 }
                 ShellCommand::MoveCursor(delta) => {
-                    let changed = match &mut self.top_bar {
-                        TopBar::PhraseEditor(s) => s.move_cursor(delta),
-                        TopBar::Translate(s) => s.move_cursor(delta),
-                        TopBar::None => false,
-                    };
-                    bar_changed |= changed;
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
+                        bar_changed |= s.move_cursor(delta);
+                    }
                 }
-                ShellCommand::InsertNewline => match &mut self.top_bar {
-                    TopBar::PhraseEditor(s) => {
+                ShellCommand::InsertNewline => {
+                    if let TopBar::PhraseEditor(s) = &mut self.top_bar {
                         bar_changed |= s.insert_newline();
                     }
-                    TopBar::Translate(_) => {
-                        out.extend(self.close_top_bar_inner(true));
-                        bar_changed = true;
-                    }
-                    TopBar::None => {}
-                },
+                }
                 ShellCommand::ClearBeforeCursor => {
                     let removed = match &mut self.top_bar {
                         TopBar::PhraseEditor(s) => s.clear_before_cursor(),
-                        TopBar::Translate(s) => {
-                            translate_source_touched = true;
-                            s.clear_before_cursor()
-                        }
                         TopBar::None => String::new(),
                     };
                     if !removed.is_empty() {
@@ -512,7 +350,6 @@ impl MobileKeyboard {
                     if !to_delete.is_empty() {
                         let n = to_delete.chars().count();
                         bar_changed |= self.top_bar_delete_backward(n);
-                        translate_source_touched = matches!(self.top_bar, TopBar::Translate(_));
                     }
                 }
                 ShellCommand::DeleteWord => {
@@ -521,7 +358,6 @@ impl MobileKeyboard {
                     if !to_delete.is_empty() {
                         let n = to_delete.chars().count();
                         bar_changed |= self.top_bar_delete_backward(n);
-                        translate_source_touched = matches!(self.top_bar, TopBar::Translate(_));
                     }
                 }
                 ShellCommand::DeleteDragStep(steps) => {
@@ -533,7 +369,6 @@ impl MobileKeyboard {
                         if !to_delete.is_empty() {
                             let n = to_delete.chars().count();
                             bar_changed |= self.top_bar_delete_backward(n);
-                            translate_source_touched = matches!(self.top_bar, TopBar::Translate(_));
                         }
                     }
                 }
@@ -542,23 +377,10 @@ impl MobileKeyboard {
                     let _ = self.finish_delete_drag(&now);
                 }
                 ShellCommand::Edit(action) => {
-                    let moved = self.apply_edit_to_top_bar(action, &mut out);
-                    bar_changed |= moved;
-                    if matches!(self.top_bar, TopBar::Translate(_))
-                        && matches!(action, EditAction::Cut)
-                    {
-                        translate_source_touched = true;
-                    }
+                    bar_changed |= self.apply_edit_to_top_bar(action, &mut out);
                 }
                 other => out.push(other),
             }
-        }
-
-        if translate_source_touched
-            && let TopBar::Translate(bar) = &mut self.top_bar
-            && bar.on_source_edited(now_ms)
-        {
-            out.push(ShellCommand::TranslateCancel);
         }
 
         *commands = out;
@@ -568,7 +390,6 @@ impl MobileKeyboard {
     fn top_bar_text_before_cursor(&self) -> String {
         match &self.top_bar {
             TopBar::PhraseEditor(s) => s.text_before_cursor(),
-            TopBar::Translate(s) => s.text_before_cursor(),
             TopBar::None => String::new(),
         }
     }
@@ -576,7 +397,6 @@ impl MobileKeyboard {
     fn top_bar_delete_backward(&mut self, count: usize) -> bool {
         match &mut self.top_bar {
             TopBar::PhraseEditor(s) => s.delete_backward(count),
-            TopBar::Translate(s) => s.delete_backward(count),
             TopBar::None => false,
         }
     }
@@ -584,7 +404,6 @@ impl MobileKeyboard {
     fn apply_edit_to_top_bar(&mut self, action: EditAction, out: &mut Vec<ShellCommand>) -> bool {
         let buf = match &mut self.top_bar {
             TopBar::PhraseEditor(s) => s.active_buffer_mut(),
-            TopBar::Translate(s) => &mut s.text,
             TopBar::None => return false,
         };
         match action {

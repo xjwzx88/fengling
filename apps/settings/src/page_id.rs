@@ -18,12 +18,7 @@ pub enum PageId {
     Blocked,
     Dictionaries,
     MoreDicts,
-    Glossaries,
-    ChineseGloss,
     Codes,
-    Cloud,
-    Stats,
-    Vocabulary,
     Advanced,
     Experimental,
     About,
@@ -31,23 +26,20 @@ pub enum PageId {
 
 impl PageId {
     /// 侧栏列出的一级页。
-    pub const TOP: [Self; 12] = [
+    pub const TOP: [Self; 9] = [
         Self::Input,
         Self::Candidates,
         Self::Language,
         Self::Appearance,
         Self::Shortcuts,
         Self::Words,
-        Self::Cloud,
-        Self::Stats,
-        Self::Vocabulary,
         Self::Advanced,
         Self::Experimental,
         Self::About,
     ];
 
     /// 全部可访问的页（含下一级页），供搜索索引与文档校验遍历。
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 16] = [
         Self::Input,
         Self::Candidates,
         Self::Language,
@@ -60,12 +52,7 @@ impl PageId {
         Self::Blocked,
         Self::Dictionaries,
         Self::MoreDicts,
-        Self::Glossaries,
-        Self::ChineseGloss,
         Self::Codes,
-        Self::Cloud,
-        Self::Stats,
-        Self::Vocabulary,
         Self::Advanced,
         Self::Experimental,
         Self::About,
@@ -79,8 +66,6 @@ impl PageId {
             | Self::Blocked
             | Self::Dictionaries
             | Self::MoreDicts
-            | Self::Glossaries
-            | Self::ChineseGloss
             | Self::Codes => Some(Self::Words),
             Self::MoreThemes => Some(Self::Appearance),
             _ => None,
@@ -89,10 +74,7 @@ impl PageId {
 
     /// 包含数据表格、需要撑满窗口剩余高度的页面。
     pub fn is_table_page(self) -> bool {
-        matches!(
-            self,
-            Self::Phrases | Self::Learned | Self::Blocked | Self::ChineseGloss
-        )
+        matches!(self, Self::Phrases | Self::Learned | Self::Blocked)
     }
 
     /// 侧栏里对应的一级页（一级页返回自己，下一级页返回上级页）。
@@ -125,12 +107,7 @@ impl PageId {
             Self::Blocked => tr("words.blocked"),
             Self::Dictionaries => tr("words.dicts"),
             Self::MoreDicts => tr("words.more"),
-            Self::Glossaries => tr("words.glossaries"),
-            Self::ChineseGloss => tr("words.gloss"),
             Self::Codes => tr("words.codes"),
-            Self::Cloud => tr("page.cloud"),
-            Self::Stats => tr("page.stats"),
-            Self::Vocabulary => tr("page.vocabulary"),
             Self::Advanced => tr("page.advanced"),
             Self::Experimental => tr("page.experimental"),
             Self::About => tr("page.about"),
@@ -144,8 +121,6 @@ impl PageId {
             Self::Learned => Some(tr("words.learned_info")),
             Self::Blocked => Some(tr("words.blocked_info")),
             Self::Dictionaries => Some(tr("words.dicts_info")),
-            Self::Glossaries => Some(tr("words.glossaries_info")),
-            Self::ChineseGloss => Some(tr("words.gloss_info")),
             Self::Codes => Some(tr("words.codes_info")),
             _ => None,
         }
@@ -159,9 +134,6 @@ impl PageId {
             Self::Appearance | Self::MoreThemes => Glyph::Appearance,
             Self::Shortcuts => Glyph::Command,
             Self::Words => Glyph::Dictionary,
-            Self::Cloud => Glyph::Cloud,
-            Self::Stats => Glyph::Stats,
-            Self::Vocabulary => Glyph::Vocabulary,
             Self::Advanced => Glyph::Advanced,
             Self::Experimental => Glyph::Experimental,
             Self::About => Glyph::About,
@@ -170,8 +142,6 @@ impl PageId {
             | Self::Blocked
             | Self::Dictionaries
             | Self::MoreDicts
-            | Self::Glossaries
-            | Self::ChineseGloss
             | Self::Codes => Glyph::Dictionary,
         }
     }

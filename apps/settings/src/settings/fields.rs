@@ -4,7 +4,7 @@ use bamboo_slip::TextEdit;
 use qingjian_core::CustomRule;
 
 use super::Settings;
-use crate::i18n::{tr, tr_args};
+use crate::i18n::tr_args;
 use crate::message::FieldId;
 
 impl Settings {
@@ -15,28 +15,20 @@ impl Settings {
         self
     }
 
-    /// 输入框换回配置里的值（密钥框总是空的，不显示已存的密钥）。
+    /// 输入框换回配置里的值。
     pub(super) fn reset_field(&mut self, id: FieldId) {
-        let predict = &self.config.predict;
         let value = match id {
-            FieldId::BaseUrl => predict.base_url.clone(),
-            FieldId::Model => predict.model.clone(),
-            FieldId::ApiKey => String::new(),
             FieldId::HalfWidthSymbols => self.config.general.half_width_symbols.clone(),
             FieldId::FuzzyCustom => self.config.fuzzy.custom.join(" "),
             FieldId::PhraseSearch
             | FieldId::LearnedSearch
             | FieldId::BlockedSearch
-            | FieldId::GlossSearch
-            | FieldId::VocabularySearch
             | FieldId::ThemeSearch => String::new(),
             FieldId::PhraseCode
             | FieldId::PhraseWeight
             | FieldId::PhraseComment
             | FieldId::PhraseText
-            | FieldId::BlockedWord
-            | FieldId::GlossWord
-            | FieldId::GlossText => return,
+            | FieldId::BlockedWord => return,
         };
         self.fields.insert(id, TextEdit::new(value));
     }
@@ -47,12 +39,6 @@ impl Settings {
             FieldId::PhraseSearch => self.phrase_table.clear(),
             FieldId::LearnedSearch => self.learned_table.clear(),
             FieldId::BlockedSearch => self.blocked_table.clear(),
-            FieldId::GlossSearch => self.gloss_table.clear(),
-            FieldId::VocabularySearch => {
-                if let Some(vocabulary) = self.vocabulary.as_mut() {
-                    vocabulary.page = 0;
-                }
-            }
             _ => {}
         }
     }
@@ -67,15 +53,6 @@ impl Settings {
             return;
         };
         match id {
-            FieldId::BaseUrl | FieldId::Model => {
-                let current = match id {
-                    FieldId::BaseUrl => &self.config.predict.base_url,
-                    _ => &self.config.predict.model,
-                };
-                if !text.is_empty() && text != *current {
-                    self.write("predict", id.key(), text);
-                }
-            }
             // 只留会转全角的标点，存下来的就是生效的
             FieldId::HalfWidthSymbols => {
                 let mut symbols = String::new();
@@ -97,21 +74,7 @@ impl Settings {
             | FieldId::LearnedSearch
             | FieldId::BlockedSearch
             | FieldId::BlockedWord
-            | FieldId::GlossSearch
-            | FieldId::GlossWord
-            | FieldId::GlossText
-            | FieldId::VocabularySearch
             | FieldId::ThemeSearch => return,
-            FieldId::ApiKey if text.is_empty() => {}
-            // 密码框看不见内容，粘贴多了（带上了终端提示符、命令）用户发现不了
-            FieldId::ApiKey if text.chars().any(|c| !c.is_ascii_graphic()) => {
-                self.notice = Some(("cloud", tr("cloud.bad_key").to_owned()));
-            }
-            FieldId::ApiKey => {
-                qingjian_platform::logs::secrets::register(&text);
-                self.write("predict", id.key(), text);
-                self.notice = Some(("cloud", tr("cloud.key_saved").to_owned()));
-            }
         }
         self.reset_field(id);
     }

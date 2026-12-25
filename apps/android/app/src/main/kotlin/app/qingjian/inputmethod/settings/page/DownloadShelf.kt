@@ -30,7 +30,6 @@ class DownloadShelf(
     private class Item(
         val id: String,
         val name: String,
-        val glossary: Boolean,
         val description: String,
         val author: String,
         val license: String,
@@ -77,8 +76,7 @@ class DownloadShelf(
     fun groups(): List<View> {
         rows.clear()
         return listOf(
-            ui.group(activity.getString(R.string.section_download_dicts), rows(glossary = false) + contributeRow()),
-            ui.group(activity.getString(R.string.section_download_glossaries), rows(glossary = true), activity.getString(R.string.download_glossaries_note)),
+            ui.group(activity.getString(R.string.section_download_dicts), rows() + contributeRow()),
         )
     }
 
@@ -88,9 +86,9 @@ class DownloadShelf(
         return listOf(ui.link(R.string.dictionary_contribute, null, R.string.dictionary_contribute_note) { AppUpdate.openUrl(activity, url) })
     }
 
-    private fun rows(glossary: Boolean): List<View> {
-        val shown = items.filter { it.glossary == glossary }
-        val what = activity.getString(if (glossary) R.string.download_what_glossaries else R.string.download_what_dicts)
+    private fun rows(): List<View> {
+        val shown = items
+        val what = activity.getString(R.string.download_what_dicts)
         if (shown.isEmpty()) {
             return when (status) {
                 "failed" -> listOf(
@@ -167,7 +165,7 @@ class DownloadShelf(
             List(array.length()) { i ->
                 val item = array.getJSONObject(i)
                 Item(
-                    item.getString("id"), item.getString("name"), item.optBoolean("glossary"),
+                    item.getString("id"), item.getString("name"),
                     item.optString("description"), item.optString("author"), item.optString("license"),
                     item.optLong("bytes"), item.optString("state"), item.optLong("done"), item.optLong("total"),
                     item.optString("error"),

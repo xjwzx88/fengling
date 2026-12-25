@@ -4,7 +4,6 @@ mod auto_phrase;
 mod aux_code;
 mod blocked;
 mod candidate_renderer;
-mod chinese_gloss;
 mod clipboard;
 mod code_rules;
 mod commit_key;
@@ -43,7 +42,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use qingjian_core::FuzzyRules;
-use qingjian_predict::PredictConfig;
 use serde::{Deserialize, Serialize};
 use toml_edit::DocumentMut;
 
@@ -62,10 +60,6 @@ pub use blocked::{
     parse_blocked_words,
 };
 pub use candidate_renderer::CandidateRenderer;
-pub use chinese_gloss::{
-    CHINESE_GLOSS_FILE, chinese_gloss_path, clear_chinese_glossary, import_chinese_glossary,
-    load_chinese_glossary, save_chinese_glossary,
-};
 pub use clipboard::{
     CLIPBOARD_HISTORY_LIMITS, ClipboardConfig, ClipboardEdge, DEFAULT_CLIPBOARD_EXCLUDED_APPS,
 };
@@ -140,9 +134,6 @@ pub struct Config {
     /// 按应用改行为（哪些应用里英文模式不给候选）。
     pub apps: AppsConfig,
 
-    /// 云联想。
-    pub predict: PredictConfig,
-
     /// 悬浮状态条（桌面上常驻、可拖动的中 / 英浮窗）。
     pub status_bar: StatusBarConfig,
 
@@ -200,10 +191,6 @@ impl Config {
         })?;
         phrases::load_or_migrate(path, &mut config);
         blocked::load_or_migrate(path, &mut config);
-        // 配置或环境变量里的密钥登记给日志掩码；各进程都从这里加载配置，登记在这一处就够
-        if let Some(key) = config.predict.resolve_api_key() {
-            crate::logs::secrets::register(&key);
-        }
         // 界面语言同理：输入法进程里的候选菜单、提示与设置程序都按这一项
         bamboo_slip_i18n::set_locale(config.general.ui_locale());
         Ok(config)

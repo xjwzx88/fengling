@@ -20,10 +20,9 @@ use crate::view::parts::actions::{actions, with_notice};
 use crate::view::parts::controls::{choice, toggle_info};
 
 /// 随包数据的来源与许可（与旧设置程序「关于」页一致）：（标题, 正文）的文案键。
-const SOURCES: [(&str, &str); 9] = [
+const SOURCES: [(&str, &str); 8] = [
     ("about.source_dictionary", "about.source_dictionary_text"),
     ("about.source_lm", "about.source_lm_text"),
-    ("about.source_glossary", "about.source_glossary_text"),
     ("about.source_emoji", "about.source_emoji_text"),
     ("about.source_english", "about.source_english_text"),
     ("about.source_levels", "about.source_levels_text"),

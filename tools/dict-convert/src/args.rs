@@ -338,9 +338,6 @@ pub enum PackKind {
     /// 拼音词库
     Dict,
 
-    /// 释义表（glossary-<语言>.tsv → glossary-<语言>.qj）
-    Glossary,
-
     /// 本地整句模型（三件套目录 → .qjm）
     Model,
 
@@ -365,7 +362,6 @@ impl PackKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::Dict => "dict",
-            Self::Glossary => "glossary",
             Self::Model => "model",
             Self::Trigram => "trigram",
             Self::Codes => "codes",

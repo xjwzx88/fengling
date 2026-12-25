@@ -33,10 +33,7 @@ use qingjian_dictionary::{
 };
 use qingjian_learning::FrequencyLearner;
 use qingjian_lm::{LanguageModelFiles, TrigramModel};
-use qingjian_platform::pronunciations::{ENGLISH_PRONUNCIATIONS_FILE, load_english_pronunciations};
 use qingjian_platform::{Config, Scheme, code_schemes, shuangpin_schemes};
-use qingjian_predict::CloudPredictor;
-use qingjian_translate::Glossary;
 
 use crate::args::Args;
 use crate::error::CliError;
@@ -49,7 +46,6 @@ fn main() {
 }
 
 fn run() -> Result<(), CliError> {
-    dotenvy::dotenv().ok();
     let args = Args::parse();
     let _log_guard = logging::init()?;
 
@@ -255,23 +251,12 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
         .dict
         .clone()
         .unwrap_or_else(|| args::default_data_file("dict.tsv"));
-    let glossary_path = args
-        .glossary
-        .clone()
-        .unwrap_or_else(|| args::default_data_file(&format!("glossary-{}.tsv", language.code())));
 
     let started = Instant::now();
     let dictionary = Dictionary::from_path(&dict_path)?;
     let dict_load = started.elapsed();
-    let started = Instant::now();
-    let glossary = Glossary::from_path(language, &glossary_path)?;
-    let glossary_load = started.elapsed();
     let english_path = args.english.clone().or_else(|| {
         let path = args::default_data_file("english.tsv");
-        path.is_file().then_some(path)
-    });
-    let english_ipa = args.english_ipa.clone().or_else(|| {
-        let path = Path::new("data/generated").join(ENGLISH_PRONUNCIATIONS_FILE);
         path.is_file().then_some(path)
     });
     let started = Instant::now();
@@ -284,18 +269,13 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     tracing::info!(
         dict = %dict_path.display(),
         entries = dictionary.len(),
-        glossary = %glossary_path.display(),
-        glosses = glossary.len(),
         english = english.as_ref().map_or(0, WordList::len),
         learned = learner.len(),
         dict_ms = dict_load.as_millis(),
-        glossary_ms = glossary_load.as_millis(),
         english_ms = english_load.as_millis(),
         "data loaded"
     );
-    let mut engine = Engine::new(dictionary)
-        .with_translator(Box::new(glossary))
-        .with_learner(Box::new(learner));
+    let mut engine = Engine::new(dictionary).with_learner(Box::new(learner));
     // 拆字表与笔顺表：产品数据优先，没有就用样例
     let chars = Path::new("data/generated/chars");
     engine.set_char_tables(if chars.is_dir() {
@@ -328,20 +308,9 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     if !extras.is_empty() {
         engine.set_extra_dictionaries(extras);
     }
-    // 英文候选的中文释义可选
-    let zh_glossary = args::default_data_file("glossary-zh.tsv");
-    if zh_glossary.is_file() {
-        let glossary = Glossary::from_path(Language::Chinese, &zh_glossary)?;
-        tracing::info!(glosses = glossary.len(), "english-chinese glossary loaded");
-        engine = engine.with_english_translator(Box::new(glossary));
-    }
     if let Some(words) = english {
         engine = engine.with_english(words);
     }
-    if let Some(path) = english_ipa {
-        engine.set_english_pronunciations(load_english_pronunciations(&path));
-    }
-    engine.set_show_english_pronunciation(args.show_english_pronunciation);
     engine.set_english_max_in_chinese(args.english_max_in_chinese);
     engine.set_english_min_position(args.english_min_position);
     engine.set_english_in_chinese(!args.no_english_in_chinese);
@@ -458,15 +427,10 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
         .clone()
         .unwrap_or_else(args::default_config_file);
     let mut config = if args.eval_cold.is_some() {
-        let mut isolated = Config::default();
-        isolated.predict.enabled = false;
-        isolated
+        Config::default()
     } else {
         Config::load(&config_path)?
     };
-    if args.predict {
-        config.predict.enabled = true;
-    }
     if !args.fuzzy.is_empty() {
         let mut rules = FuzzyRules::default();
         for name in &args.fuzzy {
@@ -562,10 +526,6 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
         engine.set_aux_codes(tables);
         // CLI 没有配置开关：给了码表即开辅码（缺省关），replay 统计不哑
         engine.set_aux_enabled(true);
-    }
-    if config.predict.enabled {
-        let predictor = CloudPredictor::new(&config.predict)?;
-        engine = engine.with_predictor(Box::new(predictor));
     }
     Ok(engine)
 }

@@ -38,12 +38,11 @@ fn cand(text: &str) -> Candidate {
 }
 
 #[test]
-fn list_habits_covers_all_six_kinds_and_preserves_missing_legacy_dates() {
+fn list_habits_covers_all_five_kinds_and_preserves_missing_legacy_dates() {
     let dir = temp_dir("list");
     let path = dir.join("user.tsv");
-    // 写入旧格式降权与云联想文件（没有日期侧车），确保旧记录显示日期为空，不拿 mtime 充数
+    // 写入旧格式降权文件（没有日期侧车），确保旧记录显示日期为空，不拿 mtime 充数
     std::fs::write(dir.join("user-demoted.tsv"), "shili\t事例\t2\n").unwrap();
-    std::fs::write(dir.join("user-cloud-blocked.tsv"), "旧云联想\n").unwrap();
 
     let mut learner = FrequencyLearner::from_path(&path).unwrap();
     learner.learn_word(
@@ -64,7 +63,6 @@ fn list_habits_covers_all_six_kinds_and_preserves_missing_legacy_dates() {
     learner.learn_english("GitHub");
     learner.record_typo("chaung", "chuang");
     learner.demote("quanxian", "全县");
-    learner.block_cloud("新云联想");
 
     let dict = Dictionary::parse("权限\tquan xian\t500\n").unwrap();
     let entries = learner.list_habits(&[dict]);
@@ -99,11 +97,6 @@ fn list_habits_covers_all_six_kinds_and_preserves_missing_legacy_dates() {
     let new_demoted = entries.iter().find(|e| e.word == "全县").unwrap();
     assert!(new_demoted.day.is_some(), "新降权记录应记下当天日期");
 
-    let old_cloud = entries.iter().find(|e| e.word == "旧云联想").unwrap();
-    assert_eq!(old_cloud.day, None, "旧云联想屏蔽记录没有日期时应留空");
-    let new_cloud = entries.iter().find(|e| e.word == "新云联想").unwrap();
-    assert!(new_cloud.day.is_some());
-
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -121,7 +114,6 @@ fn remove_and_restore_habit_preserves_counts_dates_choices_and_transitions() {
     learner.record_typo("chaung", "chuang");
     learner.record_typo("chaung", "chuang");
     learner.demote("shili", "事例");
-    learner.block_cloud("不要推这句");
 
     // 删掉自造词并撤销：次数、选择、n-gram 转移全部恢复
     let snap = learner
@@ -152,14 +144,6 @@ fn remove_and_restore_habit_preserves_counts_dates_choices_and_transitions() {
     assert_eq!(learner.typo_count("chaung", "chuang"), 0);
     learner.restore_habits(std::slice::from_ref(&typo_snap));
     assert_eq!(learner.typo_count("chaung", "chuang"), 2);
-
-    // 删除已屏蔽的云联想并撤销
-    let cloud_snap = learner
-        .remove_habit(&HabitKey::CloudBlocked("不要推这句".into()))
-        .unwrap();
-    assert!(!learner.is_cloud_blocked("不要推这句"));
-    learner.restore_habits(std::slice::from_ref(&cloud_snap));
-    assert!(learner.is_cloud_blocked("不要推这句"));
 }
 
 #[test]
@@ -173,7 +157,6 @@ fn multi_process_delete_and_clear_are_never_overwritten_by_running_ime() {
     ime.record(&cand("甲词"));
     ime.learn_word("乙词", &["yi".into(), "ci".into()]);
     ime.record(&cand("乙词"));
-    ime.block_cloud("讨厌的联想");
     ime.flush();
 
     // 2. 输入法在内存里新打了一个还没落盘的「丙词」
@@ -209,7 +192,6 @@ fn multi_process_delete_and_clear_are_never_overwritten_by_running_ime() {
     assert!(ime.refresh());
     assert!(!ime.has_user_word("乙词"));
     assert!(!ime.has_user_word("丙词"));
-    assert!(!ime.is_cloud_blocked("讨厌的联想"));
 
     ime.record(&cand("丁词"));
     ime.flush();
@@ -245,11 +227,10 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
     source.learn_english("Rust");
     source.record_typo("chaung", "chuang");
     source.demote("shili", "事例");
-    source.block_cloud("不要这条");
     source.flush();
 
     let exported = source.export_qjz(&archive).unwrap();
-    assert!(exported >= 7);
+    assert!(exported >= 6);
 
     // 目标本机已有同名「多音词」（不同拼音）与较低次数的「常用」
     let mut target = FrequencyLearner::from_path(&dst_path).unwrap();
@@ -260,7 +241,7 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
 
     // 第一次导入
     let (report1, delta) = target.import_qjz(&archive).unwrap();
-    assert!(report1.added >= 5);
+    assert!(report1.added >= 4);
     assert!(report1.existing >= 2);
     assert_eq!(target.weight("常用"), 5, "次数取较大值，不相加");
     assert_eq!(
@@ -269,7 +250,6 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
         "词语接续应一并导入"
     );
     assert!(target.has_user_word("外地词"));
-    assert!(target.is_cloud_blocked("不要这条"));
     // 同名词保留本机拼音
     let target_habits = target.list_habits(&[]);
     let poly = target_habits.iter().find(|e| e.word == "多音词").unwrap();
@@ -285,7 +265,6 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
     target.undo_import(&delta);
     assert_eq!(target.weight("常用"), 2);
     assert!(!target.has_user_word("外地词"));
-    assert!(!target.is_cloud_blocked("不要这条"));
 
     // 导入非输入习惯种类的 .qjz（如词库）必须报 WrongKind
     let wrong_qj = dir.join("dict.qj");

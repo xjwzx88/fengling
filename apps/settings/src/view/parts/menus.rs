@@ -2,7 +2,7 @@
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Look, Menu, RenderError, Ui};
-use qingjian_core::{TraditionalVariant, learning_languages};
+use qingjian_core::TraditionalVariant;
 use qingjian_platform::{
     EmojiCount, GeneralConfig, KeyHintMode, Scheme, ThirdInputMethod, UI_LANGUAGE_DEFAULT,
     UI_LANGUAGE_SYSTEM,
@@ -28,24 +28,18 @@ pub fn anchor(popup: Popup) -> (&'static str, usize) {
             };
             return (name, index);
         }
-        Popup::GlossaryRow(index) => return ("more-glossary", index),
         Popup::PhrasesTransfer => "phrases-transfer",
         Popup::PhrasePosition => "phrase-position",
         Popup::LearnedKind => "learned-kind",
         Popup::LearnedTransfer => "learned-transfer",
         Popup::BlockedTransfer => "blocked-transfer",
-        Popup::ChineseGlossTransfer => "chinese-gloss-transfer",
-        Popup::PhraseRow(..)
-        | Popup::LearnedRow(..)
-        | Popup::BlockedRow(..)
-        | Popup::GlossRow(..) => "row-action",
+        Popup::PhraseRow(..) | Popup::LearnedRow(..) | Popup::BlockedRow(..) => "row-action",
         Popup::Choice(local) => return (local, 0),
         Popup::ThemeCard { index, .. } => return ("theme-card", index),
         Popup::Font(slot) => return ("font", slot as usize),
         Popup::Scheme => "scheme",
         Popup::Code => "code",
         Popup::AutoPhraseLength => "auto-phrase-length",
-        Popup::LearningLanguage => "learning-language",
         Popup::Traditional => "traditional",
         Popup::Emoji => "emoji",
         Popup::Kaomoji => "kaomoji",
@@ -137,7 +131,6 @@ pub fn menu(
         Popup::PhraseRow(id, _) => ui.key("phrases-table").child(("row-action", id)),
         Popup::LearnedRow(id, _) => ui.key("learned-table").child(("row-action", id)),
         Popup::BlockedRow(id, _) => ui.key("blocked-table").child(("row-action", id)),
-        Popup::GlossRow(id, _) => ui.key("gloss-table").child(("row-action", id)),
         _ => ui.key(anchor(popup)),
     };
     let Some(rect) = ui.rect(rect_key) else {
@@ -145,9 +138,6 @@ pub fn menu(
     };
     if let Popup::Entry(kind, index) = popup {
         return entry_menu(ui, page, (kind, index), rect, window);
-    }
-    if let Popup::GlossaryRow(index) = popup {
-        return glossary_row_menu(ui, page, index, rect, window);
     }
     if popup == Popup::PhrasesTransfer {
         return transfer_menu(
@@ -167,16 +157,6 @@ pub fn menu(
             window,
             Message::ImportBlocked,
             Message::ExportBlocked,
-        );
-    }
-    if popup == Popup::ChineseGlossTransfer {
-        return transfer_menu(
-            ui,
-            page,
-            rect,
-            window,
-            Message::ImportChineseGloss,
-            Message::ExportChineseGloss,
         );
     }
     if popup == Popup::PhrasePosition {
@@ -213,17 +193,6 @@ pub fn menu(
     }
     if let Popup::BlockedRow(_, index) = popup {
         return blocked_row_menu(ui, page, index, rect, window);
-    }
-    if let Popup::GlossRow(_, index) = popup {
-        return row_action_menu(
-            ui,
-            page,
-            rect,
-            window,
-            tr("common.edit"),
-            Message::EditGlossInline(index),
-            Message::DeleteGlossDirect(vec![index]),
-        );
     }
     let general = &page.settings.config.general;
     let strings = |values: Vec<String>| -> Vec<toml_edit::Value> {
@@ -274,22 +243,6 @@ pub fn menu(
                 let selected = values.iter().position(|value| *value == current);
                 ("code", labels, strings(values), selected)
             }
-            Popup::LearningLanguage => (
-                "learning_language",
-                learning_languages()
-                    .iter()
-                    .map(|(_, label)| (*label).to_owned())
-                    .collect(),
-                strings(
-                    learning_languages()
-                        .iter()
-                        .map(|(code, _)| (*code).to_owned())
-                        .collect(),
-                ),
-                learning_languages()
-                    .iter()
-                    .position(|(code, _)| *code == general.learning_language),
-            ),
             Popup::Traditional => {
                 let current = general.traditional();
                 (
@@ -380,7 +333,6 @@ pub fn menu(
             ),
             // 上面已经交给独立菜单；Choice 的菜单在建那一行时建
             Popup::Entry(..)
-            | Popup::GlossaryRow(_)
             | Popup::PhrasesTransfer
             | Popup::PhrasePosition
             | Popup::PhraseRow(..)
@@ -389,8 +341,6 @@ pub fn menu(
             | Popup::LearnedRow(..)
             | Popup::BlockedTransfer
             | Popup::BlockedRow(..)
-            | Popup::ChineseGlossTransfer
-            | Popup::GlossRow(..)
             | Popup::ThemeCard { .. }
             | Popup::Choice(_) => return Ok(None),
             Popup::Emoji | Popup::Kaomoji | Popup::Symbols => {
@@ -478,30 +428,6 @@ fn entry_menu(
             &page.theme,
             "menu",
             move |index| messages[index].clone(),
-            Message::CloseMenu,
-        )
-        .map(Some)
-}
-
-/// 已下载的外语释义表那一行的「…」菜单（macOS）：直接移除。
-fn glossary_row_menu(
-    ui: &mut Ui<Message>,
-    page: &Page,
-    index: usize,
-    rect: (f32, f32, f32, f32),
-    window: (f32, f32),
-) -> Result<Option<NodeId>, RenderError> {
-    let Some(entry) = page.settings.library.glossaries.get(index) else {
-        return Ok(None);
-    };
-    let stem = entry.stem.clone();
-    let items = [tr("lists.remove")];
-    Menu::new(&items, None, rect, window)
-        .build(
-            ui,
-            &page.theme,
-            "menu",
-            move |_| Message::RemoveGlossary(stem.clone()),
             Message::CloseMenu,
         )
         .map(Some)

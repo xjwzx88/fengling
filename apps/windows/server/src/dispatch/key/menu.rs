@@ -1,7 +1,7 @@
 //! 候选窗口右键：问这一格能做哪几件事、叫 UI 线程弹菜单；点中的项交给平台层的候选菜单去做，
 //! 那句提示随下一帧下发（画在拼音行旁，下一次按键清）。
 
-use qingjian_core::{Candidate, Translator};
+use qingjian_core::Candidate;
 use qingjian_platform::Config;
 use qingjian_platform::candidate_menu::{self, CandidateAction, IndependentInputContext};
 
@@ -23,7 +23,7 @@ impl Router {
 
     /// 候选窗口上右键了这一页第 `offset` 格（UI 线程经工人通道送来），`point` 是光标的屏幕坐标。
     pub fn handle_candidate_menu(&mut self, offset: usize, point: (i32, i32)) {
-        if self.click_session().is_none() || self.translation.is_some() || !self.composing() {
+        if self.click_session().is_none() || !self.composing() {
             return;
         }
         let Some(candidate) = self.candidate_in_slot(offset) else {
@@ -50,7 +50,7 @@ impl Router {
     }
 
     fn handle_translation_edited(&mut self, offset: usize, text: &str) {
-        if self.translation.is_some() || !self.composing() {
+        if !self.composing() {
             return;
         }
         let Some(candidate) = self.candidate_in_slot(offset) else {
@@ -73,7 +73,7 @@ impl Router {
         let Some(action) = CandidateAction::from_id(id) else {
             return;
         };
-        if self.translation.is_some() || !self.composing() {
+        if !self.composing() {
             return;
         }
         let Some(candidate) = self.candidate_in_slot(offset) else {
@@ -255,15 +255,7 @@ impl Router {
                 fresh: false,
             }],
         );
-        if let Some(glossary) = self.vietnamese_glossary.as_mut() {
-            glossary.learn(text, translated.clone());
-            glossary.flush();
-        }
-        let persisted = self
-            .vietnamese_glossary
-            .as_ref()
-            .and_then(|glossary| glossary.translate(text))
-            .unwrap_or(translated);
+        let persisted = translated;
         if let Some(crate::dispatch::Composed::Vietnamese { candidates, .. }) =
             self.composed.as_mut()
         {

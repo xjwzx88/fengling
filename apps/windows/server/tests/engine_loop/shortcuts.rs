@@ -3,20 +3,6 @@
 use crate::support::*;
 
 #[test]
-fn alt_digit_commits_first_translation() {
-    let mut router = router();
-    let (_, _, frame) = type_letters(&mut router, "nihao");
-    let slot = slot_of(&frame, "你好");
-    // 缺省译词键（mac ⌥ / Windows Ctrl）+ 数字：上屏那个候选的第一个译词，组句结束。
-    let (outcome, commit, after) = press(&mut router, digit_with(slot, TRANSLATE));
-    assert_eq!(
-        (outcome, commit.as_deref()),
-        (KeyOutcome::Consumed, Some("hello"))
-    );
-    assert!(after.is_empty());
-}
-
-#[test]
 fn second_translation_key_without_second_sense_is_swallowed() {
     let mut router = router();
     let (_, _, frame) = type_letters(&mut router, "nihao");

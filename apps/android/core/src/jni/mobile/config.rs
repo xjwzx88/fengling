@@ -338,21 +338,6 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetGameKe
     });
 }
 
-/// 同步「长按空格说话」开关。
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetVoiceHoldSpace<'local>(
-    _env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    handle: jlong,
-    enabled: jboolean,
-) {
-    let _ = with_handle(handle, |h| {
-        let mut cfg = h.keyboard.gesture_config();
-        cfg.voice_hold_space = enabled == JNI_TRUE;
-        h.keyboard.set_gesture_config(cfg);
-    });
-}
-
 /// 同步输入框上下文（直通 / 网址半角标点 / 隐私不学习 / 数字框自动切数字页）。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]

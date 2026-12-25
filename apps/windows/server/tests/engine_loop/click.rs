@@ -25,18 +25,6 @@ fn clicking_a_candidate_commits_it_on_the_next_poll() {
 }
 
 #[test]
-fn clicking_a_translation_commits_that_sense() {
-    let mut router = router();
-    let (_, _, frame) = type_letters(&mut router, "nihao");
-    let slot = slot_of(&frame, "你好");
-    router.handle_click(HitTarget::Translation {
-        candidate: slot as usize - 1,
-        sense: 0,
-    });
-    assert_eq!(poll(&mut router, SESSION).1.as_deref(), Some("hello"));
-}
-
-#[test]
 fn a_key_before_the_poll_carries_the_clicked_text() {
     let mut router = router();
     let (_, _, frame) = type_letters(&mut router, "nihao");

@@ -3,15 +3,14 @@
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
-use qingjian_core::{EmojiTable, Engine, Language};
+use qingjian_core::{EmojiTable, Engine};
 use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_learning::{FrequencyLearner, PhraseBook, UsageStats, VocabularyBook};
+use qingjian_learning::{FrequencyLearner, PhraseBook};
 use qingjian_lm::LanguageModelFiles;
-use qingjian_translate::{Glossary, LayeredTranslator, PersonalGlossary};
 
 use crate::error::MobileError;
 
-/// 已挂载的附加词库或释义表文件签名（路径、修改时间、字节长度）。
+/// 已挂载的附加词库文件签名（路径、修改时间、字节长度）。
 pub(in crate::session) type MountedFile = (PathBuf, Option<SystemTime>, u64);
 
 /// 五笔码表文件名（随包数据目录顶层，与 Android / PC 一致）。
@@ -21,9 +20,9 @@ pub(in crate::session) const WUBI_TABLE_FILE: &str = "wubi86.qj";
 pub(in crate::session) const WUBI_LOG_KEY: &str = "wubi";
 
 /// 装配移动端轻量 `Engine`：
-/// - `data_dir` 放随包只读数据（`dict.qj`、`zhangju-lite.qjm`、`english.qj`、`glossary-en.qj`、`emoji-zh.tsv`、`reigns.tsv`、`chars/`），
-///   `.qj` / `.qjm` 均走只读 mmap，不计入 iOS `phys_footprint` 匿名内存。
-/// - `user_dir` 可选；提供时加载个人词频、生词与统计（如 iOS App Group 共享目录或 Android 私有目录）。
+/// - `data_dir` 放随包只读数据（`dict.qj`、`zhangju-lite.qjm`、`english.qj`、`emoji-zh.tsv`、`reigns.tsv`、`chars/`），
+///   `.qj` / `.qjm` 均走只读 mmap，不计入匿名内存。
+/// - `user_dir` 可选；提供时加载个人词频与常用语。
 pub fn assemble_mobile_engine(
     data_dir: &Path,
     user_dir: Option<&Path>,
@@ -49,10 +48,7 @@ pub fn assemble_mobile_engine(
                 FrequencyLearner::default()
             }
         };
-        engine = engine
-            .with_learner(Box::new(learner))
-            .with_usage_meter(Box::new(UsageStats::open(dir)))
-            .with_vocabulary_tracker(Box::new(VocabularyBook::open(dir.join("user-vocab.tsv"))));
+        engine = engine.with_learner(Box::new(learner));
         if let Err(error) = engine.set_custom_phrases(PhraseBook::open(dir).custom_phrases()) {
             tracing::warn!(%error, "failed to attach phrase input codes");
         }
@@ -73,30 +69,6 @@ pub fn assemble_mobile_engine(
         match WordList::from_path(&english_path) {
             Ok(words) => engine = engine.with_english(words),
             Err(error) => tracing::warn!(%error, "english word list failed to load"),
-        }
-    }
-
-    let en_glossary = packed_or_tsv(data_dir, "glossary-en");
-    if en_glossary.is_file() {
-        match Glossary::from_path(Language::English, &en_glossary) {
-            Ok(bundled) => {
-                if let Some(dir) = user_dir {
-                    let personal =
-                        PersonalGlossary::open(Language::English, dir.join("user-glossary-en.tsv"));
-                    engine.set_translator(Box::new(LayeredTranslator::new(bundled, personal)));
-                } else {
-                    engine.set_translator(Box::new(bundled));
-                }
-            }
-            Err(error) => tracing::warn!(%error, "english glossary failed to load"),
-        }
-    }
-
-    let zh_glossary = packed_or_tsv(data_dir, "glossary-zh");
-    if zh_glossary.is_file() {
-        match Glossary::from_path(Language::Chinese, &zh_glossary) {
-            Ok(glossary) => engine = engine.with_english_translator(Box::new(glossary)),
-            Err(error) => tracing::warn!(%error, "english-chinese glossary failed to load"),
         }
     }
 

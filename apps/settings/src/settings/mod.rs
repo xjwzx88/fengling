@@ -6,7 +6,6 @@ pub mod blocked;
 mod clipboard;
 mod config;
 mod fields;
-pub mod gloss;
 pub mod learned;
 mod library;
 mod navigation;
@@ -15,7 +14,6 @@ mod search;
 mod shortcuts;
 pub mod themes;
 mod transfer;
-mod vocabulary;
 
 #[cfg(test)]
 mod tests;
@@ -32,7 +30,6 @@ use qingjian_learning::{FrequencyLearner, HabitEntry, HabitKind};
 use qingjian_platform::{Appearance, Config, FontSlot, blocked_words_path, phrases_path};
 use qingjian_render::{TextSizes, TextWeights, Theme, ThemeLibrary, UserFonts};
 
-use crate::jobs::cloud_test::CloudTest;
 use crate::jobs::download::{cache_dir, downloads_dir};
 use crate::jobs::export::ExportJob;
 use crate::jobs::habits::HabitsJob;
@@ -46,12 +43,10 @@ use crate::page_id::PageId;
 use crate::phrase_editor::PhraseEditor;
 use crate::search::Search;
 use crate::shortcut::Shortcut;
-use crate::stats::Stats;
 use crate::system::action::Action;
 use crate::system::file_stamp::{FileStamp, file_stamp};
 use crate::system::paths;
 use crate::view::previews::Previews;
-use crate::vocabulary::Vocabulary;
 
 use themes::gallery::ThemeGallery;
 
@@ -102,13 +97,11 @@ pub struct Settings {
     /// 配置文件读不了时的错误：这时界面按缺省值显示，每页顶上都提示，改好了重读成功就清掉。
     pub config_error: Option<String>,
 
-    /// 做完一件事的那句话和它显示在哪一行下面（[`Action::slot`]、`"cloud"`），点了别的就收掉。
+    /// 做完一件事的那句话和它显示在哪一行下面（[`Action::slot`]），点了别的就收掉。
     pub notice: Option<(&'static str, String)>,
 
     /// 输入框的编辑状态；回车或离开时才存进配置。
     pub fields: HashMap<FieldId, TextEdit>,
-
-    pub cloud_test: CloudTest,
 
     pub update: UpdateCheck,
 
@@ -209,36 +202,6 @@ pub struct Settings {
     /// 待二次确认批量删除的屏蔽词下标列表。
     pub blocked_delete_confirm: Option<Vec<usize>>,
 
-    /// 已导入的自定义中文词条释义数。
-    pub chinese_gloss_count: usize,
-
-    /// 中文词条释义页的有序词条缓存（进页 / 修改时刷新）。
-    pub chinese_gloss_entries: Vec<(String, String)>,
-
-    /// 与 `chinese_gloss_entries` 一一对应的稳定行 id。
-    pub gloss_ids: Vec<u64>,
-
-    /// 中文释义表格的选区与滚动状态。
-    pub gloss_table: TableState,
-
-    /// 中文释义表格的 50 步增量撤销栈。
-    pub gloss_undo: UndoStack<gloss::GlossUndo>,
-
-    /// 正在行内新增或编辑的一条中文释义。
-    pub gloss_edit: Option<gloss::GlossInlineEdit>,
-
-    /// 待二次确认批量删除的中文释义下标列表。
-    pub gloss_delete_confirm: Option<Vec<usize>>,
-
-    /// 统计页的数，进统计页时读。
-    pub stats: Option<Stats>,
-
-    /// 统计页在「云服务」层。
-    pub stats_cloud: bool,
-
-    /// 生词本页的词，进页时读；学习语言关着为 `None`。
-    pub vocabulary: Option<Vocabulary>,
-
     waker: Option<Waker>,
 
     /// 主窗口句柄：系统文件对话框挂成它的子窗口，防止 Windows 下二级确认框失去归属或卡死。
@@ -279,8 +242,6 @@ impl Settings {
     }
 
     pub fn load(path: PathBuf) -> Self {
-        // macOS 偏好设置以前把密钥写在配置同目录的 .env 里，读进环境才知道密钥设没设、测试连接也用得上
-        let _ = dotenvy::from_path(path.with_file_name(".env"));
         // 下线的取值（含章·知微）改写成现在的；只由设置程序做，输入法进程只读配置
         match Config::rewrite_retired_values(&path) {
             Ok(true) => tracing::info!("配置里已下线的取值改写成现在的"),
@@ -302,9 +263,6 @@ impl Settings {
             .map(Arc::new)
             .inspect_err(|error| tracing::warn!(%error, "logo 解析失败"))
             .ok();
-        let chinese_gloss_entries =
-            qingjian_platform::load_chinese_glossary(&path).sorted_entries();
-        let chinese_gloss_count = chinese_gloss_entries.len();
         let mut next_row_id = 1_u64;
         let alloc = |count: usize, next: &mut u64| -> Vec<u64> {
             (0..count)
@@ -317,9 +275,8 @@ impl Settings {
         };
         let phrase_ids = alloc(config.custom_phrases.len(), &mut next_row_id);
         let blocked_ids = alloc(config.blocked_words.len(), &mut next_row_id);
-        let gloss_ids = alloc(chinese_gloss_entries.len(), &mut next_row_id);
         let learning_path = learned::default_learning_path(&path);
-        let mut settings = Self {
+        Self {
             path,
             phrases_stamp,
             blocked_stamp,
@@ -341,7 +298,6 @@ impl Settings {
             sources_open: false,
             expanded: Vec::new(),
             fields: HashMap::new(),
-            cloud_test: CloudTest::default(),
             update: UpdateCheck::load(),
             recording: None,
             library: Library::scan(),
@@ -376,24 +332,12 @@ impl Settings {
             blocked_undo: UndoStack::new(),
             blocked_edit: None,
             blocked_delete_confirm: None,
-            chinese_gloss_count,
-            chinese_gloss_entries,
-            gloss_ids,
-            gloss_table: TableState::default(),
-            gloss_undo: UndoStack::new(),
-            gloss_edit: None,
-            gloss_delete_confirm: None,
-            stats: None,
-            stats_cloud: false,
-            vocabulary: None,
             waker: None,
             window: None,
             search: Search::default(),
             ctrl_space: system_ctrl_space(),
         }
-        .with_fields();
-        settings.sync_translation_branch();
-        settings
+        .with_fields()
     }
 
     /// 分配一个新的跨帧稳定表格行 id。

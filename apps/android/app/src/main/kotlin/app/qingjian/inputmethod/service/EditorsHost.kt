@@ -5,7 +5,6 @@ package app.qingjian.inputmethod.service
 import android.view.View
 import app.qingjian.inputmethod.keyboard.resetSession
 import app.qingjian.inputmethod.keyboard.setCodeInputMode
-import app.qingjian.inputmethod.keyboard.setMetered
 import app.qingjian.inputmethod.panel.PanelKind
 import app.qingjian.inputmethod.panel.editor.FloatingEditor
 import app.qingjian.inputmethod.service.input.wantsDirectInput
@@ -33,16 +32,9 @@ internal class EditorsHost(private val service: QingjianInputMethodService) : Fl
 
     override fun phrasesChanged() = service.phrasesChanged()
 
-    override fun needsSetup(message: String, page: Class<*>) = service.needsSetup(message, page)
-
     override fun abandonSession() {
         service.composer.abandon()
         service.rustKeyboard?.resetSession()
-    }
-
-    override fun setMetered(metered: Boolean) {
-        service.engine.setMetered(metered)
-        service.rustKeyboard?.setMetered(metered)
     }
 
     override fun setCodeInputMode(code: Boolean) {

@@ -21,19 +21,16 @@ tracing.workspace = true
 cosmic-text.workspace = true
 jiff.workspace = true
 # 云服务页：测试连接；macOS 上密钥可能在配置同目录的 .env 里，读进来才知道「已设置」
-qingjian-predict.workspace = true
 qingjian-update.workspace = true
 # 词库页：读词库信息、导入词库与码表
 qingjian-dictionary.workspace = true
 qingjian-format.workspace = true
 # 统计页：读输入量与词汇记录、词汇等级表
 qingjian-learning.workspace = true
-qingjian-translate.workspace = true
 # 导入时的文件选择窗口（与 Windows 旧设置程序同一个）
 rfd = "0.18"
 # 导入 .qjt / .zip 主题包（只开 deflate，与模型推理那边的 zip 同一个包）
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2"] }
-dotenvy.workspace = true
 # 下载模型与词库（清单、分块核对、解压）
 qingjian-download.workspace = true
 serde.workspace = true

@@ -37,13 +37,7 @@ fn spawn_server(name: &str) {
     let server_name = name.to_owned();
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let engine = assembly::assemble(&AssemblySpec {
-            glossary: Some((
-                Language::English,
-                root.join("assets/sample/glossary-en.tsv"),
-            )),
-            ..AssemblySpec::new(root.join("assets/sample/dict.tsv"))
-        })
+        let engine = assembly::assemble(&AssemblySpec::new(root.join("assets/sample/dict.tsv")))
         .expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let (work_tx, work_rx) = std::sync::mpsc::channel();
@@ -133,13 +127,7 @@ fn named_pipe_round_trips_the_open_type_loop() {
     let server_name = name.clone();
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let engine = assembly::assemble(&AssemblySpec {
-            glossary: Some((
-                Language::English,
-                root.join("assets/sample/glossary-en.tsv"),
-            )),
-            ..AssemblySpec::new(root.join("assets/sample/dict.tsv"))
-        })
+        let engine = assembly::assemble(&AssemblySpec::new(root.join("assets/sample/dict.tsv")))
         .expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let (work_tx, work_rx) = std::sync::mpsc::channel();

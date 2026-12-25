@@ -1,21 +1,12 @@
-//! 录快捷键：哪几项能录、按下的键能不能用（缺修饰键、跟别的撞了），以及各平台给人看的写法。
+//! 快捷方式：录快捷键、校验冲突与写法。
 
 use bamboo_slip::{KeyCode, KeyPress};
 use qingjian_platform::{CommitKey, Config, KeyCombo, Modifiers, QuickSelectKeys, ShortcutConfig};
 
 use crate::i18n::{tr, tr_args};
-use crate::support::Feature;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Shortcut {
-    Translation,
-    TranslationSecond,
-    TranslateSelection,
-    Predict,
-    /// 组句时朗读当前高亮的候选（Windows 用系统语音）。
-    Pronounce,
-    /// 没在打字时打开符号面板的翻译组。
-    TranslatePanel,
     /// 呼出剪贴板面板（全局快捷键）。
     Clipboard,
     /// 辅码触发键（单个符号，不带修饰键）。
@@ -42,13 +33,7 @@ pub enum Shortcut {
 
 impl Shortcut {
     #[cfg(test)]
-    pub const ALL: [Self; 17] = [
-        Self::Translation,
-        Self::TranslationSecond,
-        Self::TranslateSelection,
-        Self::Predict,
-        Self::Pronounce,
-        Self::TranslatePanel,
+    pub const ALL: [Self; 11] = [
         Self::Clipboard,
         Self::AuxCodeKey,
         Self::AuxCodeGatherKey,
@@ -64,12 +49,6 @@ impl Shortcut {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Translation => tr("shortcut.translation"),
-            Self::TranslationSecond => tr("shortcut.translation_second"),
-            Self::TranslateSelection => tr("shortcut.translate_selection"),
-            Self::Predict => tr("shortcut.predict"),
-            Self::Pronounce => tr("shortcut.pronounce"),
-            Self::TranslatePanel => tr("shortcut.translate_panel"),
             Self::Clipboard => tr("shortcut.clipboard"),
             Self::AuxCodeKey => tr("shortcut.aux_code_key"),
             Self::AuxCodeGatherKey => tr("shortcut.aux_code_gather_key"),
@@ -87,12 +66,6 @@ impl Shortcut {
     /// 配置文件里的分节与键。
     pub fn config_key(self) -> (&'static str, &'static str) {
         match self {
-            Self::Translation => ("shortcut", "translation"),
-            Self::TranslationSecond => ("shortcut", "translation_second"),
-            Self::TranslateSelection => ("shortcut", "translate_selection"),
-            Self::Predict => ("shortcut", "predict"),
-            Self::Pronounce => ("shortcut", "pronounce"),
-            Self::TranslatePanel => ("shortcut", "translate_panel"),
             Self::Clipboard => ("shortcut", "clipboard"),
             Self::AuxCodeKey => ("general", "aux_code_key"),
             Self::AuxCodeGatherKey => ("general", "aux_code_gather_key"),
@@ -110,15 +83,9 @@ impl Shortcut {
     /// 录制时的提示。
     pub fn prompt(self) -> &'static str {
         match self {
-            Self::Translation | Self::TranslationSecond => tr("shortcut.prompt_digit"),
-            Self::TranslateSelection
-            | Self::Predict
-            | Self::Pronounce
-            | Self::TranslatePanel
-            | Self::Clipboard
-            | Self::SingleChars
-            | Self::NextWord
-            | Self::PickChar => tr("shortcut.prompt_combo"),
+            Self::Clipboard | Self::SingleChars | Self::NextWord | Self::PickChar => {
+                tr("shortcut.prompt_combo")
+            }
             Self::AuxCodeKey
             | Self::AuxCodeGatherKey
             | Self::SelectSecond
@@ -131,14 +98,7 @@ impl Shortcut {
     /// 现在的值，给人看的写法。
     pub fn current(self, config: &Config) -> String {
         let shortcut = &config.shortcut;
-        let (first, second) = shortcut.translation_keys();
         match self {
-            Self::Translation => digits(first),
-            Self::TranslationSecond => digits(second),
-            Self::TranslateSelection => combo_label(shortcut.translate_selection),
-            Self::Predict => combo_label(shortcut.predict),
-            Self::Pronounce => shortcut.pronounce.map_or_else(String::new, combo_label),
-            Self::TranslatePanel => combo_label(shortcut.translate_panel),
             Self::Clipboard => combo_label(shortcut.clipboard),
             Self::AuxCodeKey => config.general.aux_code_key().to_string(),
             Self::AuxCodeGatherKey => config.general.aux_code_gather_key().to_string(),
@@ -186,13 +146,9 @@ impl Shortcut {
         false
     }
 
-    /// 组合键那几项现在的值；不用组合键的项取不到。发音可以关掉，所以这里也是 `Option`。
+    /// 组合键那几项现在的值；不用组合键的项取不到。
     fn combo(self, config: &Config) -> Option<KeyCombo> {
         match self {
-            Self::TranslateSelection => Some(config.shortcut.translate_selection),
-            Self::Predict => Some(config.shortcut.predict),
-            Self::Pronounce => config.shortcut.pronounce,
-            Self::TranslatePanel => Some(config.shortcut.translate_panel),
             Self::Clipboard => Some(config.shortcut.clipboard),
             Self::SingleChars => Some(
                 config
@@ -370,16 +326,6 @@ impl Shortcut {
                     modifiers,
                     key: key.to_ascii_lowercase(),
                 };
-                for other in [
-                    Self::TranslateSelection,
-                    Self::Predict,
-                    Self::Pronounce,
-                    Self::TranslatePanel,
-                ] {
-                    if other.combo(config) == Some(combo) {
-                        return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                    }
-                }
                 Ok(combo.key_string())
             }
             Self::SingleChars | Self::NextWord | Self::PickChar => {
@@ -397,16 +343,11 @@ impl Shortcut {
                     modifiers,
                     key: key.to_ascii_lowercase(),
                 };
-                for other in [
-                    Self::TranslateSelection,
-                    Self::Predict,
-                    Self::Pronounce,
-                    Self::TranslatePanel,
-                    Self::Clipboard,
-                ] {
-                    if other.combo(config) == Some(combo) {
-                        return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                    }
+                if Self::Clipboard.combo(config) == Some(combo) {
+                    return Err(tr_args(
+                        "shortcut.clash",
+                        &[("other", &Self::Clipboard.title())],
+                    ));
                 }
                 // 这几项都只在组句时拿走，彼此不能是同一个键
                 for other in [Self::SingleChars, Self::NextWord, Self::PickChar] {
@@ -429,68 +370,7 @@ impl Shortcut {
                         ));
                     }
                 }
-                // 组句中「译词修饰键 + 数字」上屏译词
-                let (first, second) = config.shortcut.translation_keys();
-                if key.is_ascii_digit() && (modifiers == first || modifiers == second) {
-                    let other = if modifiers == first {
-                        Self::Translation
-                    } else {
-                        Self::TranslationSecond
-                    };
-                    return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                }
                 Ok(combo.key_string())
-            }
-            Self::TranslateSelection | Self::Predict | Self::Pronounce | Self::TranslatePanel => {
-                let key = match &press.key {
-                    KeyCode::Character(text) => single(text).filter(|key| {
-                        key.is_ascii_alphanumeric() || (self == Self::Predict && *key == '.')
-                    }),
-                    _ => None,
-                }
-                .ok_or(tr("shortcut.need_combo"))?;
-                if modifiers.is_empty() {
-                    return Err(tr("shortcut.need_modifier").to_owned());
-                }
-                let combo = KeyCombo {
-                    modifiers,
-                    key: key.to_ascii_lowercase(),
-                };
-                if Feature::Clipboard.here() && config.shortcut.clipboard == combo {
-                    let other = Self::Clipboard.title();
-                    return Err(tr_args("shortcut.clash", &[("other", &other)]));
-                }
-                if let Some(other) = [
-                    Self::TranslateSelection,
-                    Self::Predict,
-                    Self::Pronounce,
-                    Self::TranslatePanel,
-                    Self::SingleChars,
-                    Self::NextWord,
-                ]
-                .into_iter()
-                .find(|other| *other != self && other.combo(config) == Some(combo))
-                {
-                    return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                }
-                Ok(combo.key_string())
-            }
-            Self::Translation | Self::TranslationSecond => {
-                if modifiers.is_empty() {
-                    return Err(tr("shortcut.hold_modifier").to_owned());
-                }
-                let (first, second) = config.shortcut.translation_keys();
-                let others = [
-                    (Self::Translation, first),
-                    (Self::TranslationSecond, second),
-                ];
-                if let Some((other, _)) = others
-                    .iter()
-                    .find(|(other, keys)| *other != self && *keys == modifiers)
-                {
-                    return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                }
-                Ok(modifiers.key())
             }
         }
     }
@@ -533,14 +413,6 @@ fn modifiers_label(modifiers: Modifiers) -> String {
         names.push("Win");
     }
     names.join(" + ")
-}
-
-/// 修饰键配候选序号。
-fn digits(modifiers: Modifiers) -> String {
-    tr_args(
-        "shortcut.digits",
-        &[("modifiers", &modifiers_label(modifiers))],
-    )
 }
 
 fn combo_label(combo: KeyCombo) -> String {

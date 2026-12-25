@@ -152,22 +152,15 @@ class AdvancedActivity : PageActivity() {
         return written
     }
 
-    /** 第一次：勾清哪几样（缺省全勾）；第二次：确认不能恢复。 */
+    /** 确认清空输入习惯（不能恢复）。 */
     private fun chooseParts() {
-        Sheet.checks(
-            this, ui, getString(R.string.clear_learning_title), null,
-            listOf(getString(R.string.clear_habits), getString(R.string.clear_vocabulary)), booleanArrayOf(true, true),
-            doneLabel = getString(R.string.clear_next), needOne = true,
-        ) { confirm(it[0], it[1]) }
-    }
-
-    private fun confirm(habits: Boolean, vocabulary: Boolean) {
-        val parts = listOfNotNull(
-            getString(R.string.clear_habits_short).takeIf { habits },
-            getString(R.string.clear_vocabulary_short).takeIf { vocabulary },
-        ).joinToString("和")
-        Sheet.confirm(this, ui, getString(R.string.clear_confirm, parts), null, getString(R.string.clear_do)) {
-            val removed = Engine.clearLearning(this, habits, vocabulary)
+        Sheet.confirm(
+            this, ui,
+            getString(R.string.clear_confirm, getString(R.string.clear_habits_short)),
+            null,
+            getString(R.string.clear_do),
+        ) {
+            val removed = Engine.clearLearning(this, true)
             if (removed < 0) Notice.show(this, ui, getString(R.string.clear_failed), Notice.Kind.FAIL)
             else Notice.show(this, ui, getString(R.string.clear_done), Notice.Kind.OK)
         }

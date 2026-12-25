@@ -1,7 +1,6 @@
 use qingjian_core::CustomPhrase;
 use qingjian_platform::{
-    Config, clear_chinese_glossary, export_phrases, export_phrases_tsv, import_chinese_glossary,
-    import_phrases, load_chinese_glossary, load_phrases, phrases_path,
+    Config, export_phrases, export_phrases_tsv, import_phrases, load_phrases, phrases_path,
 };
 
 fn temp_dir(prefix: &str) -> std::path::PathBuf {
@@ -256,31 +255,6 @@ fn hundred_thousand_phrases_import_save_and_reload_fast() {
 }
 
 #[test]
-fn chinese_glossary_imports_persists_and_clears() {
-    let dir = temp_dir("chinese-gloss");
-    let path = dir.join("config.toml");
-    assert!(load_chinese_glossary(&path).is_empty());
-
-    let (changed, skipped, total) = import_chinese_glossary(
-        &path,
-        "恰纳加菜\t〔~ 土耳其的一个地方，特洛伊遗址所在地〕\n敲\t从高处向下打\n无效行\n",
-    )
-    .unwrap();
-    assert_eq!((changed, skipped, total), (2, 1, 2));
-
-    let loaded = load_chinese_glossary(&path);
-    assert_eq!(
-        loaded.get("恰纳加菜"),
-        Some("〔~ 土耳其的一个地方，特洛伊遗址所在地〕")
-    );
-    assert_eq!(loaded.get("敲"), Some("从高处向下打"));
-
-    clear_chinese_glossary(&path).unwrap();
-    assert!(load_chinese_glossary(&path).is_empty());
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
 fn bracket_list_imports_multi_candidates_in_order() {
     let source = "\
 # 一行多候选（#1323）
@@ -383,7 +357,6 @@ fn saving_never_discards_what_could_not_be_read() {
 
     let gloss = dir.join("chinese-gloss.tsv");
     std::fs::write(&gloss, not_utf8).unwrap();
-    assert!(import_chinese_glossary(&path, "敲\t叩击\n").is_err());
     assert_eq!(std::fs::read(&gloss).unwrap(), not_utf8);
     std::fs::remove_dir_all(dir).unwrap();
 }

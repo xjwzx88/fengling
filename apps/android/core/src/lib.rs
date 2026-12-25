@@ -4,7 +4,6 @@
 
 mod appearance;
 mod assembly;
-mod cloud;
 mod error;
 mod frame;
 mod handle;
@@ -14,10 +13,8 @@ mod options;
 mod session;
 mod store;
 mod strip;
-mod voice;
 
-pub use assembly::{assemble, assemble_service, assemble_translation, has_glossary};
-pub use cloud::{CloudSettings, test_connection};
+pub use assembly::assemble;
 pub use error::AndroidError;
 pub use frame::{Frame, FrameCandidate, FrameSense};
 pub use options::InputOptions;
@@ -26,12 +23,9 @@ pub use store::{
     CatalogSection, Choice, ClipboardItem, ClipboardRequest, CodeView, DictionaryEntry,
     DictionaryPage, DictionaryRequest, DownloadItem, DownloadPage, DownloadRequest, DownloadState,
     HistoryReplica, PhrasePage, PhraseRequest, PhraseRules, SettingChoices, ShuangpinChoice,
-    ShuangpinKeycap, StatsCount, StatsDay, StatsDetail, StatsLevel, StatsSummary, StatsVocabulary,
-    UpdateCheckResult, UpdateInfo, UpdateMirror, UpdateStatus, VocabularyChange, VocabularyFilter,
-    VocabularyPage, VocabularyRequest, VocabularyWord, catalog, check_update, clear_learning,
-    clipboard, clipboard_add_image, code_view, dictionaries, downloads, export_files, phrase_rules,
-    phrases, setting_choices, shuangpin_choices, shuangpin_keycaps, stats, stats_detail,
-    update_status, vocabulary,
+    ShuangpinKeycap, UpdateCheckResult, UpdateInfo, UpdateMirror, UpdateStatus, catalog,
+    check_update, clear_learning, clipboard, clipboard_add_image, code_view, dictionaries,
+    downloads, export_files, phrase_rules, phrases, setting_choices, shuangpin_choices,
+    shuangpin_keycaps, update_status,
 };
 pub use strip::{StripHit, StripMeta, StripPainter};
-pub use voice::{VoiceSettings, test_voice};

@@ -35,7 +35,7 @@ mod tests {
     use crate::Install;
 
     #[test]
-    fn keeps_extra_dictionaries_and_known_glossaries_only() {
+    fn keeps_extra_dictionaries_only() {
         let text = r#"{
   "format": 1,
   "dicts": [
@@ -56,11 +56,10 @@ mod tests {
 }"#;
         let dicts = IndexFile::parse(text.as_bytes()).unwrap();
         let ids: Vec<&str> = dicts.iter().map(|entry| entry.id.as_str()).collect();
-        assert_eq!(ids, ["domain-medicine", "glossary-ja", "future"]);
+        assert_eq!(ids, ["domain-medicine", "future"]);
         assert!(dicts[0].official && !dicts[0].needs_newer_app());
         assert_eq!(dicts[0].author.link(), Some("https://qingjian.app"));
-        assert_eq!(dicts[1].author.name, "");
-        assert!(dicts[2].needs_newer_app());
+        assert!(dicts[1].needs_newer_app());
         assert_eq!(dicts[0].target().tag, "domain-medicine-v1.0.0");
         let Install::Qjz { dest, kind } = dicts[0].target().install else {
             panic!("dictionary installs from a .qjz");
@@ -68,13 +67,6 @@ mod tests {
         assert_eq!(
             (dest.as_str(), kind),
             ("dicts/domain-medicine.qj", Kind::Dictionary)
-        );
-        let Install::Qjz { dest, kind } = dicts[1].target().install else {
-            panic!("glossary installs from a .qjz");
-        };
-        assert_eq!(
-            (dest.as_str(), kind),
-            ("glossaries/glossary-ja.qj", Kind::Glossary)
         );
     }
 

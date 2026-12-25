@@ -13,16 +13,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import app.qingjian.inputmethod.R
 import app.qingjian.inputmethod.clipboard.sync.ClipboardSync
-import app.qingjian.inputmethod.cloud.CloudConfig
-import app.qingjian.inputmethod.core.BundledData
-import app.qingjian.inputmethod.core.InputOptions
-import app.qingjian.inputmethod.core.Native
 import app.qingjian.inputmethod.core.store.AppUpdate
-import app.qingjian.inputmethod.core.store.SettingChoices
-import app.qingjian.inputmethod.core.store.StatsDetail
 import app.qingjian.inputmethod.core.store.Themes
-import app.qingjian.inputmethod.core.store.UsageSummary
-import app.qingjian.inputmethod.core.store.Vocabulary
 import app.qingjian.inputmethod.panel.base.PanelIcons.Icon
 import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.page.AboutActivity
@@ -30,20 +22,12 @@ import app.qingjian.inputmethod.settings.page.AdvancedActivity
 import app.qingjian.inputmethod.settings.page.AppearanceActivity
 import app.qingjian.inputmethod.settings.page.CandidatesActivity
 import app.qingjian.inputmethod.settings.page.ClipboardSettingsActivity
-import app.qingjian.inputmethod.settings.page.CloudSettingsActivity
 import app.qingjian.inputmethod.settings.page.DictionariesActivity
 import app.qingjian.inputmethod.settings.page.InputSettingsActivity
 import app.qingjian.inputmethod.settings.page.KeyboardSettingsActivity
-import app.qingjian.inputmethod.settings.page.StatsActivity
-import app.qingjian.inputmethod.settings.page.VocabularyActivity
-import app.qingjian.inputmethod.settings.page.VoiceSettingsActivity
 import app.qingjian.inputmethod.settings.widget.Screen
 import app.qingjian.inputmethod.settings.widget.SearchBox
 import app.qingjian.inputmethod.settings.widget.SettingsWidgets
-import app.qingjian.inputmethod.settings.widget.Sheet
-import app.qingjian.inputmethod.voice.VoiceConfig
-import java.io.File
-import java.util.Locale
 
 /**
  * App 唯一的一页：最上面是青简的状态（没启用时两步引导；在用时「正在用青简」、切换与试打框，下面一行今日字数），
@@ -74,11 +58,9 @@ class HomePage(
     private var shown: List<Any?> = emptyList()
 
     private fun signature(settings: Settings) = listOf(
-        ImeState.of(activity), settings.layout, settings.theme, settings.appearance, settings.inputOptions.learningLanguage,
-        settings.inputOptions.vocabulary,
+        ImeState.of(activity), settings.layout, settings.theme, settings.appearance,
         settings.recordClipboard, settings.clipboardLimit, ClipboardSync.enabled(activity),
-        CloudConfig.load(activity).ready, VoiceConfig.load(activity).provider, UsageSummary.load(activity).todayHanzi,
-        glossaryMissing(settings), AppUpdate.status(activity).passiveAvailable?.version,
+        AppUpdate.status(activity).passiveAvailable?.version,
     )
 
     fun stale() = signature(Settings.load(activity)) != shown
@@ -140,28 +122,8 @@ class HomePage(
         shown = signature(settings)
         val state = ImeState.of(activity)
         val update = AppUpdate.status(activity).passiveAvailable
-        val top = if (state.ready) listOf(statusCard(settings), todayRow()) else listOf(setupCard(state))
+        val top = if (state.ready) listOf(statusCard(settings)) else listOf(setupCard(state))
         return top + listOf(
-            ui.group(
-                activity.getString(R.string.section_learning_language),
-                listOfNotNull(
-                    ui.entry(Icon.TRANSLATE, R.string.learning_language_title, SettingChoices.learningLanguageName(settings.inputOptions.learningLanguage), TEAL) {
-                        pickLearningLanguage(settings.inputOptions.learningLanguage)
-                    },
-                    if (glossaryMissing(settings)) {
-                        ui.action(R.string.home_glossary_missing, null) {
-                            activity.startActivity(
-                                Intent(activity, DictionariesActivity::class.java)
-                                    .putExtra(Screen.EXTRA_HIGHLIGHT, activity.getString(R.string.section_download_glossaries)),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    ui.entry(Icon.BOOK, R.string.tab_vocabulary, vocabularyValue(settings), TEAL) { open(VocabularyActivity::class.java) },
-                    ui.entry(Icon.CHART, R.string.page_stats, null, GREEN) { open(StatsActivity::class.java) },
-                ),
-            ),
             ui.group(
                 activity.getString(R.string.section_typing),
                 listOf(
@@ -185,15 +147,6 @@ class HomePage(
                 ),
             ),
             ui.group(
-                activity.getString(R.string.section_online),
-                listOf(
-                    ui.entry(Icon.CLOUD, R.string.section_cloud, setOrNot(CloudConfig.load(activity).ready), SKY) { open(CloudSettingsActivity::class.java) },
-                    ui.entry(Icon.MIC, R.string.page_voice, setOrNot(VoiceConfig.load(activity).provider != VoiceConfig.PROVIDER_NONE), RED) {
-                        open(VoiceSettingsActivity::class.java)
-                    },
-                ),
-            ),
-            ui.group(
                 null,
                 listOf(
                     ui.entry(Icon.SETTINGS, R.string.page_advanced, null, colors.tileMuted) { open(AdvancedActivity::class.java) },
@@ -206,36 +159,6 @@ class HomePage(
                 ),
             ),
         )
-    }
-
-    /** 选了学习语言、却没有这门语言的释义表（随包没带，也还没下载）：候选旁不会有译词，提示去词库页下载。 */
-    private fun glossaryMissing(settings: Settings): Boolean {
-        val language = settings.inputOptions.learningLanguage
-        val data = BundledData.dir(activity)
-        // 随包数据要等键盘第一次起来才解出来，没解过时看不出有没有
-        if (language == InputOptions.LEARNING_OFF || !data.isDirectory) return false
-        return !Native.hasGlossary(data.path, File(activity.filesDir, "user").path, language)
-    }
-
-    private fun setOrNot(set: Boolean) = activity.getString(if (set) R.string.value_set else R.string.value_unset)
-
-    private fun vocabularyValue(settings: Settings): String? {
-        val options = settings.inputOptions
-        if (options.learningLanguage == InputOptions.LEARNING_OFF || !options.vocabulary) return activity.getString(R.string.home_vocabulary_off)
-        val seen = runCatching { Vocabulary.load(activity).seen }.getOrNull() ?: return null
-        return activity.getString(R.string.home_vocabulary_count, number(seen))
-    }
-
-    /** 学习语言直接弹选项单；换了键盘立即换译词，生词本与统计页也跟着换。 */
-    private fun pickLearningLanguage(current: String) {
-        val languages = SettingChoices.learningLanguages
-        Sheet.pick(
-            activity, ui, activity.getString(R.string.learning_language_title), activity.getString(R.string.learning_language_note),
-            languages.map { it.label }, languages.indexOfFirst { it.key == current },
-        ) {
-            Settings.preferences(activity).edit().putString(Settings.KEY_LEARNING_LANGUAGE, languages[it].key).apply()
-            refresh()
-        }
     }
 
     /** 还没用上青简：图标、还差几步，下面两步；做完的打勾，正在做的给按钮，后面的变淡。 */
@@ -323,16 +246,6 @@ class HomePage(
         },
     ), bottomDp = 12)
 
-    /** 今天打了多少字（与速度），点进输入统计。 */
-    private fun todayRow(): View {
-        val stats = StatsDetail.load(activity, vocabulary = false)
-        val line = buildString {
-            append(activity.getString(R.string.home_today, number(stats?.today?.hanzi ?: 0)))
-            stats?.todaySpeed?.let { append(activity.getString(R.string.home_today_speed, it)) }
-        }
-        return spaced(ui.card(ui.entry(Icon.CHART, line, null, GREEN) { open(StatsActivity::class.java) }))
-    }
-
     private fun brand(sizeDp: Int) = ImageView(activity).apply {
         setImageResource(R.drawable.ic_brand)
         layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
@@ -353,22 +266,16 @@ class HomePage(
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = ui.dp(bottomDp) }
     }
 
-    /** 千位分隔：12,345。 */
-    private fun number(value: Long) = String.format(Locale.getDefault(), "%,d", value)
-
     private fun open(page: Class<*>) = activity.startActivity(Intent(activity, page))
 
     companion object {
         /** 入口图标块的颜色：同一组里意思相近的用同一色。 */
-        private const val TEAL = 0xFF0E9AA7.toInt()
         private const val GREEN = 0xFF30A46C.toInt()
         private const val GRAY = 0xFF8E8E93.toInt()
         private const val BLUE = 0xFF2F6FED.toInt()
         private const val PINK = 0xFFD6409F.toInt()
         private const val ORANGE = 0xFFC2410C.toInt()
         private const val AMBER = 0xFFB7791F.toInt()
-        private const val SKY = 0xFF0091FF.toInt()
-        private const val RED = 0xFFE5484D.toInt()
 
         fun layoutName(layout: Settings.Layout) = when (layout) {
             Settings.Layout.QWERTY -> R.string.layout_qwerty_short

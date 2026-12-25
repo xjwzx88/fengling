@@ -132,10 +132,4 @@ pub enum PanelHit {
 
     /// 拆词面板：提交已选文字并关闭面板。
     PiecesDone,
-
-    /// 语音面板：撤回取消本次录音。
-    VoiceCancel,
-
-    /// 语音面板：结束录音（`act` 执行回车动作，`hide` 收起键盘）。
-    VoiceFinish { act: bool, hide: bool },
 }

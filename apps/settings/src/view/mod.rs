@@ -128,15 +128,12 @@ pub fn view(
         || settings.learned_delete_confirm.is_some()
         || settings.learned_clear_confirm
         || settings.blocked_delete_confirm.is_some()
-        || settings.gloss_delete_confirm.is_some()
         || settings.remove_confirm.is_some()
         || settings.gallery.detail.is_some()
         || settings.gallery.removing.is_some();
     // 没存成的那一行还开着、焦点又不在它上面时，Esc 先放弃它
     let inline_cancel = if settings.blocked_edit.is_some() {
         Some(Message::CancelBlockedInline)
-    } else if settings.gloss_edit.is_some() {
-        Some(Message::CancelGlossInline)
     } else {
         None
     };
@@ -228,12 +225,7 @@ fn page_children(
         PageId::Blocked => pages::blocked::blocked(ui, page)?,
         PageId::Dictionaries => pages::dictionaries::dictionaries(ui, page)?,
         PageId::MoreDicts => pages::more_dicts::more_dicts(ui, page)?,
-        PageId::Glossaries => pages::glossaries::glossaries(ui, page)?,
-        PageId::ChineseGloss => pages::chinese_gloss::chinese_gloss(ui, page)?,
         PageId::Codes => pages::codes::codes(ui, page)?,
-        PageId::Cloud => pages::cloud::cloud(ui, page)?,
-        PageId::Stats => pages::stats::stats(ui, page)?,
-        PageId::Vocabulary => pages::vocabulary::vocabulary(ui, page)?,
         PageId::Advanced => pages::advanced::advanced(ui, page)?,
         PageId::Experimental => pages::experimental::experimental(ui, page)?,
         PageId::About => pages::about::about(ui, page)?,

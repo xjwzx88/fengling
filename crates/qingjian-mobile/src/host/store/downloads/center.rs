@@ -91,7 +91,7 @@ impl DownloadCenter {
         DownloadItem {
             id: entry.id.clone(),
             name: entry.name.clone(),
-            glossary: entry.glossary_language().is_some(),
+            glossary: false,
             language: entry.language.clone().unwrap_or_default(),
             description: entry.description.clone(),
             author: entry.author.name.clone(),
@@ -105,12 +105,7 @@ impl DownloadCenter {
     }
 
     pub(in crate::host::store) fn installed_state(&self, entry: &DictEntry) -> DownloadState {
-        let kind = if entry.glossary_language().is_some() {
-            Kind::Glossary
-        } else {
-            Kind::Dictionary
-        };
-        let installed = Container::open(&self.installed_path(entry), kind)
+        let installed = Container::open(&self.installed_path(entry), Kind::Dictionary)
             .ok()
             .map(|container| container.metadata().version.clone());
         match installed {

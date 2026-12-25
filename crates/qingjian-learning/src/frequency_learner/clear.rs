@@ -12,7 +12,6 @@ impl FrequencyLearner {
         self.clear_english();
         self.clear_typos();
         self.clear_demoted();
-        self.clear_cloud_blocked();
     }
 
     pub(super) fn clear_counts(&mut self) {
@@ -52,11 +51,5 @@ impl FrequencyLearner {
         self.demoted.clear();
         self.demoted_days.clear();
         self.demoted_dirty = false;
-    }
-
-    pub(super) fn clear_cloud_blocked(&mut self) {
-        self.cloud_blocked.clear();
-        self.cloud_blocked_days.clear();
-        self.cloud_blocked_dirty = false;
     }
 }

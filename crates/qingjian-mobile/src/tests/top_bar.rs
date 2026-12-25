@@ -4,10 +4,9 @@ use bamboo_slip::{TouchEvent, TouchPhase};
 
 use crate::panel::{ActivePanel, CatalogKind};
 use crate::top_bar::phrase_editor::EditorField;
-use crate::top_bar::translate::TranslateLanguage;
 use crate::{
     CLIP_EDITOR_HEIGHT_PT, KeyAction, KeyboardMode, PHRASE_EDITOR_HEIGHT_PT, ShellCommand,
-    SurfaceMetrics, TRANSLATE_BAR_HEIGHT_PT, ThumbSide, TopBar,
+    SurfaceMetrics, ThumbSide, TopBar,
 };
 
 use super::{find_key_center, sample_keyboard, tap_at};
@@ -163,113 +162,6 @@ fn clip_editor_uses_compact_height_and_emits_clipboard_changed_on_done() {
 }
 
 #[test]
-fn translate_bar_debounces_swaps_languages_streams_preedit_and_confirms() {
-    let base = SurfaceMetrics {
-        width_pt: 390.0,
-        height_pt: 286.0,
-        scale: 3.0,
-        ..SurfaceMetrics::default()
-    };
-    let mut kb = sample_keyboard(base);
-    let open_cmds = kb.open_translate_bar("zh", "en");
-    assert_eq!(kb.extra_top_height_pt(), TRANSLATE_BAR_HEIGHT_PT);
-    assert!(open_cmds.contains(&ShellCommand::TopBarHeightChanged(
-        TRANSLATE_BAR_HEIGHT_PT as u32
-    )));
-    resize_with_top_bar(&mut kb, base);
-    let _ = kb.render().expect("render translate bar");
-
-    // 确认回车键文案已覆写为「确定」
-    let ret_slot = kb
-        .layout()
-        .keys
-        .iter()
-        .find(|k| matches!(k.action, KeyAction::Return))
-        .expect("return key");
-    assert_eq!(ret_slot.label, "确定");
-
-    // 打「你好」上屏进翻译条
-    let mut t = 1_000;
-    for ch in ['n', 'i', 'h', 'a', 'o'] {
-        let _ = tap_letter(&mut kb, ch, 1, t);
-        t += 50;
-    }
-    let (sx, sy) = find_key_center(&kb, |a| matches!(a, KeyAction::Space));
-    let outcome_down = kb.on_touch(TouchEvent {
-        id: 1,
-        phase: TouchPhase::Down,
-        x: sx,
-        y: sy,
-        time_ms: t,
-    });
-    let _ = outcome_down;
-    let outcome_up = kb.on_touch(TouchEvent {
-        id: 1,
-        phase: TouchPhase::Up,
-        x: sx,
-        y: sy,
-        time_ms: t + 20,
-    });
-    assert!(
-        outcome_up.next_tick_ms.is_some(),
-        "typing in translate bar must schedule 450ms debounce tick"
-    );
-    t += 20;
-
-    // 450ms 到期触发 TranslateRequest
-    let tick_out = kb.on_tick(t + 460);
-    let req_seq = tick_out
-        .commands
-        .iter()
-        .find_map(|c| match c {
-            ShellCommand::TranslateRequest {
-                seq,
-                text,
-                source,
-                target,
-            } => {
-                assert_eq!(text, "你好");
-                assert_eq!(source, "zh");
-                assert_eq!(target, "en");
-                Some(*seq)
-            }
-            _ => None,
-        })
-        .expect("expected TranslateRequest after debounce");
-
-    // 宿主回传译文：preedit() 立刻暴露给宿主输入框做实时预览
-    assert!(kb.set_translate_result(req_seq, "Hello"));
-    assert_eq!(kb.preedit(), "Hello");
-    // 过期 seq 被忽略
-    assert!(!kb.set_translate_result(req_seq - 1, "Stale"));
-    assert_eq!(kb.preedit(), "Hello");
-
-    // 点 `⇄` 互换语种：发 SetSetting 并立刻按新语种重译
-    let scale = kb.layout().scale;
-    let swap_x = (10.0 + 5.0 + 30.0 + 12.0) * scale;
-    let swap_cmds = tap_at(&mut kb, 2, swap_x, 27.0 * scale, t + 500);
-    assert!(swap_cmds.contains(&ShellCommand::SetSetting {
-        key: "translate_source".to_owned(),
-        value: "en".to_owned(),
-    }));
-    assert!(swap_cmds.contains(&ShellCommand::SetSetting {
-        key: "translate_target".to_owned(),
-        value: "zh".to_owned(),
-    }));
-    if let TopBar::Translate(bar) = kb.top_bar() {
-        assert_eq!(bar.source_lang, TranslateLanguage::English);
-        assert_eq!(bar.target_lang, TranslateLanguage::Chinese);
-    }
-
-    // 点右侧「确定」：提交译文、取消在途请求、高度归零
-    let confirm_cmds = tap_at(&mut kb, 3, (390.0 - 30.0) * scale, 27.0 * scale, t + 600);
-    assert!(!kb.has_top_bar());
-    assert!(confirm_cmds.contains(&ShellCommand::CommitText("Hello".to_owned())));
-    assert!(confirm_cmds.contains(&ShellCommand::TranslateCancel));
-    assert!(confirm_cmds.contains(&ShellCommand::TopBarHeightChanged(0)));
-}
-
-#[test]
 fn hand_layout_mirrors_panels_below_open_top_bar() {
     let base = SurfaceMetrics {
         width_pt: 390.0,
@@ -278,7 +170,7 @@ fn hand_layout_mirrors_panels_below_open_top_bar() {
         ..SurfaceMetrics::default()
     };
     let mut kb = sample_keyboard(base);
-    let _ = kb.open_translate_bar("zh", "en");
+    let _ = kb.open_clip_editor(0, "hello");
     resize_with_top_bar(&mut kb, base);
     let top = kb.layout().strip_top_px();
     let half_w = kb.layout().width_px as f32 * 0.5;

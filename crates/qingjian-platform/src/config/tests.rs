@@ -10,15 +10,12 @@ fn template_parses_to_defaults() {
 
 #[test]
 fn partial_file_keeps_other_defaults() {
-    let config: Config = toml::from_str("[predict]\nenabled = true\nlookback = 10\n").unwrap();
-    assert!(config.predict.enabled);
-    assert_eq!(config.predict.lookback, 10);
-    assert_eq!(config.predict.model, "deepseek-flash");
-    assert_eq!(config.predict.reasoning_effort, "none");
-    assert_eq!(config.predict.api_key_env, "QINGJIAN_API_KEY");
-    assert!(config.predict.automatic);
-    assert_eq!(config.predict.debounce_ms, 300);
-    assert_eq!(config.predict.min_interval_ms, 3000);
+    // 旧配置里已移除的 [predict] 分节应被忽略，其余字段取默认值。
+    let config: Config =
+        toml::from_str("[predict]\nenabled = true\nlookback = 10\n[model]\nenabled = true\n")
+            .unwrap();
+    assert!(config.model.enabled);
+    assert_eq!(config.general, GeneralConfig::default());
 }
 
 /// 含章·知微下线后，老配置里的 `name = "zhiwei"` 按通变读，不让整个配置读失败。
@@ -296,14 +293,14 @@ fn set_bool_keeps_comments_and_flips_only_that_key() {
     )
     .unwrap();
     Config::set_bool(&path, "fuzzy", "z_zh", true).unwrap();
-    Config::set_bool(&path, "predict", "enabled", true).unwrap();
+    Config::set_bool(&path, "model", "enabled", true).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(
         text.starts_with("# 头注释\n[fuzzy]\n# 说明\nz_zh = true\nn_l = true\n"),
         "{text}"
     );
     let config = Config::load(&path).unwrap();
-    assert!(config.fuzzy.z_zh && config.fuzzy.n_l && config.predict.enabled);
+    assert!(config.fuzzy.z_zh && config.fuzzy.n_l && config.model.enabled);
     let _ = std::fs::remove_file(&path);
 }
 
@@ -317,8 +314,8 @@ fn writes_create_the_data_directory_for_a_fresh_account() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), TEMPLATE);
     // 没有模板直接保存也行
     std::fs::remove_dir_all(&dir).unwrap();
-    Config::set_bool(&path, "predict", "enabled", true).unwrap();
-    assert!(Config::load(&path).unwrap().predict.enabled);
+    Config::set_bool(&path, "model", "enabled", true).unwrap();
+    assert!(Config::load(&path).unwrap().model.enabled);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -326,10 +323,10 @@ fn writes_create_the_data_directory_for_a_fresh_account() {
 fn set_bool_starts_from_template_when_missing() {
     let path = std::env::temp_dir().join("qingjian-config-set-bool-missing-test.toml");
     let _ = std::fs::remove_file(&path);
-    Config::set_bool(&path, "predict", "enabled", true).unwrap();
+    Config::set_bool(&path, "model", "enabled", true).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("# 青简输入法配置"));
-    assert!(Config::load(&path).unwrap().predict.enabled);
+    assert!(Config::load(&path).unwrap().model.enabled);
     let _ = std::fs::remove_file(&path);
 }
 
@@ -405,20 +402,6 @@ fn font_size_edits_ignore_echoed_theme_size() {
         Some(FontSize(17.0))
     );
     assert_eq!(unset.edited(None, Some(17.0)), None);
-}
-
-#[test]
-fn cloud_trigger_settings_parse_and_round_trip() {
-    let config: Config =
-        toml::from_str("[predict]\nautomatic = true\ndebounce_ms = 1200\nmin_interval_ms = 5000\n")
-            .unwrap();
-    assert!(config.predict.automatic);
-    assert_eq!(config.predict.debounce_ms, 1200);
-    assert_eq!(config.predict.min_interval_ms, 5000);
-    assert_eq!(
-        toml::from_str::<Config>(&toml::to_string(&config).unwrap()).unwrap(),
-        config
-    );
 }
 
 #[test]

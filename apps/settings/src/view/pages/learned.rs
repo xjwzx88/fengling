@@ -6,7 +6,6 @@ use bamboo_slip::{
     Button, CommandBar, CommandBarLabels, DataTable, Link, Look, RenderError, RowMeta, TableColumn,
     TableEvent, TableLabels, Ui, Visual, paragraph, table_cell,
 };
-use qingjian_learning::HabitKind;
 
 use crate::i18n::{tr, tr_args};
 use crate::message::{FieldId, Message, Popup};
@@ -235,14 +234,6 @@ fn toolbar(
 fn footer(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
     let theme = &page.theme;
     let settings = page.settings;
-    if settings.learned_filter == Some(HabitKind::CloudBlocked) {
-        return paragraph(
-            ui,
-            theme,
-            tr("learned.info_cloud"),
-            Some(theme.colors.secondary),
-        );
-    }
     let hint = format!(
         "{}{}{}",
         tr("learned.info"),

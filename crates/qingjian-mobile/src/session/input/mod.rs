@@ -16,14 +16,12 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use qingjian_core::{
-    CandidateList, Engine, Language, RomajiComposer, ShapeDecoder, ShuangpinScheme,
-    SurroundingText, SwipeDecoder, SwipeLexicon, TraditionalVariant,
+    CandidateList, Engine, RomajiComposer, ShapeDecoder, ShuangpinScheme, SurroundingText,
+    SwipeDecoder, SwipeLexicon, TraditionalVariant,
 };
 
 use crate::layout::KeyboardMode;
 use crate::session::assembly::MountedFile;
-use crate::session::assembly::mounted_sig;
-use crate::session::assembly::packed_or_tsv;
 use crate::session::{DisplayCandidate, InputLanguage};
 
 /// 候选条与展开网格一批画多少条候选：每条都要量字宽，整份一起排会拖慢触摸。
@@ -160,9 +158,6 @@ pub struct InputSession {
     /// 已挂载的附加词库文件签名列表（用于增量重挂）。
     dictionaries: Vec<MountedFile>,
 
-    /// 当前挂载的学习语言释义表签名（文件更新后热重载）。
-    glossary_sig: Option<MountedFile>,
-
     /// 浮层工具框（快捷翻译 / 常用语编辑）打开时关闭统计计数与云联想。
     tools_open: bool,
 
@@ -194,18 +189,6 @@ impl InputSession {
     }
 
     pub fn with_dirs(engine: Engine, data_dir: Option<PathBuf>, user_dir: Option<PathBuf>) -> Self {
-        let initial_glossary_sig = {
-            let lang = engine.learning_language();
-            if lang == Language::Chinese {
-                None
-            } else {
-                data_dir
-                    .as_deref()
-                    .map(|dir| packed_or_tsv(dir, &format!("glossary-{}", lang.code())))
-                    .filter(|path| path.is_file())
-                    .map(mounted_sig)
-            }
-        };
         Self {
             engine,
             data_dir,
@@ -246,7 +229,6 @@ impl InputSession {
             contact_details: true,
             candidate_diff_highlight: true,
             dictionaries: Vec::new(),
-            glossary_sig: initial_glossary_sig,
             tools_open: false,
             surrounding: None,
             sentence_at: None,

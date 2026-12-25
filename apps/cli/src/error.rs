@@ -3,8 +3,6 @@ use qingjian_learning::LearningError;
 use qingjian_lm::LmError;
 use qingjian_neural::NeuralError;
 use qingjian_platform::ConfigError;
-use qingjian_predict::PredictError;
-use qingjian_translate::GlossaryError;
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
     #[error(transparent)]
@@ -15,9 +13,6 @@ pub enum CliError {
 
     #[error(transparent)]
     Neural(#[from] NeuralError),
-
-    #[error(transparent)]
-    Glossary(#[from] GlossaryError),
 
     #[error(transparent)]
     Learning(#[from] LearningError),
@@ -44,9 +39,6 @@ pub enum CliError {
     /// `--aux-table` 给的目录不是能用的辅码方案（没写 `type = "aux"`、码表不在或词码规则写错了，详情在日志里）。
     #[error("{0} is not a usable aux code scheme directory")]
     AuxScheme(std::path::PathBuf),
-
-    #[error(transparent)]
-    Predict(#[from] PredictError),
 
     #[error(transparent)]
     LanguageModel(#[from] LmError),

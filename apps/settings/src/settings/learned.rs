@@ -65,32 +65,18 @@ impl Settings {
         self.learned_entries = entries;
         self.rebuild_learned_ids();
         self.learned_table.retain_valid(&self.learned_ids);
-        if self.learned_filter == Some(HabitKind::CloudBlocked) && !self.has_cloud_blocked() {
-            self.learned_filter = None;
-        }
-    }
-
-    /// 已有多少条「已删除的联想」记录：有记录时才在分类下拉里列出这一类。
-    pub fn has_cloud_blocked(&self) -> bool {
-        self.learned_entries
-            .iter()
-            .any(|entry| entry.kind == HabitKind::CloudBlocked)
     }
 
     /// 分类下拉的选项（`None` 表示「全部」）。
     pub fn learned_kind_options(&self) -> Vec<Option<HabitKind>> {
-        let mut opts = vec![
+        vec![
             None,
             Some(HabitKind::Made),
             Some(HabitKind::Chosen),
             Some(HabitKind::English),
             Some(HabitKind::Demoted),
             Some(HabitKind::Typo),
-        ];
-        if self.has_cloud_blocked() || self.learned_filter == Some(HabitKind::CloudBlocked) {
-            opts.push(Some(HabitKind::CloudBlocked));
-        }
-        opts
+        ]
     }
 
     /// 当前筛选 + 搜索条件下的可见行下标列表（指向 `self.learned_entries`）：词或输入完全匹配的排最前，其次前缀，再其次包含。
@@ -367,7 +353,6 @@ impl Settings {
             Err(LearningError::Format(FormatError::WrongKind { found, .. })) => {
                 let msg = match FormatKind::from_code(found) {
                     Some(FormatKind::Dictionary) => tr("learned.wrong_kind_dict"),
-                    Some(FormatKind::Glossary) => tr("learned.wrong_kind_glossary"),
                     Some(FormatKind::AuxCodeTable | FormatKind::CodeTable) => {
                         tr("learned.wrong_kind_code")
                     }
@@ -402,7 +387,6 @@ pub fn habit_kind_label(kind: Option<HabitKind>) -> &'static str {
         Some(HabitKind::English) => tr("learned.kind_english"),
         Some(HabitKind::Demoted) => tr("learned.kind_lowered"),
         Some(HabitKind::Typo) => tr("learned.kind_typo"),
-        Some(HabitKind::CloudBlocked) => tr("learned.kind_cloud"),
     }
 }
 
@@ -466,13 +450,11 @@ mod tests {
         seed.learn_word("测试词", &["ce".into(), "shi".into(), "ci".into()]);
         seed.record(&candidate("测试词"));
         seed.learn_english("Rust");
-        seed.block_cloud("不要这条联想");
         seed.flush();
 
         let mut settings = Settings::load(dir.join("config.toml"));
         settings.update(Message::Page(PageId::Learned));
-        assert_eq!(settings.learned_entries.len(), 3);
-        assert!(settings.has_cloud_blocked());
+        assert_eq!(settings.learned_entries.len(), 2);
 
         // 单条删除 + 撤销
         let idx = settings
@@ -481,11 +463,11 @@ mod tests {
             .position(|e| e.word == "测试词")
             .unwrap();
         settings.update(Message::DeleteLearnedDirect(vec![idx]));
-        assert_eq!(settings.learned_entries.len(), 2);
+        assert_eq!(settings.learned_entries.len(), 1);
         assert!(!settings.learned_entries.iter().any(|e| e.word == "测试词"));
 
         settings.update(Message::Undo);
-        assert_eq!(settings.learned_entries.len(), 3);
+        assert_eq!(settings.learned_entries.len(), 2);
         assert!(settings.learned_entries.iter().any(|e| e.word == "测试词"));
 
         // 导出 .qjz → 清空 → 再导入
@@ -502,7 +484,7 @@ mod tests {
         assert!(!settings.learned_undo.can_undo(), "清空后不可撤销");
 
         settings.import_learned_from_path(&archive);
-        assert_eq!(settings.learned_entries.len(), 3);
+        assert_eq!(settings.learned_entries.len(), 2);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

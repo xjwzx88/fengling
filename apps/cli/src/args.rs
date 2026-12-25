@@ -44,10 +44,6 @@ pub struct Args {
     #[arg(long)]
     pub dict: Option<PathBuf>,
 
-    /// 释义表路径。缺省：`data/generated/glossary-<language>.tsv` 存在就用它，否则 assets/sample/ 下的同名文件
-    #[arg(long)]
-    pub glossary: Option<PathBuf>,
-
     /// 学习语言：en / ja / es / vi / de。也可用环境变量 QINGJIAN_LEARNING_LANGUAGE
     #[arg(long, env = "QINGJIAN_LEARNING_LANGUAGE", default_value = "en")]
     pub language: String,
@@ -81,14 +77,6 @@ pub struct Args {
     #[arg(long)]
     pub english: Option<PathBuf>,
 
-    /// 英文音标表（`english-ipa.qj`，或 `词\t/音标/` 的 TSV）。缺省：data/generated/english-ipa.qj 存在就用它
-    #[arg(long)]
-    pub english_ipa: Option<PathBuf>,
-
-    /// 英文候选与英文译文旁显示音标（配置 `[general] show_english_pronunciation`，缺省关）
-    #[arg(long)]
-    pub show_english_pronunciation: bool,
-
     /// 用户词频文件；给了就在退出时写回，不给则只在本次会话内学习
     #[arg(long)]
     pub user_dict: Option<PathBuf>,
@@ -96,10 +84,6 @@ pub struct Args {
     /// 配置文件路径。缺省：~/Library/Application Support/Qingjian/config.toml（macOS）或 ./config.toml
     #[arg(long)]
     pub config: Option<PathBuf>,
-
-    /// 启用云联想（无视配置里的 enabled）；密钥来自配置或 QINGJIAN_API_KEY（`api_key_env`）
-    #[arg(long)]
-    pub predict: bool,
 
     /// 模糊音，逗号分隔（z-zh,c-ch,s-sh,n-l,f-h,l-r,an-ang,en-eng,in-ing），`all` 全开；给了就覆盖配置里的 `[fuzzy]`
     #[arg(long, value_delimiter = ',')]
@@ -327,7 +311,7 @@ pub struct Args {
     pub check_char_coverage: bool,
 
     /// 冷启动字词评测：读取 JSONL，不加载个人配置或个人学习文件
-    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "predict", "replay", "eval_text", "english_mode", "shuangpin", "code", "aux_table", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
+    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "replay", "eval_text", "english_mode", "shuangpin", "code", "aux_table", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
     pub eval_cold: Option<PathBuf>,
 
     /// 冷启动逐词结果 JSONL（拒绝覆盖）

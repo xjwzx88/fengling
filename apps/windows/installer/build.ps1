@@ -44,12 +44,8 @@ if ($LASTEXITCODE -ne 0) { throw "取随包词库失败（退出码 $LASTEXITCOD
 $data = @(
     'data\generated\dict.qj',
     'data\generated\zhangju-full.qjm',
-    'data\generated\glossary-en.qj',
-    'data\generated\glossary-zh.qj',
     'data\generated\english.qj',
-    'data\generated\english-ipa.qj',
     'data\generated\vietnamese.qj',
-    'data\generated\vietnamese-chinese.qj',
     'data\generated\reigns.tsv',
     'data\generated\misreadings.tsv',
     'data\generated\chars\*.tsv',

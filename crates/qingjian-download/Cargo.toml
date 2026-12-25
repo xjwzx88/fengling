@@ -12,9 +12,7 @@ workspace = true
 
 [dependencies]
 flate2 = "1.1.10"
-qingjian-core.workspace = true
 qingjian-format.workspace = true
-qingjian-translate.workspace = true
 reqwest.workspace = true
 rustls = { workspace = true, optional = true }
 serde.workspace = true

@@ -1,6 +1,5 @@
 mod archive;
 mod clear;
-mod cloud_blocked;
 mod code_words;
 mod decay;
 mod demotions;
@@ -15,7 +14,7 @@ pub use archive::{ImportHabitsDelta, ImportHabitsReport};
 pub use habits::{HabitEntry, HabitKey, HabitKind, HabitSnapshot};
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 use decay::{DEFAULT_HALF_LIFE_DAYS, Decay};
 use foldhash::HashMap;
@@ -56,8 +55,6 @@ const USER_CHOICES_FILE: &str = "user-choices.tsv";
 /// 候选菜单里降权的词，与词频文件同目录：`输入串\t词\t降了几次`。
 const USER_DEMOTED_FILE: &str = "user-demoted.tsv";
 
-/// 用户主动删除的云联想词句，与词频文件同目录：每行一条（issue #1331）。
-const USER_CLOUD_BLOCKED_FILE: &str = "user-cloud-blocked.tsv";
 
 /// 一个词在一个输入串下最多降几次。
 const MAX_DEMOTION: u32 = 99;
@@ -74,9 +71,8 @@ const USER_DAYS_FILE: &str = "user-days.tsv";
 const USER_ENGLISH_DAYS_FILE: &str = "user-english-days.tsv";
 const USER_TYPOS_DAYS_FILE: &str = "user-typos-days.tsv";
 
-/// 降权词与已删除云联想的记录日期侧车文件（只用于设置页显示，不参与排序也不衰减；旧记录留空）。
+/// 降权词的记录日期侧车文件（只用于设置页显示，不参与排序也不衰减；旧记录留空）。
 const USER_DEMOTED_DAYS_FILE: &str = "user-demoted-days.tsv";
-const USER_CLOUD_BLOCKED_DAYS_FILE: &str = "user-cloud-blocked-days.tsv";
 
 /// 按输入串记的选择最多存多少条 (输入串, 词)，超过就整体减半（忘掉久远的偏好）。
 const MAX_CHOICE_ENTRIES: usize = 50_000;
@@ -157,15 +153,6 @@ pub struct FrequencyLearner {
     /// 降权表自上次保存后是否有变化。
     demoted_dirty: bool,
 
-    /// 用户主动删除的云联想词句集合（后续云联想返回同文时直接过滤，issue #1331）。
-    cloud_blocked: BTreeSet<String>,
-
-    /// 已删除云联想的删除日期（unix 天数；旧记录没有，显示时留空）。
-    cloud_blocked_days: HashMap<String, u64>,
-
-    /// 云联想屏蔽表自上次保存后是否有变化。
-    cloud_blocked_dirty: bool,
-
     /// 上次与磁盘同步时各张表的文件戳与键指纹：用于多进程（输入法 + 设置）无覆盖合并。
     sync: sync::SyncState,
 }
@@ -195,9 +182,6 @@ impl Default for FrequencyLearner {
             demoted: HashMap::default(),
             demoted_days: HashMap::default(),
             demoted_dirty: false,
-            cloud_blocked: BTreeSet::new(),
-            cloud_blocked_days: HashMap::default(),
-            cloud_blocked_dirty: false,
             sync: sync::SyncState::default(),
         }
     }
@@ -336,13 +320,6 @@ impl FrequencyLearner {
         if let Some(source) = read_text_lossy(Self::demoted_days_path(&path).as_path())? {
             learner.load_demoted_days(&source);
         }
-        let cloud_blocked_path = Self::cloud_blocked_path(&path);
-        if let Some(source) = read_text_lossy(&cloud_blocked_path)? {
-            learner.load_cloud_blocked(&source);
-        }
-        if let Some(source) = read_text_lossy(Self::cloud_blocked_days_path(&path).as_path())? {
-            learner.load_cloud_blocked_days(&source);
-        }
         learner.path = Some(path);
         learner.capture_sync();
         Ok(learner)
@@ -367,8 +344,6 @@ impl FrequencyLearner {
             Self::typos_days_path(frequency_path),
             Self::demoted_path(frequency_path),
             Self::demoted_days_path(frequency_path),
-            Self::cloud_blocked_path(frequency_path),
-            Self::cloud_blocked_days_path(frequency_path),
         ]
     }
 
@@ -431,7 +406,6 @@ impl FrequencyLearner {
             || self.choices_dirty
             || self.typos_dirty
             || self.demoted_dirty
-            || self.cloud_blocked_dirty
     }
 }
 

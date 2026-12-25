@@ -1,8 +1,7 @@
-//! 「词库与短语」总页：收拢影响输入的个人数据、词库与释义码表入口，每行显示数量，整行可点进入下一级页。
+//! 「词库与短语」总页：收拢影响输入的个人数据、词库与码表入口，每行显示数量，整行可点进入下一级页。
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{RenderError, SettingRow, Ui, group, section_title};
-use qingjian_core::Language;
 
 use crate::i18n::{tr, tr_args};
 use crate::message::Message;
@@ -65,53 +64,22 @@ pub fn words(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderErr
     out.push(section_title(ui, theme, tr("page.dictionaries"))?);
     out.push(group(ui, theme, &dicts)?);
 
-    // 释义与码表
-    let glossaries_count = settings
-        .library
-        .glossary_languages
-        .iter()
-        .filter(|language| **language != Language::Chinese)
-        .count();
-    let glossaries_summary = tr_args(
-        "words.language_count",
-        &[("n", &group_digits(glossaries_count as u64))],
-    );
-    let gloss_summary = count_summary(settings.chinese_gloss_count);
-    let mut glosses = vec![
-        SettingRow::new(tr("words.glossaries"))
-            .detail(tr("words.glossaries_info"))
-            .unsearchable()
-            .build_link(
-                ui,
-                theme,
-                &glossaries_summary,
-                Message::Page(PageId::Glossaries),
-            )?,
-        SettingRow::new(tr("words.gloss"))
-            .detail(tr("words.gloss_info"))
-            .unsearchable()
-            .build_link(
-                ui,
-                theme,
-                &gloss_summary,
-                Message::Page(PageId::ChineseGloss),
-            )?,
-    ];
+    // 码表
     if Feature::AuxCode.here() {
         let code_count = settings.library.aux_options().len();
         let code_summary = tr_args(
             "words.code_count",
             &[("n", &group_digits(code_count as u64))],
         );
-        glosses.push(
+        let codes = vec![
             SettingRow::new(tr("words.codes"))
                 .detail(tr("words.codes_info"))
                 .unsearchable()
                 .build_link(ui, theme, &code_summary, Message::Page(PageId::Codes))?,
-        );
+        ];
+        out.push(section_title(ui, theme, tr("words.section_glosses"))?);
+        out.push(group(ui, theme, &codes)?);
     }
-    out.push(section_title(ui, theme, tr("words.section_glosses"))?);
-    out.push(group(ui, theme, &glosses)?);
 
     Ok(out)
 }
@@ -134,7 +102,6 @@ fn installed_dicts_summary(page: &Page) -> String {
     let updates = index
         .items
         .iter()
-        .filter(|entry| entry.glossary_language().is_none())
         .filter(|entry| {
             let stem = entry.stem();
             library

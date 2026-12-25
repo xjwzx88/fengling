@@ -1,13 +1,11 @@
 //! 宿主 App 专属服务 C FFI（仅 `host-services` 特性启用，绝不链入 iOS `.appex` 键盘扩展）。
 //!
 //! 承载：
-//! - 火山引擎豆包流式语音识别（`qingjian-voice`）
 //! - 局域网剪贴板同步（`qingjian-clipboard-sync`，SPAKE2 + Noise XX）
-//! - 词库导入与列表、在线词库/释义下载、生词本、输入统计、学习数据导出与清理
+//! - 词库导入与列表、在线词库下载、学习数据导出与清理
 
 pub mod clipboard_sync;
 pub mod store;
-pub mod voice;
 
 use crate::ffi::guard::ffi_guard;
 
@@ -23,16 +21,7 @@ pub use clipboard_sync::{
 };
 pub use store::dictionaries::qj_host_dictionaries_json;
 pub use store::downloads::qj_host_downloads_json;
-pub use store::stats::qj_host_stats_detail_json;
-pub use store::vocabulary::qj_host_vocabulary_json;
-pub use store::{
-    qj_host_clear_learning, qj_host_has_glossary, qj_host_learning_export_files_json,
-    qj_host_themes_json,
-};
-pub use voice::{
-    qj_host_voice_cancel, qj_host_voice_feed, qj_host_voice_finish, qj_host_voice_poll,
-    qj_host_voice_start, qj_host_voice_test,
-};
+pub use store::{qj_host_clear_learning, qj_host_learning_export_files_json, qj_host_themes_json};
 
 /// 释放所有 `qj_host_*` 返回的堆分配 C 字符串。
 ///

@@ -14,7 +14,6 @@ import app.qingjian.inputmethod.keyboard.applyDeleteWord
 import app.qingjian.inputmethod.keyboard.finishDeleteDrag
 import app.qingjian.inputmethod.keyboard.offerUndoClear
 import app.qingjian.inputmethod.keyboard.openClipboardPanel
-import app.qingjian.inputmethod.keyboard.openTranslateBar
 import app.qingjian.inputmethod.keyboard.setBeforeBackspace
 import app.qingjian.inputmethod.panel.CursorMove
 import app.qingjian.inputmethod.panel.PanelKind
@@ -22,8 +21,6 @@ import app.qingjian.inputmethod.service.QingjianInputMethodService.Companion.MAX
 import app.qingjian.inputmethod.service.QingjianInputMethodService.Companion.MAX_RUST_LINE
 import app.qingjian.inputmethod.service.QingjianInputMethodService.Companion.MAX_RUST_WORD
 import app.qingjian.inputmethod.settings.Settings
-import app.qingjian.inputmethod.settings.page.CloudSettingsActivity
-import app.qingjian.inputmethod.translate.TranslateLanguage
 
 /** 自绘键盘回调到输入法服务：上屏、删除、光标、组句文字、设置写回、面板与宿主跳转。 */
 internal class RustKeyboardHost(private val service: QingjianInputMethodService) : RustKeyboardView.Host {
@@ -114,27 +111,6 @@ internal class RustKeyboardHost(private val service: QingjianInputMethodService)
         service.openSettings()
     }
 
-    override fun onOpenVoice() {
-        service.voice.start(holding = false)
-    }
-
-    override fun onOpenTranslate() {
-        if (!service.cloud.sync(translate = true)) {
-            service.needsSetup(
-                service.getString(R.string.translate_needs_setup),
-                CloudSettingsActivity::class.java,
-            )
-            return
-        }
-        val settings = Settings.load(service)
-        val initialSource = TranslateLanguage.of(settings.translateSource, TranslateLanguage.CHINESE)
-        val defaultTarget = TranslateLanguage.of(settings.inputOptions.learningLanguage, TranslateLanguage.ENGLISH)
-            .takeIf { it != initialSource }
-            ?: if (initialSource == TranslateLanguage.CHINESE) TranslateLanguage.ENGLISH else TranslateLanguage.CHINESE
-        val initialTarget = TranslateLanguage.of(settings.translateTarget, defaultTarget)
-        service.rustKeyboard?.openTranslateBar(initialSource.code, initialTarget.code)
-    }
-
     override fun onOpenClipboard(phrasesFirst: Boolean) {
         service.rustKeyboard?.openClipboardPanel(phrasesFirst)
     }
@@ -175,16 +151,6 @@ internal class RustKeyboardHost(private val service: QingjianInputMethodService)
 
     override fun onClipboardChanged() {
         ClipboardSync.changed()
-    }
-
-    override fun onVoiceHoldStart(): Boolean = service.voice.start(holding = true)
-
-    override fun onRequestSurrounding(): Pair<String, String>? {
-        if (service.editor != null) return null
-        val ic = service.currentInputConnection ?: return null
-        val before = ic.getTextBeforeCursor(80, 0)?.toString().orEmpty()
-        val after = ic.getTextAfterCursor(40, 0)?.toString().orEmpty()
-        return before to after
     }
 
     override fun onCommitImage(path: String) {
@@ -323,13 +289,5 @@ internal class RustKeyboardHost(private val service: QingjianInputMethodService)
 
     override fun onToggleGameKeyboard() {
         service.game.toggle()
-    }
-
-    override fun onTranslateRequest(seq: Long, source: String, target: String, text: String) {
-        service.rustTranslate.request(seq, source, target, text)
-    }
-
-    override fun onTranslateCancel() {
-        service.rustTranslate.cancel()
     }
 }

@@ -4,11 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
-import app.qingjian.inputmethod.cloud.CloudConfig
 import app.qingjian.inputmethod.core.frame.Frame
 import app.qingjian.inputmethod.core.strip.StripImage
 import app.qingjian.inputmethod.keyboard.RustKeyboardView
-import app.qingjian.inputmethod.voice.VoiceConfig
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.concurrent.thread
@@ -20,22 +18,12 @@ import org.json.JSONObject
  */
 class Engine(
     context: Context,
-    private var lightweight: Boolean = false,
     private val onReady: () -> Unit,
 ) {
     private val app = context.applicationContext
     private var handle = 0L
     private var closed = false
     private val density = context.resources.displayMetrics.density
-
-    /** 交给 Rust 的云端配置的摘要；0 是没接（新装配的引擎也是没接）。 */
-    private var cloudSignature = 0
-
-    /** 交给 Rust 的补充译词配置的摘要；0 是关着（新装配的引擎也是关着）。 */
-    private var glossSignature = 0
-
-    /** 交给 Rust 的语音识别配置的摘要；0 是没配（新装配的引擎也是）。 */
-    private var voiceSignature = 0
 
     /** 第几次装配；卸下或重装时加一，晚到的旧装配结果直接销毁。 */
     private var generation = 0
@@ -57,39 +45,19 @@ class Engine(
     private fun load() {
         val main = Handler(Looper.getMainLooper())
         val loading = ++generation
-        val useService = lightweight
         thread(name = "qingjian-engine-load") {
             val dataDir = BundledData.ensure(app)
-            val created = if (useService) {
-                Native.createService(dataDir.path, userDir(app).path)
-            } else {
-                Native.create(dataDir.path, userDir(app).path)
-            }
+            val created = Native.create(dataDir.path, userDir(app).path)
             main.post {
                 if (closed || loading != generation) {
                     Native.destroy(created)
                 } else {
                     handle = created
-                    glossSignature = 0
-                    voiceSignature = 0
-                    cloudSignature = 0
-                    cloudConnected = false
-                    predicting = false
-                    if (!useService) {
-                        appearance?.let { (theme, scale) -> if (ready) Native.setAppearance(handle, theme, scale) }
-                    }
+                    appearance?.let { (theme, scale) -> if (ready) Native.setAppearance(handle, theme, scale) }
                     if (ready) onReady()
                 }
             }
         }
-    }
-
-    /** 在轻量辅助模式（Rust 全自绘键盘）与旧完整引擎模式之间切换，变化时重载底层句柄。 */
-    fun setLightweight(enabled: Boolean) {
-        if (lightweight == enabled || closed) return
-        lightweight = enabled
-        unload()
-        load()
     }
 
     /** 落盘并销毁 Rust 侧，装配到一半的作废；之后 [load] 重来。 */
@@ -180,62 +148,6 @@ class Engine(
         if (ready) Native.reloadPhrases(handle, userDir)
     }
 
-    /**
-     * 按配置接上云端（[predict] 时云联想与整句补全一起开），null 或没配好就断开；返回能不能翻译。
-     * 同一份配置不重交（Rust 侧每接一次都另起后台线程），只记摘要，不留密钥明文。
-     */
-    fun setCloud(config: CloudConfig?, predict: Boolean): Boolean {
-        if (!ready) return false
-        val json = config?.takeIf { it.ready }?.toJson(predict)
-        val signature = json?.hashCode() ?: 0
-        if (signature != cloudSignature) {
-            cloudSignature = signature
-            cloudConnected = Native.setCloud(handle, json)
-            predicting = cloudConnected && predict
-        }
-        return cloudConnected
-    }
-
-    /** 云端接着（能翻译）。 */
-    var cloudConnected = false
-        private set
-
-    /** 云联想开着：组句时壳要轮询结果（[pollPrediction]）。 */
-    var predicting = false
-        private set
-
-    /** 这段组句的光标前后文，云联想用。 */
-    fun setSurrounding(before: String, after: String) {
-        if (predicting) Native.setSurrounding(handle, before, after)
-    }
-
-    /** 云联想的结果插进候选后的一帧；没有新结果为 null。 */
-    fun pollPrediction(): Frame? =
-        if (predicting) Native.pollPrediction(handle)?.let(Frame::parse) else null
-
-    /**
-     * 释义兜底开或关（[config] 为 null 是关）。同一份配置不重交：每交一次 Rust 侧都另起一条后台线程。
-     * 记的是配置的摘要，不留密钥明文。
-     */
-    fun setGlossFill(config: CloudConfig?) {
-        val json = config?.takeIf { it.ready }?.toJson()
-        val signature = json?.hashCode() ?: 0
-        if (!ready || signature == glossSignature) return
-        glossSignature = signature
-        Native.setGlossFill(handle, json)
-    }
-
-    fun translate(text: String): Boolean = ready && Native.translate(handle, text)
-
-    fun translate(text: String, source: String, target: String): Boolean =
-        ready && Native.translateBetween(handle, text, source, target)
-
-    fun pollTranslation(): String? = if (ready) Native.pollTranslation(handle) else null
-
-    fun setMetered(metered: Boolean) {
-        if (ready) Native.setMetered(handle, metered)
-    }
-
     fun setPrivate(private: Boolean) {
         if (ready) Native.setPrivate(handle, private)
     }
@@ -243,10 +155,6 @@ class Engine(
     /** 交通讯录（见 [Native.setContacts]）；引擎还没装好返回 -1。 */
     fun setContacts(contacts: String, details: Boolean): Int =
         if (ready) Native.setContacts(handle, contacts, details) else -1
-
-    fun cancelTranslation() {
-        if (ready) Native.cancelTranslation(handle)
-    }
 
     fun setJapanese(on: Boolean): Frame = Frame.parse(Native.setJapanese(handle, on))
 
@@ -291,45 +199,6 @@ class Engine(
         if (ready) Native.setAppearance(handle, theme, textScale)
     }
 
-    /** 识别出的一段文字上屏：Core 转繁体、记输入历史与统计。 */
-    fun commitVoice(text: String): Frame = Frame.parse(Native.commitVoice(handle, text))
-
-    /**
-     * 按「语音识别」设置换识别方，null 或没配好是不用。同一份配置不重交，只记摘要，不留密钥明文。
-     */
-    fun setVoice(config: VoiceConfig?) {
-        val json = config?.takeIf { it.ready }?.toJson()
-        val signature = json?.hashCode() ?: 0
-        if (!ready || signature == voiceSignature) return
-        voiceSignature = signature
-        Native.setVoice(handle, json)
-    }
-
-    /** Rust 侧有能用的识别方（云端、离线模型）：「语音识别」里配好了。 */
-    val voiceAvailable: Boolean get() = ready && Native.voiceAvailable(handle)
-
-    fun voiceStart(sampleRate: Int) {
-        if (ready) Native.voiceStart(handle, sampleRate)
-    }
-
-    fun voiceFeed(samples: ShortArray) {
-        if (ready) Native.voiceFeed(handle, samples)
-    }
-
-    fun voiceFinish() {
-        if (ready) Native.voiceFinish(handle)
-    }
-
-    fun voiceCancel() {
-        if (ready) Native.voiceCancel(handle)
-    }
-
-    /** 识别的一件事：（partial / final / error，文字）；没有为 null。 */
-    fun pollVoice(): Pair<String, String>? {
-        val json = (if (ready) Native.pollVoice(handle) else null)?.let(::JSONObject) ?: return null
-        return json.getString("kind") to json.getString("text")
-    }
-
     fun reset() {
         if (ready) Native.reset(handle)
     }
@@ -357,10 +226,10 @@ class Engine(
          * 清空学习数据，返回删掉的文件数（-1 是出错）。引擎与 Rust 自绘键盘内存里的学习数据下次落盘会把删掉的写回去，
          * 所以先落盘卸下开着的引擎与键盘句柄、再删、再重新装配（装好之前按键原样上屏）。主线程调。
          */
-        fun clearLearning(context: Context, habits: Boolean, vocabulary: Boolean): Int {
+        fun clearLearning(context: Context, habits: Boolean): Int {
             live.forEach(Engine::unload)
             RustKeyboardView.unloadAll()
-            val removed = runCatching { Native.clearLearning(userDir(context).path, habits, vocabulary) }.getOrDefault(-1)
+            val removed = runCatching { Native.clearLearning(userDir(context).path, habits) }.getOrDefault(-1)
             live.forEach(Engine::load)
             RustKeyboardView.reloadAll()
             return removed

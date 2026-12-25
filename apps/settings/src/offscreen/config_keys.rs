@@ -208,9 +208,6 @@ fn every_key_the_settings_app_writes_is_read_by_the_ime() {
     }
     // 输入框与录键不是点出来的：直接发编辑与按键
     for (id, text) in [
-        (FieldId::BaseUrl, "https://example.com/v1"),
-        (FieldId::Model, "test-model"),
-        (FieldId::ApiKey, "sk-test"),
         (FieldId::HalfWidthSymbols, "`;"),
         (FieldId::FuzzyCustom, "ian=iang"),
     ] {

@@ -4,7 +4,6 @@ use qingjian_core::candidate::arrows::Focus;
 use qingjian_core::{
     Candidate, CandidateKind, CandidateList, Cell, Engine, Grid, Query, differs_from_lead,
 };
-use qingjian_platform::PreeditMode;
 use qingjian_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
 
 use super::{Composed, marked_parts};
@@ -22,7 +21,7 @@ impl Router {
 
     /// 给 DLL 的帧只管应用输入框：双拼「输入框显示原始按键」开着时换成敲的键，拼音行由 Server 自绘照旧全拼。
     fn show_typed_keys(&self, frame: &mut Frame) {
-        if self.translation.is_some() || self.engine.panel_translating() {
+        if self.engine.panel_translating() {
             return;
         }
         let Some(Composed::Candidates {
@@ -73,37 +72,14 @@ impl Router {
     }
 
     fn raw_frame(&self) -> Frame {
-        if let Some(translation) = &self.translation {
-            return self.translation_frame(translation);
-        }
         let mut frame = self.composed_frame();
         frame.symbol_panel = self.panel_open();
-        if frame.symbol_panel && self.engine.panel_translating() {
-            frame.panel_text_box = self.engine.composition().is_empty();
-            self.translate_preedit(&mut frame);
-        }
         frame.syllable_jump_mask = if self.config.syllable_jump && !frame.panel_text_box {
             self.engine.syllable_jump_mask()
         } else {
             0
         };
         frame
-    }
-
-    /// 翻译组：拼音画在面板的框里，应用里放最近一条译文；行内不显示拼音的设置也照样放，译文只能在那里看。
-    fn translate_preedit(&self, frame: &mut Frame) {
-        let text = self.engine.panel_preedit().unwrap_or_default().to_owned();
-        frame.cursor = text.chars().count();
-        frame.preedit = if text.is_empty() {
-            Vec::new()
-        } else {
-            vec![PreeditSegment {
-                text,
-                kind: PreeditKind::Typed,
-            }]
-        };
-        frame.preedit_mode = PreeditMode::Inline;
-        frame.window_preedit = None;
     }
 
     fn composed_frame(&self) -> Frame {

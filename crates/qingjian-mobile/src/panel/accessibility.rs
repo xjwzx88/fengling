@@ -23,7 +23,6 @@ use crate::panel::picker::layout_picker_cell_rects;
 use crate::panel::pieces::pieces_accessibility_nodes;
 use crate::panel::rect::PanelRect;
 use crate::panel::toolbar::editor::toolbar_panel_accessibility_nodes;
-use crate::panel::voice::voice_accessibility_nodes;
 use crate::panel::{ActivePanel, CatalogKind, QuickToggles};
 use crate::session::{CandidateBatch, DisplayCandidate, InputLanguage};
 use crate::theme::MobilePalette;
@@ -330,9 +329,6 @@ pub fn panel_accessibility_nodes(
             return pieces_accessibility_nodes(
                 layout, pieces, selected, *scroll_y, painter, palette,
             );
-        }
-        ActivePanel::Voice { action_label, .. } => {
-            return voice_accessibility_nodes(layout, action_label);
         }
     }
     nodes

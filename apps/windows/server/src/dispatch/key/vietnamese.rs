@@ -1,6 +1,5 @@
 //! Windows 越南语模式：Server 持有 Simple Telex，TSF 只显示返回的无候选 preedit。
 
-use qingjian_core::Translator;
 use qingjian_core::{Candidate, CandidateKind};
 use qingjian_platform::protocol::KeyEvent;
 
@@ -107,26 +106,15 @@ impl Router {
             if let Some(words) = &self.vietnamese_words {
                 for word in qingjian_core::suggest_vietnamese(words, phrase_prefix, current, 7) {
                     if !candidates.iter().any(|candidate| candidate.text == word) {
-                        let translation = show_translation
-                            .then(|| {
-                                self.vietnamese_glossary
-                                    .as_ref()
-                                    .and_then(|glossary| glossary.translate(&word))
-                            })
-                            .flatten();
+                        let _ = show_translation;
+                        let translation = None;
                         candidates.push(vietnamese_candidate(&word, translation));
                     }
                 }
             }
             if !current.is_empty() && !candidates.iter().any(|candidate| candidate.text == current)
             {
-                let translation = show_translation
-                    .then(|| {
-                        self.vietnamese_glossary
-                            .as_ref()
-                            .and_then(|glossary| glossary.translate(current))
-                    })
-                    .flatten();
+                let translation = None;
                 let phrase_count = candidates
                     .iter()
                     .take_while(|candidate| candidate.text.starts_with(phrase_prefix))

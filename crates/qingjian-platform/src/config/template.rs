@@ -381,35 +381,6 @@ zhiyi_tier = "balanced"
 # 应用读不到光标前的文字时，拿这个应用、这个输入框里刚打的字当前文；多少秒没打字就不算（0 表示一直算）
 context_memory_seconds = 60
 
-[predict]
-# 云联想：把光标附近的文本发到下面的接口，让模型补全整句 / 联想下文。默认关闭。
-# 开启后菜单栏的「中 / 英」旁会带一个云朵标识；Secure Input（密码框）里绝不发送。
-enabled = false
-# OpenAI 兼容接口地址与模型名（DeepSeek 默认值）
-base_url = "https://api.deepseek.com"
-model = "deepseek-flash"
-# 推理强度（reasoning_effort）：none 关掉模型的思考，联想要快；留空则不发这个参数
-reasoning_effort = "none"
-# 密钥：填在这里，或留空并设置 api_key_env 指定的环境变量（偏好设置里填的密钥写进配置同目录的 .env）
-# api_key = ""
-api_key_env = "QINGJIAN_API_KEY"
-# 单次请求超时（毫秒）、停止敲键多久后才发请求（毫秒）
-timeout_ms = 5000
-debounce_ms = 300
-# Windows 自动联想开关；关闭后在组句中按 Ctrl+Alt+J 手动请求，快捷键在 [shortcut] predict 中设置
-automatic = true
-# 两次网络请求起始之间的最短间隔，失败也计入；缓存命中不等待
-min_interval_ms = 3000
-# 光标前 / 后最多发多少个字符——这是发往云端的上下文上限
-lookback = 64
-lookahead = 32
-# 云端词到了补进候选窗口第一页末尾几格（比如 2 就是 8、9 两格），前面的本地候选不动；0 表示不要云端词
-slots = 2
-# 组句中除了词候选还要不要整句补全（preedit 右侧，Tab 接受）
-sentence = true
-# 上屏的整句（含分几次打完的一句）翻成学习语言，记进生词本的时间线；只发那一句，不发光标前后的文字
-vocabulary_translation = true
-
 [status_bar]
 # 桌面上常驻、可拖动的悬浮状态条（Windows）：「中 / 英」格点一下切换模式、「，。」格切全角 / 半角标点、齿轮打开设置。
 # 只在当前输入法是青简时显示；与任务栏的中 / 英指示器并存

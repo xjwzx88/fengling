@@ -10,7 +10,6 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::thread;
 
-use qingjian_core::Language;
 use qingjian_platform::protocol::{KeyEvent, KeyModifiers, KeyOutcome, SessionId};
 use qingjian_tsf::client::{EngineClient, KeyReply, KeyResponse};
 use qingjian_windows_server::{AssemblySpec, Router, RouterConfig, assembly, ipc};
@@ -35,11 +34,7 @@ fn spawn_server(server_end: UnixStream) -> thread::JoinHandle<()> {
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let dict = root.join("assets/sample/dict.tsv");
-        let glossary = root.join("assets/sample/glossary-en.tsv");
-        let engine = assembly::assemble(&AssemblySpec {
-            glossary: Some((Language::English, glossary)),
-            ..AssemblySpec::new(dict)
-        })
+        let engine = assembly::assemble(&AssemblySpec::new(dict))
         .expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let mut stream = server_end;

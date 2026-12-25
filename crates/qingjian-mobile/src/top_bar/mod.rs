@@ -1,10 +1,9 @@
-//! 键盘顶部全自绘浮条：常用语 / 剪贴板内联编辑条、快捷翻译条。
+//! 键盘顶部全自绘浮条：常用语 / 剪贴板内联编辑条。
 //!
 //! 占据画布顶部的 `0..top_bar_height_px` 区域，键盘与候选条整体下移，永不压缩按键高度。
 
 pub(crate) mod buffer;
 pub mod phrase_editor;
-pub mod translate;
 
 use bamboo_slip::{Canvas, TextPainter, TouchEvent};
 
@@ -16,14 +15,8 @@ use crate::top_bar::phrase_editor::touch::{
     handle_phrase_editor_touch, phrase_editor_accessibility_nodes,
 };
 use crate::top_bar::phrase_editor::{EditorField, EditorTarget, PhraseEditorState};
-use crate::top_bar::translate::draw::draw_translate_bar;
-use crate::top_bar::translate::touch::{
-    handle_translate_bar_touch, translate_bar_accessibility_nodes,
-};
-use crate::top_bar::translate::{PickingSide, TranslateBarState, TranslateLanguage};
 
 pub use phrase_editor::{CLIP_EDITOR_HEIGHT_PT, PHRASE_EDITOR_HEIGHT_PT};
-pub use translate::{TRANSLATE_BAR_HEIGHT_PT, TRANSLATE_DEBOUNCE_MS};
 
 /// 当前打开在键盘上方的内联浮条。
 #[derive(Debug, Clone, Default)]
@@ -31,7 +24,6 @@ pub enum TopBar {
     #[default]
     None,
     PhraseEditor(PhraseEditorState),
-    Translate(TranslateBarState),
 }
 
 /// 顶栏触摸后要求 `MobileKeyboard` 执行的动作。
@@ -52,13 +44,6 @@ pub(crate) enum TopBarAction {
     },
     SetCodeInputMode(bool),
     CursorMoved,
-    TranslateLanguagesChanged {
-        source: &'static str,
-        target: &'static str,
-    },
-    TranslateConfirm,
-    TranslateCancel,
-    TranslateCleared,
 }
 
 /// 顶栏增量脏矩形比对快照。
@@ -83,20 +68,6 @@ pub(crate) enum TopBarSnapshot {
         width_px: u32,
         height_px: u32,
     },
-    Translate {
-        source_lang: TranslateLanguage,
-        target_lang: TranslateLanguage,
-        text: String,
-        cursor: usize,
-        picking: Option<PickingSide>,
-        status: Option<String>,
-        failed: bool,
-        composing: String,
-        composing_cursor: usize,
-        palette: MobilePalette,
-        width_px: u32,
-        height_px: u32,
-    },
 }
 
 impl TopBar {
@@ -108,7 +79,6 @@ impl TopBar {
         match self {
             Self::None => 0.0,
             Self::PhraseEditor(state) => state.height_pt(),
-            Self::Translate(_) => TRANSLATE_BAR_HEIGHT_PT,
         }
     }
 
@@ -117,7 +87,6 @@ impl TopBar {
         match self {
             Self::None => None,
             Self::PhraseEditor(_) => Some(""),
-            Self::Translate(_) => Some("确定"),
         }
     }
 
@@ -127,7 +96,6 @@ impl TopBar {
             Self::PhraseEditor(s) => {
                 s.active_pointer == Some(pointer_id) || s.dragging_pointer == Some(pointer_id)
             }
-            Self::Translate(s) => s.active_pointer == Some(pointer_id),
         }
     }
 
@@ -137,9 +105,6 @@ impl TopBar {
             Self::PhraseEditor(s) => {
                 s.active_pointer = None;
                 s.dragging_pointer = None;
-            }
-            Self::Translate(s) => {
-                s.active_pointer = None;
             }
         }
     }
@@ -154,7 +119,6 @@ impl TopBar {
         match self {
             Self::None => (false, false, Vec::new()),
             Self::PhraseEditor(s) => handle_phrase_editor_touch(s, event, layout, painter, palette),
-            Self::Translate(s) => handle_translate_bar_touch(s, event, layout, painter, palette),
         }
     }
 
@@ -186,20 +150,6 @@ impl TopBar {
                 width_px,
                 height_px,
             },
-            Self::Translate(s) => TopBarSnapshot::Translate {
-                source_lang: s.source_lang,
-                target_lang: s.target_lang,
-                text: s.text.as_str().to_owned(),
-                cursor: s.text.cursor(),
-                picking: s.picking,
-                status: s.status.clone(),
-                failed: s.failed,
-                composing: composing.to_owned(),
-                composing_cursor,
-                palette: *palette,
-                width_px,
-                height_px,
-            },
         }
     }
 
@@ -211,12 +161,11 @@ impl TopBar {
         match self {
             Self::None => Vec::new(),
             Self::PhraseEditor(s) => phrase_editor_accessibility_nodes(layout, s, next_id),
-            Self::Translate(s) => translate_bar_accessibility_nodes(layout, s, next_id),
         }
     }
 }
 
-/// 绘制当前顶部浮条；同时返回需要同步回状态的渲染度量（正文滚动偏移或翻译条窗口起止）。
+/// 绘制当前顶部浮条；同时返回需要同步回状态的渲染度量（正文滚动偏移）。
 pub(crate) fn draw_top_bar(
     canvas: &mut Canvas,
     painter: &mut TextPainter,
@@ -243,26 +192,10 @@ pub(crate) fn draw_top_bar(
             );
             Some(TopBarDrawMetrics::PhraseScroll(scroll))
         }
-        TopBar::Translate(s) => {
-            let (drawn_start, drawn_left) = draw_translate_bar(
-                canvas,
-                painter,
-                layout,
-                palette,
-                s,
-                composing,
-                composing_cursor,
-            );
-            Some(TopBarDrawMetrics::TranslateWindow {
-                drawn_start,
-                drawn_left,
-            })
-        }
     }
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum TopBarDrawMetrics {
     PhraseScroll(f32),
-    TranslateWindow { drawn_start: usize, drawn_left: f32 },
 }

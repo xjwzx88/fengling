@@ -30,8 +30,6 @@ import app.qingjian.inputmethod.BuildConfig
 import app.qingjian.inputmethod.core.AppLog
 import app.qingjian.inputmethod.core.BundledData
 import app.qingjian.inputmethod.core.Native
-import app.qingjian.inputmethod.panel.VoicePanel
-import app.qingjian.inputmethod.panel.VoiceSurface
 import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.ToolbarTool
 import app.qingjian.inputmethod.theme.Palette
@@ -64,15 +62,11 @@ class RustKeyboardView(
         fun onSwitchInputMethod()
         fun onHideKeyboard()
         fun onOpenSettings()
-        fun onOpenVoice()
-        fun onOpenTranslate()
         fun onOpenClipboard(phrasesFirst: Boolean)
         fun onSetSetting(key: String, value: String)
         fun onHeightPercentChanged(percent: Int, commit: Boolean)
         fun onCopyToClipboard(text: String)
         fun onClipboardChanged()
-        fun onVoiceHoldStart(): Boolean
-        fun onRequestSurrounding(): Pair<String, String>?
         fun onCommitImage(path: String)
         fun onSaveImage(path: String)
         fun onCommitPair(text: String, back: Int)
@@ -89,8 +83,6 @@ class RustKeyboardView(
         fun onDeleteDragSteps(steps: Int)
         fun onEndDeleteDrag()
         fun onToggleGameKeyboard()
-        fun onTranslateRequest(seq: Long, source: String, target: String, text: String)
-        fun onTranslateCancel()
     }
 
     internal val density = resources.displayMetrics.density
@@ -126,22 +118,16 @@ class RustKeyboardView(
     internal var pendingHasSelection: Boolean = false
     internal var pendingGameKeyboard: Int = -1
     internal var pendingToolsReplaced: Boolean = false
-    internal var pendingCloudJson: String? = null
-    internal var pendingGlossFillJson: String? = null
-    internal var pendingMetered: Boolean = true
     internal var pendingCodeInputMode: Boolean = false
     internal var pendingOpenFunctionsTab: Int? = null
     internal var lastAcceptsSuggestions: Boolean = true
     internal var lastHasNotice: Boolean = false
-    internal var predictionPolling: Boolean = false
-    internal var surroundingSent: Boolean = false
     var onStripStateChanged: (() -> Unit)? = null
     internal var resizePointerId = -1
     internal var resizeStartRawY = 0f
     internal var resizeDownX = 0f
     internal var resizeDownY = 0f
     internal var resizeDragged = false
-    internal var voiceActions: VoicePanel.Actions? = null
     private var scheduledTickAtMs = 0L
     internal var lastComposingPreedit = ""
     internal val sentPreedits = ArrayDeque<String>()
@@ -292,21 +278,6 @@ class RustKeyboardView(
         handleOutcome(Native.mobileOnTick(h, SystemClock.uptimeMillis()))
     }
 
-    internal val predictionPollRunnable: Runnable = object : Runnable {
-        override fun run() {
-            val h = handle
-            if (destroyed || h == 0L || !Native.mobilePredictionActive(h)) {
-                predictionPolling = false
-                surroundingSent = false
-                return
-            }
-            if (Native.mobilePollPrediction(h)) {
-                renderDirty()
-            }
-            mainHandler.postDelayed(this, PREDICTION_POLL_MS)
-        }
-    }
-
     init {
         isClickable = true
         isFocusable = false
@@ -376,7 +347,7 @@ class RustKeyboardView(
         renderDirty()
     }
 
-    /** 同步 IME 窗口可见状态：隐藏时停掉定时器、云联想轮询和浮层气泡并门控渲染；重新可见时补画一帧并接回轮询（#1199）。 */
+    /** 同步 IME 窗口可见状态：隐藏时停掉定时器和浮层气泡并门控渲染；重新可见时补画一帧（#1199）。 */
     fun setWindowVisible(visible: Boolean) {
         if (windowVisible == visible) {
             if (visible) resumeAfterHidden()
@@ -388,15 +359,13 @@ class RustKeyboardView(
 
     private fun pauseWhileHidden() {
         cancelTick()
-        stopPredictionPolling()
         choicePopupOverlay.dismiss()
     }
 
-    /** 隐藏期间攒下的渲染合并补画一帧，并接回被停掉的云联想轮询。 */
+    /** 隐藏期间攒下的渲染合并补画一帧。 */
     private fun resumeAfterHidden() {
         if (!canRenderNow()) return
         if (pendingRender || !hasRenderedFrame()) renderDirty()
-        updatePredictionPolling(handle)
     }
 
     /** 更新回车键文案（随输入框 `imeOptions` 变化）。 */
@@ -417,7 +386,6 @@ class RustKeyboardView(
         live -= this
         generation++
         cancelTick()
-        stopPredictionPolling()
         choicePopupOverlay.dismiss()
         val h = handle
         handle = 0L
@@ -441,7 +409,6 @@ class RustKeyboardView(
     private fun unloadHandle() {
         generation++
         cancelTick()
-        stopPredictionPolling()
         choicePopupOverlay.dismiss()
         val h = handle
         handle = 0L
@@ -627,7 +594,6 @@ class RustKeyboardView(
 
     override fun onDetachedFromWindow() {
         cancelTick()
-        stopPredictionPolling()
         choicePopupOverlay.dismiss()
         super.onDetachedFromWindow()
     }
@@ -674,7 +640,6 @@ class RustKeyboardView(
         const val TOOLBAR_EDGE_DP = 62f
         const val ROW_HEIGHT_DP = 54f
         const val HUD_HEIGHT_DP = 16f
-        const val PREDICTION_POLL_MS = 100L
 
         const val MODE_QWERTY = 0
         const val MODE_NINE_KEY = 1

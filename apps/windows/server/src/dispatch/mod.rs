@@ -18,7 +18,6 @@ mod schemes;
 mod session;
 mod status;
 mod trace;
-mod translate;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -44,13 +43,12 @@ pub use self::key_hint::{KeyHintContent, KeyHintView};
 use self::panel::PanelGrid;
 pub use self::panel::{PanelCell, PanelFrame, PanelMouse};
 use self::reload::ConfigReload;
-pub use self::reload::{DataDirs, attach_cloud};
+pub use self::reload::DataDirs;
 pub use self::rescore::{ModelDirs, find_model};
 use self::rescore::{ModelLoader, RescoreState};
 pub use self::schemes::find_bundled_schemes;
 use self::session::SessionInfo;
 pub use self::status::{IndicatorMenu, NoopStatusSink, StatusEvent, StatusSink, StatusView};
-use self::translate::Translation;
 
 /// 学习数据落盘间隔（与 macOS 壳一致）；Server 没有定时器，借消息节拍看时间。
 const LEARNING_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
@@ -72,17 +70,8 @@ pub struct Router {
     /// 当前组句的展示状态；没在组句时为 `None`。
     composed: Option<Composed>,
 
-    /// 「翻译选中文字」进行态；与 `composed` 互斥。
-    translation: Option<Translation>,
-
-    /// 已发出、等 DLL 回选区的请求号；对不上的 `Selection` 丢弃。
-    pending_selection: Option<u64>,
-
     /// 鼠标点候选窗口上屏、还没交给 DLL 的文本（哪个会话的）：下一拍轮询或下一个键带走。
     clicked: Option<(SessionId, String)>,
-
-    /// 「翻译选中文字」请求号计数器。
-    selection_seq: u64,
 
     /// 这一键要 DLL 对文档做的成对符号编辑（#928），随这次 `KeyResult` 带走。
     pending_caret: Option<CaretEdit>,
@@ -137,7 +126,6 @@ pub struct Router {
     vietnamese_words: Option<qingjian_dictionary::WordList>,
 
     /// 越南语候选的中文释义：个人模型译词优先，随包反向词库兜底。
-    vietnamese_glossary: Option<qingjian_translate::LayeredTranslator>,
 
     /// 最近同步中英状态的会话，与持有组句的 `focused` 分开，切模式不抢走待上屏的组句。
     mode_session: Option<SessionId>,
@@ -209,10 +197,7 @@ impl Router {
             sessions: HashMap::new(),
             focused: None,
             composed: None,
-            translation: None,
-            pending_selection: None,
             clicked: None,
-            selection_seq: 0,
             pending_caret: None,
             sentence: None,
             notice: None,
@@ -229,7 +214,6 @@ impl Router {
             vietnamese_mode: false,
             vietnamese: TelexComposer::default(),
             vietnamese_words: None,
-            vietnamese_glossary: None,
             mode_session: None,
             app_modes: HashMap::new(),
             ime_active: false,
@@ -267,9 +251,8 @@ impl Router {
             restore_mode: self.config.default_english || self.config.remember_mode_per_app,
             toggle_traditional: self.config.toggle_traditional,
             english_candidates: self.config.english_candidates_in(app),
-            predict: (self.config.cloud_enabled && self.engine.prediction_enabled())
-                .then_some(self.config.predict),
-            pronounce: self.config.pronounce,
+            predict: None,
+            pronounce: None,
             show_english_pronunciation: self.config.show_english_pronunciation,
             single_chars: self.config.single_chars,
             next_word: self.config.next_word,
@@ -306,14 +289,6 @@ impl Router {
         self.vietnamese_words = words;
     }
 
-    pub fn set_vietnamese_glossary(
-        &mut self,
-        glossary: Option<qingjian_translate::LayeredTranslator>,
-    ) {
-        self.vietnamese_glossary = glossary;
-    }
-
-    /// 直接碰 Engine：测试里改模式键这类启动时才设的开关。
     pub fn engine_mut(&mut self) -> &mut Engine {
         &mut self.engine
     }

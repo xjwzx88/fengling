@@ -399,16 +399,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
         commitSymbol(text, pairable = !plainPunctuation && !directInput)
     }
 
-    /** 开始说话前：组句落下（同回车），识别出的字接在后面。 */
-    fun prepareVoice() {
-        if (composing) settle()
-    }
-
-    /** 识别出的字上屏：过引擎（繁体输出、输入历史与统计）；不过引擎的输入框与引擎没装好时原样上屏。 */
-    fun commitVoice(text: String) {
-        if (engine.ready && !directInput) apply(engine.commitVoice(text)) else commit(text)
-    }
-
     fun select(index: Int) = apply(engine.select(index))
 
     /** 展开面板里点了「全部 / 单字」。 */
@@ -618,13 +608,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
 
     internal fun apply(frame: Frame) {
         val connection = host.connection ?: return
-        // 一段组句开头：组合文字放进去之前读光标前后文，给云联想
-        val surrounding = if (engine.predicting && preedit.isEmpty() && frame.preedit.isNotEmpty()) {
-            (connection.getTextBeforeCursor(SURROUNDING_BEFORE, 0)?.toString().orEmpty()) to
-                (connection.getTextAfterCursor(SURROUNDING_AFTER, 0)?.toString().orEmpty())
-        } else {
-            null
-        }
         val hadComposing = composing
         if (hadComposing || composingLost || frame.replace > 0 || frame.commit.isNotEmpty() || frame.preedit.isNotEmpty()) {
             connection.beginBatchEdit()
@@ -655,20 +638,6 @@ class Composer(internal val engine: Engine, internal val host: Host) {
         host.showSideItems(pinyinChoices)
         host.showComposition(frame.preedit, frame.candidates)
         if (frame.notice.isNotEmpty()) host.showNotice(frame.notice)
-        surrounding?.let { (before, after) -> engine.setSurrounding(before, after) }
-        handler.removeCallbacks(pollPrediction)
-        if (engine.predicting && composing) handler.postDelayed(pollPrediction, PREDICTION_POLL_MS)
-    }
-
-    /** 组句中隔一会儿取一次云联想结果；到了就插进候选重画，组句结束不再取。 */
-    private val pollPrediction: Runnable = Runnable {
-        if (!composing) return@Runnable
-        val frame = engine.pollPrediction()
-        if (frame != null && frame.preedit == preedit) {
-            candidates = frame.candidates
-            host.showComposition(frame.preedit, frame.candidates)
-        }
-        if (engine.predicting) handler.postDelayed(pollPrediction, PREDICTION_POLL_MS)
     }
 
     internal fun commit(text: String) {

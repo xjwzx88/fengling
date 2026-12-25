@@ -16,9 +16,6 @@ internal fun QingjianInputMethodService.onSettingChanged(key: String?) {
     enterSendsMessage = next.enterSendsMessage
     enterLabel = currentInputEditorInfo?.enterLabel(enterSendsMessage)
     panel?.keyboard?.enterLabel = editor?.enterLabel ?: enterLabel
-    if (key == Settings.KEY_RUST_KEYBOARD) {
-        engine.setLightweight(next.rustKeyboard)
-    }
     val rust = rustKeyboard
     val needsRebuild = key == Settings.KEY_RUST_KEYBOARD ||
         key == Settings.KEY_FULLSCREEN ||
@@ -34,7 +31,6 @@ internal fun QingjianInputMethodService.onSettingChanged(key: String?) {
         key == GameKeyboard.KEY_APPS
     if (rust != null && !needsRebuild) {
         if (next.rustKeyboard) {
-            cloud.sync(next)
             val floating = game.packageName != null
             val gameSettings = if (floating) GameKeyboard.load(this) else null
             val effective = if (gameSettings != null) {

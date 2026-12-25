@@ -191,36 +191,6 @@ pub(in crate::surface) fn panel_snapshot(
                 empty_voice,
             )
         }
-        ActivePanel::Voice {
-            holding,
-            recognizing,
-            target,
-            levels,
-            ..
-        } => {
-            let wave_hash = levels.iter().fold(0u64, |acc, &v| {
-                acc.wrapping_mul(131)
-                    .wrapping_add((v * 1000.0).round() as u64)
-            });
-            let target_tag = match target {
-                crate::panel::VoiceTarget::None => 0,
-                crate::panel::VoiceTarget::Cancel => 1,
-                crate::panel::VoiceTarget::Action => 2,
-            };
-            (
-                9,
-                None,
-                0,
-                0.0,
-                false,
-                Vec::new(),
-                empty_clip,
-                empty_cat,
-                None,
-                (0, 0),
-                (*holding, *recognizing, target_tag, wave_hash),
-            )
-        }
     };
     PanelSnapshot {
         kind_tag,

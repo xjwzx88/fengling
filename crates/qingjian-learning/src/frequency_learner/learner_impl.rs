@@ -446,26 +446,6 @@ impl Learner for FrequencyLearner {
         lookup_choice(&self.demoted, input, text)
     }
 
-    fn block_cloud(&mut self, text: &str) -> bool {
-        let text = text.trim();
-        if text.is_empty() {
-            return false;
-        }
-        self.tick();
-        let now = self.today.get();
-        let inserted = self.cloud_blocked.insert(text.to_owned());
-        self.cloud_blocked_days.insert(text.to_owned(), now);
-        self.cloud_blocked_dirty |= inserted;
-        if inserted {
-            tracing::debug!(text, "cloud prediction blocked");
-        }
-        inserted
-    }
-
-    fn is_cloud_blocked(&self, text: &str) -> bool {
-        self.cloud_blocked.contains(text.trim())
-    }
-
     fn has_learning(&self, text: &str) -> bool {
         self.words.contains_key(text)
             || self.counts.contains_key(text)
@@ -559,25 +539,6 @@ impl Learner for FrequencyLearner {
                 }
                 Err(error) => {
                     tracing::warn!(path = %demoted_path.display(), %error, "failed to save demoted words")
-                }
-            }
-        }
-        if self.cloud_blocked_dirty {
-            let cloud_blocked_path = Self::cloud_blocked_path(&path);
-            match self.save_cloud_blocked_to(&cloud_blocked_path) {
-                Ok(()) => {
-                    tracing::info!(
-                        path = %cloud_blocked_path.display(),
-                        entries = self.cloud_blocked_count(),
-                        "cloud blocked words saved"
-                    )
-                }
-                Err(error) => {
-                    tracing::warn!(
-                        path = %cloud_blocked_path.display(),
-                        %error,
-                        "failed to save cloud blocked words"
-                    )
                 }
             }
         }

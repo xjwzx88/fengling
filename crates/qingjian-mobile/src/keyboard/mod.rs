@@ -16,7 +16,6 @@ mod side;
 mod strip;
 mod top_bar;
 mod touch;
-mod voice;
 
 use std::path::Path;
 
@@ -372,13 +371,11 @@ impl MobileKeyboard {
 
     /// 当前应同步到宿主 `setComposingText` / `setMarkedText` 的组合预览串：
     /// - 常用语编辑条打开时恒为空（不碰外部输入框）；
-    /// - 快捷翻译条打开时返回当前实时译文；
     /// - 拆词面板打开时返回当前选词预览；
     /// - 其余情况返回会话拼音串。
     pub fn preedit(&self) -> &str {
         match &self.top_bar {
             TopBar::PhraseEditor(_) => "",
-            TopBar::Translate(bar) => &bar.live_translation,
             TopBar::None => {
                 if matches!(self.panel, ActivePanel::Pieces { .. }) {
                     &self.pieces_preview

@@ -398,14 +398,7 @@ impl MobileKeyboard {
                 self.open_clipboard_panel(false);
                 *needs_render = true;
             }
-            ToolbarAction::Translate => {
-                if matches!(self.top_bar, crate::top_bar::TopBar::Translate(_)) {
-                    commands.extend(self.close_top_bar(true));
-                    *needs_render = true;
-                } else {
-                    commands.push(ShellCommand::OpenTranslate);
-                }
-            }
+            ToolbarAction::Translate => {}
             ToolbarAction::Resize => {
                 self.start_resize();
                 *needs_render = true;

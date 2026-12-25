@@ -1,7 +1,6 @@
 //! 覆盖面板的统一几何排版、命中测试与自绘渲染：
 //! 候选展开网格、键盘布局选择器、符号/表情分类面板、编辑板，以及候选条工具栏与展开按钮。
 
-use super::voice::{draw_voice_panel, hit_voice_panel};
 use super::{
     ActivePanel, QuickToggles, ToolbarAction, ToolbarTool, expand_button_rect, toolbar_buttons_for,
     toolbar_card_rect, toolbar_middle_range,
@@ -275,26 +274,6 @@ pub fn draw_active_panel(
         } => draw_pieces_panel(
             canvas, painter, layout, palette, pieces, selected, *scroll_y,
         ),
-        ActivePanel::Voice {
-            holding,
-            recognizing,
-            target,
-            action_label,
-            levels,
-        } => {
-            draw_voice_panel(
-                canvas,
-                painter,
-                layout,
-                palette,
-                *holding,
-                *recognizing,
-                *target,
-                action_label,
-                levels,
-            );
-            0.0
-        }
     }
 }
 
@@ -318,7 +297,6 @@ pub fn panel_body_contains(layout: &KeyboardLayout, panel: &ActivePanel, px: f32
         ActivePanel::LayoutPicker
         | ActivePanel::Edit { .. }
         | ActivePanel::Functions { .. }
-        | ActivePanel::Voice { .. }
         | ActivePanel::None => false,
     }
 }
@@ -372,7 +350,6 @@ pub fn compute_panel_max_scroll(
         ActivePanel::LayoutPicker
         | ActivePanel::Edit { .. }
         | ActivePanel::Functions { .. }
-        | ActivePanel::Voice { .. }
         | ActivePanel::None => 0.0,
     }
 }
@@ -458,10 +435,5 @@ pub fn hit_test_panel(
         ActivePanel::Pieces {
             pieces, scroll_y, ..
         } => hit_pieces_panel(layout, pieces, *scroll_y, painter, palette, px, py),
-        ActivePanel::Voice {
-            holding,
-            recognizing,
-            ..
-        } => hit_voice_panel(layout, *holding, *recognizing, px, py),
     }
 }

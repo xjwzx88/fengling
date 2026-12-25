@@ -3,20 +3,10 @@
 use std::ffi::{CStr, c_char};
 
 mod api;
-pub(crate) mod cloud_bridge;
 pub(crate) mod guard;
 mod handle;
 mod types;
 
-pub use api::chat::{
-    qj_chat_connection_test, qj_chat_failure, qj_chat_feed, qj_chat_free, qj_chat_request_json,
-    qj_chat_result, qj_chat_translate,
-};
-pub use api::cloud::{
-    qj_mobile_prediction_active, qj_mobile_push_gloss_response, qj_mobile_push_prediction_response,
-    qj_mobile_set_cloud_bridge, qj_mobile_take_gloss_request_json,
-    qj_mobile_take_prediction_request_json,
-};
 pub use api::config::{
     qj_mobile_set_clipboard_limit, qj_mobile_set_code_highlight, qj_mobile_set_code_input_mode,
     qj_mobile_set_contacts_with_details, qj_mobile_set_delete_gestures,
@@ -56,10 +46,8 @@ pub use api::panel::{
 };
 pub use api::top_bar::{
     qj_mobile_close_top_bar, qj_mobile_extra_top_height_pt, qj_mobile_has_top_bar,
-    qj_mobile_open_clip_editor, qj_mobile_open_phrase_editor, qj_mobile_open_translate_bar,
-    qj_mobile_set_translate_error, qj_mobile_set_translate_result,
+    qj_mobile_open_clip_editor, qj_mobile_open_phrase_editor,
 };
-pub use api::voice::{qj_mobile_commit_voice, qj_mobile_voice_hold_fallback};
 pub use handle::QjMobileHandle;
 pub use types::{
     QJ_HAPTIC_HOLD, QJ_HAPTIC_NONE, QJ_HAPTIC_TAP, QjCommand, QjCommandKind, QjDirtyRect,

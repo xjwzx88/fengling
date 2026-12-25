@@ -3,9 +3,8 @@
 use qingjian_platform::NumpadDigit;
 
 use crate::support::{
-    CAPS, ENGLISH, KeyEvent, KeyModifiers, KeyOutcome, Router, RouterConfig, TRANSLATE, WIN, digit,
-    digit_with, preedit, press, router_asking_with, router_with, slot_of, type_english,
-    type_letters,
+    CAPS, ENGLISH, KeyEvent, KeyModifiers, KeyOutcome, Router, RouterConfig, WIN, digit, preedit,
+    press, router_asking_with, router_with, slot_of, type_english, type_letters,
 };
 
 fn keypad(n: u32, modifiers: KeyModifiers) -> KeyEvent {
@@ -58,17 +57,11 @@ fn direct_keypad_digits_keep_input_order_until_space_or_enter() {
 }
 
 #[test]
-fn direct_does_not_change_main_digits_or_translation_shortcuts() {
+fn direct_does_not_change_main_digits() {
     let mut router = direct_router();
     let (_, _, frame) = type_letters(&mut router, "nihao");
     let n = slot_of(&frame, "你好");
     assert_eq!(press(&mut router, digit(n)).1.as_deref(), Some("你好"));
-    let (_, _, frame) = type_letters(&mut router, "nihao");
-    let n = slot_of(&frame, "你好");
-    assert_eq!(
-        press(&mut router, digit_with(n, TRANSLATE)).1.as_deref(),
-        Some("hello")
-    );
 }
 
 #[test]

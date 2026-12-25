@@ -52,7 +52,6 @@ import app.qingjian.inputmethod.keyboard.setContacts
 import app.qingjian.inputmethod.keyboard.setGameKeyboard
 import app.qingjian.inputmethod.keyboard.setHasSelection
 import app.qingjian.inputmethod.keyboard.setInputContext
-import app.qingjian.inputmethod.keyboard.syncCloud
 import app.qingjian.inputmethod.panel.CursorMove
 import app.qingjian.inputmethod.panel.CursorMover
 import app.qingjian.inputmethod.panel.PanelActions
@@ -72,9 +71,7 @@ import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.ToolbarTool
 import app.qingjian.inputmethod.settings.home.MainActivity
 import app.qingjian.inputmethod.theme.Palette
-import app.qingjian.inputmethod.translate.QuickTranslate
 import app.qingjian.inputmethod.verification.Presenter
-import app.qingjian.inputmethod.voice.VoiceInput
 import org.json.JSONObject
 
 /** 输入法服务：管生命周期、设置与视图，输入逻辑在 [Composer]。 */
@@ -90,11 +87,8 @@ class QingjianInputMethodService :
     /** 删除键按下前快照的光标前文字（上滑清空后撤销可完整恢复含首删字在内的全文）。 */
     internal var beforeRustBackspace: String? = null
     internal val verification = Presenter(this, { rustInlineSuggestions ?: panel?.inlineSuggestions }, { editor != null || rustKeyboard?.hasTopBar() == true })
-    internal val rustTranslate by lazy { RustTranslateBridge(engine) { rustKeyboard } }
 
     internal val game = GameMode(this, this)
-
-    internal lateinit var cloud: CloudServices
 
     /** 当前输入框的回车键文字，见 [enterLabel]。 */
     internal var enterLabel: String? = null
@@ -146,14 +140,9 @@ class QingjianInputMethodService :
         }
     }
 
-    /** 浮在键盘上方接管打字的编辑条（常用语编辑框、快捷翻译）；null 是没开。 */
+    /** 浮在键盘上方接管打字的编辑条（常用语编辑框、剪贴板条编辑）；null 是没开。 */
     private lateinit var editors: FloatingEditors
     internal val editor: FloatingEditor? get() = if (::editors.isInitialized) editors.current else null
-
-    private lateinit var quickTranslate: QuickTranslate
-
-    /** 语音输入：长按空格、工具栏话筒、全面屏底栏的语音键都进它。 */
-    internal lateinit var voice: VoiceInput
 
     /** 返回键关了面板，它的抬起也要吞掉。 */
     private var backConsumed = false
@@ -161,7 +150,7 @@ class QingjianInputMethodService :
     /** 编辑板的选区与方向键（[PanelActions.moveCursor] 等），见 [CursorMover]。 */
     internal val cursor = CursorMover()
 
-    /** 键盘手势的落点（键、滑行、删除键拖删、空格语音），见 [KeyboardGestures]。 */
+    /** 键盘手势的落点（键、滑行、删除键拖删），见 [KeyboardGestures]。 */
     internal lateinit var gestures: KeyboardGestures
 
     /** 自己写设置（拖完高度）时不重建键盘。 */
@@ -189,31 +178,23 @@ class QingjianInputMethodService :
         val initialSettings = Settings.load(this)
         enterSendsMessage = initialSettings.enterSendsMessage
         lastConfigKey = UiConfigKey.from(resources.configuration)
-        engine = Engine(this, lightweight = initialSettings.rustKeyboard) {
+        engine = Engine(this) {
             if (!Settings.load(this).rustKeyboard) {
                 composer.onEngineReady()
             }
-            cloud.sync()
-            cloud.syncVoice()
             contacts.sync()
         }
         contacts = ContactsSync(this, engine) { json, details ->
             rustKeyboard?.setContacts(json, details) ?: -1
         }
-        cloud = CloudServices(this, engine) { cloudJson, glossFillJson ->
-            rustKeyboard?.syncCloud(cloudJson, glossFillJson)
-        }
         composer = Composer(engine, this)
-        quickTranslate = QuickTranslate(engine) { currentInputConnection }
-        editors = FloatingEditors(this, engine, composer, cloud, quickTranslate, EditorsHost(this))
-        voice = VoiceInput(this, engine, VoiceHost(this))
-        gestures = KeyboardGestures(composer, voice)
+        editors = FloatingEditors(this, engine, composer, EditorsHost(this))
+        gestures = KeyboardGestures(composer)
         composer.restoreLanguages(
             Language.of(initialSettings.language, Language.CHINESE),
             Language.of(initialSettings.partner, Language.ENGLISH),
         )
         Settings.preferences(this).registerOnSharedPreferenceChangeListener(settingsListener)
-        cloud.start()
         clipboardWatcher.onChanged = {
             panel?.refreshClipboard()
             rustKeyboard?.refreshClipboard()
@@ -236,7 +217,6 @@ class QingjianInputMethodService :
         contacts.stop()
         ClipboardSync.removeListener(syncListener)
         Settings.preferences(this).unregisterOnSharedPreferenceChangeListener(settingsListener)
-        cloud.stop()
         engine.close()
         super.onDestroy()
     }
@@ -250,8 +230,6 @@ class QingjianInputMethodService :
     }
 
     override fun onCreateInputView(): View {
-        // 键盘重建，开着的语音面板跟着没了
-        voice.cancel()
         panel?.clearInlineSuggestions()
         rustRoot = null
         rustInlineSuggestions?.clear()
@@ -270,7 +248,6 @@ class QingjianInputMethodService :
         window.window?.setNavigationBarIcons(lightBackground = !dark)
         if (settings.rustKeyboard) {
             this.panel = null
-            cloud.sync(settings)
             return createRustInputView(settings, target, gameSettings)
         }
         return createPanelInputView(settings, target, gameSettings)
@@ -348,8 +325,6 @@ class QingjianInputMethodService :
             rustKeyboard?.setGameKeyboard(game.enabledHere)
         }
         rustKeyboard?.setWindowVisible(true)
-        // 网络可能换了（「只在 Wi-Fi 下使用」）
-        cloud.sync()
         // 上次读通讯录时系统给了空结果（「仅在使用中允许」时后台读不到），键盘弹出时再读
         contacts.retryIfEmpty()
         clipboardWatcher.capture()
@@ -385,7 +360,6 @@ class QingjianInputMethodService :
         // 先关掉渲染门控与浮层气泡，再重置会话和通知条，避免退回桌面动画期间向 Surface 提交新帧导致闪烁（#1199）
         hideRustTransientOverlays()
         super.onFinishInputView(finishingInput)
-        voice.cancel()
         closeEditor()
         rustKeyboard?.closeTopBar(confirmTranslate = true)
         panel?.close()
@@ -554,10 +528,8 @@ class QingjianInputMethodService :
     override fun onToolbar(tool: ToolbarTool) = when (tool) {
         ToolbarTool.EMOJI -> openPanel(PanelKind.EMOJI)
         ToolbarTool.KEYBOARDS -> openPanel(PanelKind.KEYBOARDS)
-        ToolbarTool.VOICE -> voiceInput()
         ToolbarTool.SYMBOLS -> openPanel(PanelKind.SYMBOLS)
         ToolbarTool.CLIPBOARD -> clipboard()
-        ToolbarTool.TRANSLATE -> toggleTranslate()
         ToolbarTool.RESIZE -> startResize()
         ToolbarTool.PHRASES -> openPanel(PanelKind.PHRASES)
         ToolbarTool.SWITCH_INPUT_METHOD -> switchInputMethod()
@@ -580,11 +552,6 @@ class QingjianInputMethodService :
     }
 
     override fun closePanel() {
-        // 返回键关的是语音面板：这一段不要了
-        if (voice.active) {
-            voice.cancel()
-            return
-        }
         if (hideRustImagePreview()) return
         val rust = rustKeyboard
         if (rust != null) {
@@ -651,7 +618,7 @@ class QingjianInputMethodService :
 
     /** 面板开着时系统返回键先关面板。 */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val hasPanel = panel?.openPanel != null || voice.active ||
+        val hasPanel = panel?.openPanel != null ||
             rustKeyboard?.hasImagePreview() == true ||
             rustKeyboard?.hasOpenPanel() == true
         if (keyCode == KeyEvent.KEYCODE_BACK && event.repeatCount == 0 && hasPanel) {
@@ -681,7 +648,6 @@ class QingjianInputMethodService :
 
     internal fun onBottomAction(action: BottomAction) = when (action) {
         BottomAction.SWITCH_INPUT_METHOD -> switchInputMethod()
-        BottomAction.VOICE -> voiceInput()
         BottomAction.CLIPBOARD -> clipboard()
         BottomAction.HIDE_KEYBOARD -> onHideKeyboard()
         BottomAction.NONE -> Unit
@@ -711,24 +677,6 @@ class QingjianInputMethodService :
 
     override fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
-    /**
-     * 要先配好才能用的功能（语音、快捷翻译）：在工具栏的位置放一句提示，点它打开 [page]；
-     * 不只弹 toast：toast 一闪就过，也没有去设置的路。键盘没建起来时退回 toast。
-     */
-    internal fun needsSetup(message: String, page: Class<*>) {
-        val rust = rustKeyboard
-        if (rust != null) {
-            closePanel()
-            rust.showNotice(message, page.name, 5000L)
-            return
-        }
-        val bar = panel?.bar ?: return toast(message)
-        closePanel()
-        bar.showNotice(message) {
-            startActivity(Intent(this, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-
     private fun showRustNotice(message: String) {
         if (message.isEmpty()) return
         rustKeyboard?.showNotice(message) ?: toast(message)
@@ -755,15 +703,8 @@ class QingjianInputMethodService :
 
     override fun editClip(index: Int, text: String) = editors.editClip(index, text)
 
-    internal fun toggleTranslate() = editors.toggleTranslate()
-
     private fun closeEditor() {
         if (::editors.isInitialized) editors.close()
-    }
-
-    /** 工具栏的话筒、全面屏底栏的语音键：点一下开始说，说完点「完成」。 */
-    private fun voiceInput() {
-        voice.start(holding = false)
     }
 
     override fun hideKeyboard() = onHideKeyboard()

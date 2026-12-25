@@ -116,9 +116,6 @@ impl Session {
             }
             return self.refresh(commit);
         }
-        if let Some(commit) = self.select_sentence(index) {
-            return self.refresh(commit);
-        }
         let Some(candidate) = self.candidates.items.get(index).cloned() else {
             return self.refresh(String::new());
         };

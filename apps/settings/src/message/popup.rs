@@ -12,7 +12,6 @@ pub enum Popup {
     /// 形码方案：关、内置五笔、用户目录里的方案。
     Code,
     AutoPhraseLength,
-    LearningLanguage,
     /// 输出字形：简体与三档繁体。
     Traditional,
     /// 候选后面一次最多几个 emoji。
@@ -31,8 +30,6 @@ pub enum Popup {
     ThirdInput,
     /// 导入的词库、码表那一行的「…」：第几本（[`crate::library::Library::imported`] 里的序号）的导出、移除。
     Entry(Kind, usize),
-    /// 已下载的外语释义表那一行的「…」菜单（`library.glossaries` 里的序号）。
-    GlossaryRow(usize),
     /// 自定义短语页「…」菜单：导入、导出。
     PhrasesTransfer,
     /// 短语弹窗里的候选位置下拉（1–9）。
@@ -49,10 +46,6 @@ pub enum Popup {
     BlockedTransfer,
     /// 屏蔽词表格行尾「…」菜单（行稳定 id、在屏蔽词列表里的下标）。
     BlockedRow(u64, usize),
-    /// 中文词条释义管理页「…」菜单：导入、导出。
-    ChineseGlossTransfer,
-    /// 中文释义表格行尾「…」菜单（行稳定 id、在释义列表里的下标）。
-    GlossRow(u64, usize),
     /// 照 Windows 设置画时几选一的设置行用下拉框（不用分段），按它的本地名区分；菜单建行时当场建。
     Choice(&'static str),
     /// 主题卡片的右键菜单：用户主题里的第几个，指针在窗口里的位置（像素）。

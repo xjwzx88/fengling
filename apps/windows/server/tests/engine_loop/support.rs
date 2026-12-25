@@ -6,7 +6,7 @@ pub use std::path::PathBuf;
 pub use std::sync::{Arc, Mutex};
 
 pub use qingjian_core::sentence::SentenceScorer;
-pub use qingjian_core::{Language, ModeKeys, ShuangpinScheme};
+pub use qingjian_core::{ModeKeys, ShuangpinScheme};
 pub use qingjian_platform::protocol::{
     ClientMessage, Frame, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ScreenRect,
     ServerMessage, SessionId,
@@ -86,9 +86,7 @@ pub fn router_asking_with(config: RouterConfig) -> Router {
 pub fn router_in(config: RouterConfig, app: Option<String>) -> Router {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let dict = root.join("assets/sample/dict.tsv");
-    let glossary = root.join("assets/sample/glossary-en.tsv");
     let mut engine = assembly::assemble(&AssemblySpec {
-        glossary: Some((Language::English, glossary)),
         english: Some(root.join("assets/sample/english.tsv")),
         ..AssemblySpec::new(dict)
     })

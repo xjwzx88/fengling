@@ -3,7 +3,6 @@
 use crate::panel::ToolbarTool;
 use crate::panel::state::catalog_kind::CatalogKind;
 use crate::panel::state::edit_tile::EditTile;
-use crate::panel::voice::{VOICE_WAVE_BARS, VoiceTarget};
 
 /// 当前盖在键盘区域上的全自绘面板状态。
 #[derive(Debug, Clone, PartialEq)]
@@ -120,23 +119,6 @@ pub enum ActivePanel {
         max_scroll_y: f32,
     },
 
-    /// 全自绘语音输入面板（波形 + 左右撤回/发送弧区 + 话筒/收起/回键盘）。
-    Voice {
-        /// 是否由长按空格触发（松手按 `target` 决定撤回或发送）。
-        holding: bool,
-
-        /// 说完了，正在等最终识别结果。
-        recognizing: bool,
-
-        /// 手指当前命中的拖选区。
-        target: VoiceTarget,
-
-        /// 右侧动作区文案（如「发送」「搜索」「完成」）。
-        action_label: String,
-
-        /// 最近 24 帧音量水平（0.0..=1.0），从右往左流动。
-        levels: [f32; VOICE_WAVE_BARS],
-    },
 }
 
 impl ActivePanel {
@@ -212,17 +194,6 @@ impl ActivePanel {
             selected: vec![false; len],
             scroll_y: 0.0,
             max_scroll_y: 0.0,
-        }
-    }
-
-    /// 构造语音输入面板态。
-    pub fn voice(holding: bool, action_label: impl Into<String>) -> Self {
-        Self::Voice {
-            holding,
-            recognizing: false,
-            target: VoiceTarget::None,
-            action_label: action_label.into(),
-            levels: [0.0; VOICE_WAVE_BARS],
         }
     }
 }

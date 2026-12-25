@@ -29,8 +29,6 @@ const TAG_TYPO: [u8; 4] = *b"TYPO";
 const TAG_TDAY: [u8; 4] = *b"TDAY";
 const TAG_DEMO: [u8; 4] = *b"DEMO";
 const TAG_DDAY: [u8; 4] = *b"DDAY";
-const TAG_CLOD: [u8; 4] = *b"CLOD";
-const TAG_CDAY: [u8; 4] = *b"CDAY";
 
 /// 导入 `.qjz` 输入习惯的合并结果。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -271,35 +269,13 @@ impl FrequencyLearner {
             }
         }
 
-        // 9. 已删除的联想：并集、日期取晚
-        for text in &incoming.cloud_blocked {
-            let inc_day = incoming.cloud_blocked_days.get(text).copied();
-            if self.cloud_blocked.contains(text) {
-                existing += 1;
-                if let Some(day) = inc_day {
-                    let slot = self.cloud_blocked_days.entry(text.clone()).or_insert(0);
-                    if day > *slot {
-                        *slot = day;
-                        self.cloud_blocked_dirty = true;
-                    }
-                }
-            } else {
-                self.cloud_blocked.insert(text.clone());
-                if let Some(day) = inc_day {
-                    self.cloud_blocked_days.insert(text.clone(), day);
-                }
-                self.cloud_blocked_dirty = true;
-                added += 1;
-            }
-        }
-
         ImportHabitsReport { added, existing }
     }
 
     fn from_container(container: &Container) -> Result<Self, LearningError> {
         let tags = [
             TAG_FREQ, TAG_FDAY, TAG_WORD, TAG_CODE, TAG_NGRM, TAG_CHCE, TAG_ENGL, TAG_EDAY,
-            TAG_TYPO, TAG_TDAY, TAG_DEMO, TAG_DDAY, TAG_CLOD, TAG_CDAY,
+            TAG_TYPO, TAG_TDAY, TAG_DEMO, TAG_DDAY,
         ];
         let mut sections = Vec::new();
         for tag in tags {
@@ -355,12 +331,6 @@ impl FrequencyLearner {
         }
         if let Some(s) = get(TAG_DDAY) {
             self.load_demoted_days(s);
-        }
-        if let Some(s) = get(TAG_CLOD) {
-            self.load_cloud_blocked(s);
-        }
-        if let Some(s) = get(TAG_CDAY) {
-            self.load_cloud_blocked_days(s);
         }
     }
 
@@ -434,15 +404,6 @@ impl FrequencyLearner {
             }
         }
 
-        let mut clod = String::new();
-        let mut cday = String::new();
-        for text in &self.cloud_blocked {
-            clod.push_str(&format!("{text}\n"));
-            if let Some(&day) = self.cloud_blocked_days.get(text) {
-                cday.push_str(&format!("{text}\t{day}\n"));
-            }
-        }
-
         vec![
             (TAG_FREQ, freq),
             (TAG_FDAY, fday),
@@ -456,8 +417,6 @@ impl FrequencyLearner {
             (TAG_TDAY, tday),
             (TAG_DEMO, demo),
             (TAG_DDAY, dday),
-            (TAG_CLOD, clod),
-            (TAG_CDAY, cday),
         ]
     }
 }

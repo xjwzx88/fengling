@@ -94,7 +94,8 @@ mod tests {
         let merged = import_settings(HERE, other).unwrap();
         let config: crate::Config = toml::from_str(&merged).unwrap();
         assert_eq!(config.general.page_size(), 7);
-        assert_eq!(config.predict.api_key.as_deref(), Some("sk-here"));
+        assert!(merged.contains("sk-here"));
+        assert!(!merged.contains("sk-other"));
         assert_eq!(
             (config.status_bar.x, config.status_bar.y),
             (Some(10), Some(20))

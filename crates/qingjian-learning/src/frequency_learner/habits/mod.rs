@@ -27,18 +27,15 @@ pub enum HabitKind {
     Demoted,
     /// 纠错（接受过的音节拼写纠正）。
     Typo,
-    /// 已删除的联想（在候选中删掉的云联想，删掉记录后可再次出现）。
-    CloudBlocked,
 }
 
 impl HabitKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 5] = [
         Self::Made,
         Self::Chosen,
         Self::English,
         Self::Demoted,
         Self::Typo,
-        Self::CloudBlocked,
     ];
 }
 
@@ -57,8 +54,6 @@ pub enum HabitKey {
     Demoted { input: String, text: String },
     /// 纠错（敲错的, 正确的）。
     Typo { typed: String, intended: String },
-    /// 已删除的云联想词句。
-    CloudBlocked(String),
 }
 
 /// 设置页表格里展示的一条输入习惯。
@@ -116,10 +111,6 @@ pub enum HabitSnapshot {
         intended: String,
         decay: Decay,
     },
-    CloudBlocked {
-        text: String,
-        day: Option<u64>,
-    },
 }
 
 impl HabitSnapshot {
@@ -145,16 +136,6 @@ impl FrequencyLearner {
             self.typos.remove(typed);
         }
         self.typos_dirty |= removed;
-        removed
-    }
-
-    /// 删掉一条已屏蔽的云联想词句，让该联想以后可以再次出现。
-    pub fn unblock_cloud(&mut self, text: &str) -> bool {
-        let removed = self.cloud_blocked.remove(text);
-        if removed {
-            self.cloud_blocked_days.remove(text);
-            self.cloud_blocked_dirty = true;
-        }
         removed
     }
 
@@ -330,17 +311,6 @@ impl FrequencyLearner {
             }
         }
 
-        // 7. 已删除的联想
-        for text in &self.cloud_blocked {
-            entries.push(HabitEntry {
-                key: HabitKey::CloudBlocked(text.clone()),
-                kind: HabitKind::CloudBlocked,
-                word: text.clone(),
-                keys: String::new(),
-                day: self.cloud_blocked_days.get(text).copied(),
-            });
-        }
-
         entries.sort_by(|a, b| b.day.cmp(&a.day).then_with(|| a.word.cmp(&b.word)));
         entries
     }
@@ -476,17 +446,6 @@ impl FrequencyLearner {
                     decay,
                 })
             }
-            HabitKey::CloudBlocked(text) => {
-                if !self.cloud_blocked.contains(text) {
-                    return None;
-                }
-                let day = self.cloud_blocked_days.get(text).copied();
-                self.unblock_cloud(text);
-                Some(HabitSnapshot::CloudBlocked {
-                    text: text.clone(),
-                    day,
-                })
-            }
         }
     }
 
@@ -607,13 +566,6 @@ impl FrequencyLearner {
                     .insert(intended.clone(), *decay);
                 self.typos_dirty = true;
             }
-            HabitSnapshot::CloudBlocked { text, day } => {
-                self.cloud_blocked.insert(text.clone());
-                if let Some(day) = day {
-                    self.cloud_blocked_days.insert(text.clone(), *day);
-                }
-                self.cloud_blocked_dirty = true;
-            }
         }
     }
 
@@ -647,6 +599,5 @@ impl FrequencyLearner {
             + self.english.len()
             + self.demoted_count()
             + self.typo_count_total()
-            + self.cloud_blocked.len()
     }
 }

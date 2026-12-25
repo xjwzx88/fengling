@@ -42,8 +42,6 @@ pub(in crate::frequency_learner) struct SyncState {
     pub(super) typos: TableSync,
 
     pub(super) demoted: TableSync,
-
-    pub(super) cloud_blocked: TableSync,
 }
 
 /// 文件不在为 `None`；别的原因读不到时给 `known`，当它没变。
@@ -148,12 +146,6 @@ impl FrequencyLearner {
                 .iter()
                 .flat_map(|(i, ts)| ts.iter().map(move |(t, &n)| (fp2(i, t), n)))
                 .collect(),
-        };
-        let cloud_path = Self::cloud_blocked_path(&path);
-        self.sync.cloud_blocked = TableSync {
-            main_stamp: file_stamp(&cloud_path),
-            days_stamp: file_stamp(&Self::cloud_blocked_days_path(&path)),
-            keys: self.cloud_blocked.iter().map(|k| (fp1(k), 1)).collect(),
         };
     }
 }

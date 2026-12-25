@@ -22,17 +22,7 @@ impl MobileKeyboard {
         let Some(hit) = self.apply_clipboard_panel_hit(hit, commands) else {
             return;
         };
-        match hit {
-            PanelHit::VoiceCancel => {
-                commands.push(ShellCommand::VoiceCancel);
-            }
-            PanelHit::VoiceFinish { act, hide } => {
-                let _ = self.set_voice_recognizing(true);
-                commands.push(ShellCommand::VoiceFinish { act, hide });
-            }
-            // 其余分支已在上面三组里处理完
-            _ => {}
-        }
+        let _ = hit;
     }
 
     /// 候选网格、键盘选择、符号与表情面板、编辑板里的点按；不是这几块的原样交还。

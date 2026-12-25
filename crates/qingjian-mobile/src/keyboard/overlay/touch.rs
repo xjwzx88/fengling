@@ -10,10 +10,9 @@ use crate::keyboard::overlay::feedback::PanelFeedback;
 use crate::keyboard::overlay::is_repeatable_panel_hit;
 use crate::keyboard::overlay::repeat::PanelRepeat;
 use crate::panel::{
-    ActivePanel, CatalogKind, PanelHit, VoiceTarget, catalog_grid_width, catalog_item_cell_at,
+    ActivePanel, CatalogKind, PanelHit, catalog_grid_width, catalog_item_cell_at,
     catalog_step_category, catalog_tabs_scroll_axis, clipboard_card_at, edit_panel_tile_at,
     hit_test_panel, panel_body_contains, phrase_group_bar_rect, piece_chip_at, remove_clip_entry,
-    voice_target_at,
 };
 use crate::session::ShellCommand;
 
@@ -53,48 +52,7 @@ impl MobileKeyboard {
         fb: &mut PanelFeedback,
     ) -> bool {
         // 按着空格说话中：任意移动更新拖选区（撤回 / 动作），松手立即结算
-        if let ActivePanel::Voice {
-            holding: true,
-            target,
-            ..
-        } = &mut self.panel
-        {
-            match event.phase {
-                TouchPhase::Move => {
-                    let next = voice_target_at(&self.layout, event.x, event.y);
-                    if next != *target {
-                        *target = next;
-                        fb.haptic = next != VoiceTarget::None;
-                        fb.needs_render = true;
-                    }
-                }
-                TouchPhase::Up | TouchPhase::Cancel => {
-                    let final_target = *target;
-                    let cancelled =
-                        event.phase == TouchPhase::Cancel || final_target == VoiceTarget::Cancel;
-                    if let ActivePanel::Voice {
-                        holding,
-                        recognizing,
-                        ..
-                    } = &mut self.panel
-                    {
-                        *holding = false;
-                        *recognizing = !cancelled;
-                    }
-                    if cancelled {
-                        fb.commands.push(ShellCommand::VoiceCancel);
-                    } else {
-                        fb.commands.push(ShellCommand::VoiceFinish {
-                            act: final_target == VoiceTarget::Action,
-                            hide: false,
-                        });
-                    }
-                    fb.needs_render = true;
-                }
-                TouchPhase::Down => {}
-            }
-            return true;
-        }
+        let _ = (event, fb);
         false
     }
 
@@ -218,8 +176,7 @@ impl MobileKeyboard {
                 ActivePanel::None
                 | ActivePanel::LayoutPicker
                 | ActivePanel::Edit { .. }
-                | ActivePanel::Functions { .. }
-                | ActivePanel::Voice { .. } => 0.0,
+                | ActivePanel::Functions { .. } => 0.0,
             };
             let swipe_card = match self.panel {
                 ActivePanel::Clipboard {

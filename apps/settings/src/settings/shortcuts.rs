@@ -23,39 +23,6 @@ impl Settings {
             qingjian_core::ModeKeys::key_string(defaults.mode.question),
         );
         self.write("shortcut", "question_mark", defaults.mode.question_mark);
-        self.write("shortcut", "translation", defaults.translation.key());
-        if Feature::EnterTranslation.here() {
-            self.write("shortcut", "enter_translation", defaults.enter_translation);
-        }
-        self.write(
-            "shortcut",
-            "translation_second",
-            defaults.translation_second.key(),
-        );
-        self.write(
-            "shortcut",
-            "translate_selection",
-            defaults.translate_selection.key_string(),
-        );
-        if Feature::CloudRequestControls.here() {
-            self.write("shortcut", "predict", defaults.predict.key_string());
-        }
-        if Feature::Pronounce.here() {
-            self.write(
-                "shortcut",
-                "pronounce",
-                defaults
-                    .pronounce
-                    .map_or_else(String::new, |combo| combo.key_string()),
-            );
-        }
-        if Feature::TranslatePanel.here() {
-            self.write(
-                "shortcut",
-                "translate_panel",
-                defaults.translate_panel.key_string(),
-            );
-        }
         if Feature::HighlightKeys.here() {
             self.write("shortcut", "highlight_keys", defaults.highlight_keys.key());
         }

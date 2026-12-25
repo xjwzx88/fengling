@@ -1,15 +1,11 @@
 //! 会话设置：输入上下文、方案与选项，词库、释义表与通讯录的挂载与同步。
 
-use std::path::PathBuf;
-
 use qingjian_core::nine_key::Keypad;
 use qingjian_core::{
-    CodeScheme, GlossFiller, Language, NoTranslator, Predictor, ShuangpinScheme, SurroundingText,
-    TraditionalVariant,
+    CodeScheme, GlossFiller, Predictor, ShuangpinScheme, SurroundingText, TraditionalVariant,
 };
 use qingjian_dictionary::{CodeTable, Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
 use qingjian_learning::PhraseBook;
-use qingjian_translate::{Glossary, LayeredTranslator, PersonalGlossary, downloaded_glossary};
 
 use crate::layout::KeyboardMode;
 use crate::session::assembly::MountedFile;
@@ -17,7 +13,6 @@ use crate::session::assembly::WUBI_LOG_KEY;
 use crate::session::assembly::WUBI_TABLE_FILE;
 use crate::session::assembly::list_qj_files;
 use crate::session::assembly::mounted_sig;
-use crate::session::assembly::packed_or_tsv;
 use crate::session::input::InputSession;
 use crate::session::{MobileOptions, ShellCommand};
 
@@ -134,7 +129,6 @@ impl InputSession {
         self.engine
             .set_english_min_position(options.english_min_position);
         self.engine.set_chinese_first(options.chinese_first);
-        self.set_learning_language(options.learning_language());
         self.engine.set_learning(options.learning);
         self.engine.set_vocabulary_enabled(options.vocabulary);
         self.engine
@@ -276,59 +270,6 @@ impl InputSession {
         tracing::info!(count = loaded.len(), "extra dictionaries attached");
         self.engine.set_extra_dictionaries(loaded);
         self.dictionaries = wanted;
-    }
-
-    pub(in crate::session::input) fn set_learning_language(&mut self, language: Option<Language>) {
-        let current = Some(self.engine.learning_language()).filter(|l| *l != Language::Chinese);
-        let next_sig = language.and_then(|lang| self.find_glossary(lang).map(mounted_sig));
-        if current == language && next_sig == self.glossary_sig {
-            return;
-        }
-        let translator: Box<dyn qingjian_core::Translator> = match language {
-            None => Box::new(NoTranslator),
-            Some(lang) => {
-                let Some((path, ..)) = next_sig.as_ref() else {
-                    return;
-                };
-                match Glossary::from_path(lang, path) {
-                    Ok(bundled) => {
-                        if let Some(user_dir) = &self.user_dir {
-                            let personal = PersonalGlossary::open(
-                                lang,
-                                user_dir.join(format!("user-glossary-{}.tsv", lang.code())),
-                            );
-                            Box::new(LayeredTranslator::new(bundled, personal))
-                        } else {
-                            Box::new(bundled)
-                        }
-                    }
-                    Err(error) => {
-                        tracing::warn!(%error, path = %path.display(), "learning language glossary failed to load");
-                        return;
-                    }
-                }
-            }
-        };
-        self.engine.flush_learning();
-        self.engine.set_translator(translator);
-        self.glossary_sig = next_sig;
-    }
-
-    pub(in crate::session::input) fn find_glossary(&self, language: Language) -> Option<PathBuf> {
-        let stem = format!("glossary-{}", language.code());
-        if let Some(user_dir) = &self.user_dir {
-            let downloaded = downloaded_glossary(&user_dir.join("downloads"), language);
-            if downloaded.is_file() {
-                return Some(downloaded);
-            }
-            let legacy = packed_or_tsv(&user_dir.join("glossaries"), &stem);
-            if legacy.is_file() {
-                return Some(legacy);
-            }
-        }
-        let data_dir = self.data_dir.as_ref()?;
-        let bundled = packed_or_tsv(data_dir, &stem);
-        bundled.is_file().then_some(bundled)
     }
 
     /// 同步通讯录联系人到词库引擎（空数组即清空），返回接入的联系人名字数。

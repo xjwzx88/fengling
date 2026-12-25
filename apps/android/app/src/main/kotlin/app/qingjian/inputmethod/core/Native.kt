@@ -17,12 +17,6 @@ internal object Native {
     /** 失败返回 0，原因在 logcat（标签 qingjian）。 */
     external fun create(dataDir: String, userDir: String): Long
 
-    /** 轻量辅助服务句柄（仅语音与快捷翻译，不加载词库、章句模型与候选条字体库）；失败返回 0。 */
-    external fun createService(dataDir: String, userDir: String): Long
-
-    /** 「青简翻译」用的轻量句柄（只能 setCloud / translate / pollTranslation / destroy）；[language] 是学习语言代码。失败返回 0。 */
-    external fun createTranslation(dataDir: String, userDir: String, language: String): Long
-
     external fun destroy(handle: Long)
 
     external fun push(handle: Long, codePoint: Int): String?
@@ -181,33 +175,7 @@ internal object Native {
     /** 常用语改过之后重挂带输入码的那些。 */
     external fun reloadPhrases(handle: Long, userDir: String)
 
-    /** 接上（[settings] 是含密钥的配置 JSON）或断开（null）云端，返回接没接上。 */
-    external fun setCloud(handle: Long, settings: String?): Boolean
-
-    /** 开（[settings] 是含密钥的配置 JSON）或关（null）释义兜底，返回开没开上。 */
-    external fun setGlossFill(handle: Long, settings: String?): Boolean
-
-    /** 这段组句的光标前后文（云联想用），组句开头交一次。 */
-    external fun setSurrounding(handle: Long, before: String, after: String)
-
-    /** 云联想结果插进候选后的一帧 JSON；没有新结果为 null。 */
-    external fun pollPrediction(handle: Long): String?
-
-    /** 快捷翻译发一条；没接云端或文字为空返回 false。 */
-    external fun translate(handle: Long, text: String): Boolean
-
-    /** 快捷翻译按指定双向语言对（[source] ⇄ [target]）发一条；语种无效、两端相同、没接云端或文字为空返回 false。 */
-    external fun translateBetween(handle: Long, text: String, source: String, target: String): Boolean
-
-    /** 译文：null 是还没到，空串是模型没给出内容。 */
-    external fun pollTranslation(handle: Long): String?
-
-    external fun cancelTranslation(handle: Long)
-
-    /** 上屏记不记进输入统计；工具框（快捷翻译、常用语编辑）开着时关。 */
-    external fun setMetered(handle: Long, metered: Boolean)
-
-    /** 私密输入：应用声明不要学习的输入框里不学习、不记统计与生词、不发云端。 */
+    /** 私密输入：应用声明不要学习的输入框里不学习。 */
     external fun setPrivate(handle: Long, private: Boolean)
 
     /**
@@ -215,9 +183,6 @@ internal object Native {
      * 返回收进来的名字数，出错 -1。
      */
     external fun setContacts(handle: Long, contacts: String, details: Boolean): Int
-
-    /** 测试连接，阻塞到有结果（请求自带超时），只能在后台线程调；回 `{ok, message}`。 */
-    external fun cloudTest(settings: String): String?
 
     /** 键盘设置页的选项清单与缺省值（{fuzzy, learning_languages, traditional_variants, …}），不要句柄。 */
     external fun settingChoices(): String?
@@ -259,63 +224,26 @@ internal object Native {
     /** 面板里点了一格，记一次使用（[userDir] 里的 panel-usage.tsv）。 */
     external fun recordPanelUse(userDir: String, item: String)
 
-    /** 输入统计（今天、近 7 天、累计）的 JSON，读 [userDir] 里的统计文件；出错返回 null。 */
-    external fun usageStats(userDir: String): String?
-
-    /** 统计详情页的 JSON（[language] 是学习语言的代码，等级表在 [dataDir]）；出错返回 null。 */
-    external fun statsDetail(dataDir: String, userDir: String, language: String): String?
-
-    /** 生词本：按 [request]（`{language, filter, level, change}` 的 JSON）先改再列，回汇总与筛出的词条；出错返回 null。 */
-    external fun vocabulary(dataDir: String, userDir: String, request: String): String?
-
     /** 导出数据要打包的文件（JSON：[{name, path}]）；出错返回 null。 */
     external fun learningFiles(userDir: String): String?
 
-    /** 删掉输入习惯（[habits]）与生词本（[vocabulary]）的文件，回删掉几个，出错 -1。调之前要先卸下开着的引擎。 */
-    external fun clearLearning(userDir: String, habits: Boolean, vocabulary: Boolean): Int
+    /** 删掉输入习惯（[habits]）的文件，回删掉几个，出错 -1。调之前要先卸下开着的引擎。 */
+    external fun clearLearning(userDir: String, habits: Boolean): Int
 
     /** 词库页：按 [request]（`{import}` 或 `{remove}` 的 JSON，都不带只列）先导入或删除再列，回领域词库、导入的词库与一句结果；出错返回 null。 */
     external fun dictionaries(dataDir: String, userDir: String, request: String): String?
 
     /**
-     * 词库页「可下载的」两组：按 [request]（`{fetch}`、`{download}`、`{cancel}`、`{remove}` 的 JSON，都不带只报进度）
+     * 词库页「可下载的」：按 [request]（`{fetch}`、`{download}`、`{cancel}`、`{remove}` 的 JSON，都不带只报进度）
      * 取清单、开始或取消下载、删掉装好的，回清单、每本的状态与刚装好的；出错返回 null。下载在后台线程，这里马上返回。
      */
     external fun downloads(userDir: String, request: String): String?
-
-    /** 学习语言 [language]（代码，如 `ja`）有没有释义表（随包的或下载的）；首页据此提示去下载。 */
-    external fun hasGlossary(dataDir: String, userDir: String, language: String): Boolean
 
     /** 读取本地缓存的检查更新状态（不联网），回 `{dev, due, checked_at, available, passive_available}` JSON。 */
     external fun updateStatus(userDir: String, currentVersion: String, autoCheck: Boolean, channel: String): String?
 
     /** 阻塞检查一次更新并落盘（只能在后台线程调），回 `{status, available, error}` JSON。 */
     external fun checkUpdate(userDir: String, currentVersion: String, channel: String): String?
-
-    /** 识别出的一段文字上屏（Core 转繁体、记历史与统计），回一帧。 */
-    external fun commitVoice(handle: Long, text: String): String?
-
-    /** 按「语音识别」设置换识别方（[settings] 为 null 是没配）。 */
-    external fun setVoice(handle: Long, settings: String?)
-
-    /** 「语音识别」页的测试连接，阻塞到有结果，只能在后台线程调；回 `{ok, message}`。 */
-    external fun voiceTest(settings: String): String?
-
-    /** Rust 侧的识别方（云端、离线模型）能不能用。 */
-    external fun voiceAvailable(handle: Long): Boolean
-
-    /** Rust 侧识别开始一段；之后交的录音是 [sampleRate] 的单声道 16 位 PCM。 */
-    external fun voiceStart(handle: Long, sampleRate: Int)
-
-    external fun voiceFeed(handle: Long, samples: ShortArray)
-
-    /** 说完了，等最终结果。 */
-    external fun voiceFinish(handle: Long)
-
-    external fun voiceCancel(handle: Long)
-
-    /** 识别的一件事（`{kind, text}`，kind 是 partial / final / error）；没有为 null。 */
-    external fun pollVoice(handle: Long): String?
 
     /** 创建全自绘移动端键盘句柄（`qingjian-mobile`）；失败返回 0。 */
     external fun mobileCreate(
@@ -417,8 +345,6 @@ internal object Native {
 
     external fun mobileSettle(handle: Long): Boolean
 
-    external fun mobileVoiceHoldFallback(handle: Long): Boolean
-
     external fun mobileIsResizing(handle: Long): Boolean
 
     external fun mobileOnResizeDrag(handle: Long, deltaPx: Float, done: Boolean): Boolean
@@ -426,16 +352,6 @@ internal object Native {
     external fun mobileRefreshClipboard(handle: Long): Boolean
 
     external fun mobileReloadPhrases(handle: Long): Boolean
-
-    external fun mobileSetVoiceHoldSpace(handle: Long, enabled: Boolean)
-
-    external fun mobileOpenVoicePanel(handle: Long, holding: Boolean, actionLabel: String)
-
-    external fun mobileCloseVoicePanel(handle: Long)
-
-    external fun mobilePushVoiceLevel(handle: Long, level: Float): Boolean
-
-    external fun mobileSetVoiceRecognizing(handle: Long, recognizing: Boolean): Boolean
 
     external fun mobileSetInputContext(
         handle: Long,
@@ -457,13 +373,7 @@ internal object Native {
 
     external fun mobileHasTopBar(handle: Long): Boolean
 
-    external fun mobileOpenTranslateBar(handle: Long, source: String, target: String): Boolean
-
     external fun mobileCloseTopBar(handle: Long, confirmTranslate: Boolean): Boolean
-
-    external fun mobileSetTranslateResult(handle: Long, seq: Long, translated: String): Boolean
-
-    external fun mobileSetTranslateError(handle: Long, seq: Long, message: String): Boolean
 
     external fun mobileOpenClipboardPanel(handle: Long, phrasesFirst: Boolean)
 
@@ -540,20 +450,6 @@ internal object Native {
     external fun mobileCloseImagePreview(handle: Long): Boolean
 
     external fun mobileHasImagePreview(handle: Long): Boolean
-
-    external fun mobileCommitVoice(handle: Long, text: String): String?
-
-    external fun mobileSetCloud(handle: Long, settingsJson: String?): Boolean
-
-    external fun mobileSetGlossFill(handle: Long, settingsJson: String?): Boolean
-
-    external fun mobileSetMetered(handle: Long, metered: Boolean)
-
-    external fun mobileSetSurrounding(handle: Long, before: String, after: String)
-
-    external fun mobilePredictionActive(handle: Long): Boolean
-
-    external fun mobilePollPrediction(handle: Long): Boolean
 
     external fun mobileSetCodeInputMode(handle: Long, enabled: Boolean)
 

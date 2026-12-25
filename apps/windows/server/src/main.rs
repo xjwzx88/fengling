@@ -7,18 +7,11 @@ mod panic_log;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use qingjian_core::{Engine, Language};
-use qingjian_platform::pronunciations::ENGLISH_PRONUNCIATIONS_FILE;
+use qingjian_core::Engine;
 use qingjian_platform::{Config, ConfigError, LogLevel, UserDirs, resources};
-use qingjian_windows_server::assembly::{glossary_file, learning_language};
 use qingjian_windows_server::{
     AssemblySpec, LanguageModelFiles, Router, RouterConfig, ServerError, assembly, dispatch,
 };
-
-/// 用户数据目录 `%APPDATA%\Qingjian`。非 Windows 拿不到。
-fn user_dir() -> Option<PathBuf> {
-    qingjian_platform::dirs::user_dir()
-}
 
 fn config_path() -> Option<PathBuf> {
     qingjian_platform::dirs::config_path()
@@ -38,14 +31,6 @@ fn load_config() -> Config {
             Config::default()
         }),
         None => Config::default(),
-    }
-}
-
-/// 读密钥：工作目录 `.env`，再叠加 `%APPDATA%\Qingjian\.env`；不覆盖已有环境变量。
-fn load_env() {
-    let _ = dotenvy::dotenv();
-    if let Some(env_file) = user_dir().map(|dir| dir.join(".env")) {
-        let _ = dotenvy::from_path(&env_file);
     }
 }
 
@@ -166,8 +151,6 @@ fn main() -> ExitCode {
     if arguments.next().as_deref() == Some(qingjian_render::preview::FLAG) {
         return ExitCode::from(u8::try_from(theme_preview(arguments.next())).unwrap_or(1));
     }
-    load_env();
-
     // 日志级别取自配置，所以先写模板、读配置，再装日志。
     let template = write_config_template();
     let config = load_config();
@@ -184,7 +167,6 @@ fn main() -> ExitCode {
         Some(Err(error)) => tracing::warn!(%error, "failed to write config template"),
         _ => {}
     }
-    let language = learning_language(&config);
     // 装机布局与 exe 同级，开发布局是仓库 `ime/`；都找不到回落工作目录。
     let root = resources::bundled_root().unwrap_or_else(|| PathBuf::from("."));
     let dict = std::env::var_os("QINGJIAN_DICT")
@@ -194,21 +176,10 @@ fn main() -> ExitCode {
     if let Some(user) = &user {
         user.prepare();
     }
-    let downloads = user.as_ref().map(UserDirs::downloads);
-    let glossary_path = language.and_then(|language| {
-        std::env::var_os("QINGJIAN_GLOSSARY")
-            .map(PathBuf::from)
-            .or_else(|| glossary_file(&root, downloads.as_deref(), language))
-            .filter(|path| path.is_file())
-    });
-    let glossary = language.zip(glossary_path);
     let bundled_dicts_dir = Some(root.join("data/generated/dicts")).filter(|dir| dir.is_dir());
     let bundled_codes_dir = Some(root.join("data/generated/codes")).filter(|dir| dir.is_dir());
     let spec = AssemblySpec {
-        glossary: glossary.clone(),
-        english_glossary: glossary_file(&root, downloads.as_deref(), Language::Chinese),
         english: generated(&root, "english.qj"),
-        english_ipa: generated(&root, ENGLISH_PRONUNCIATIONS_FILE),
         emoji: ["emoji-zh.tsv", "emoji-en.tsv"]
             .into_iter()
             .filter_map(|name| asset(&root, &format!("emoji/{name}")))
@@ -241,9 +212,6 @@ fn main() -> ExitCode {
     // Windows 端此前漏装 custom_phrases（macOS 端 apply_config 有）；失败只记日志不阻塞启动
     if let Err(error) = engine.set_custom_phrases(config.custom_phrases.clone()) {
         tracing::warn!(%error, "custom phrase config not applied");
-    }
-    if let Some(path) = config_path() {
-        engine.set_chinese_glossary(qingjian_platform::load_chinese_glossary(&path));
     }
     // 拼音侧与形码侧在 `configure_schemes` 里一起装配（双拼 / 注音 / 混输都在那）
     engine.set_traditional(config.general.traditional());
@@ -292,11 +260,7 @@ fn main() -> ExitCode {
     engine.set_hold_selections(config.general.hold_selections);
     engine.set_context_memory(config.model.context_memory_seconds);
     engine.log_session(env!("CARGO_PKG_VERSION"), "windows");
-    let usage_path = user
-        .as_ref()
-        .map(|user| user.records().join(qingjian_predict::API_USAGE_FILE));
     qingjian_windows_server::clipboard_process::sync(config.clipboard.enabled);
-    dispatch::attach_cloud(&mut engine, &config.predict, usage_path);
     let router_config = RouterConfig::from(&config);
     let mut router = Router::new(engine, router_config.clone());
     let vietnamese_words = generated(&root, "vietnamese.qj").and_then(|path| {
@@ -309,29 +273,6 @@ fn main() -> ExitCode {
         }
     });
     router.set_vietnamese_words(vietnamese_words);
-    let vietnamese_glossary = generated(&root, "vietnamese-chinese.qj").and_then(|path| {
-        match qingjian_translate::Glossary::from_path(Language::Chinese, &path) {
-            Ok(bundled) => {
-                let personal = user.as_ref().map_or_else(
-                    || qingjian_translate::PersonalGlossary::in_memory(Language::Chinese),
-                    |user| {
-                        qingjian_translate::PersonalGlossary::open(
-                            Language::Chinese,
-                            user.learning().join("user-glossary-input-vi-zh.tsv"),
-                        )
-                    },
-                );
-                Some(qingjian_translate::LayeredTranslator::new(
-                    bundled, personal,
-                ))
-            }
-            Err(error) => {
-                tracing::warn!(%error, path = %path.display(), "vietnamese-chinese glossary unreadable");
-                None
-            }
-        }
-    });
-    router.set_vietnamese_glossary(vietnamese_glossary);
     router.configure_local_model(
         dispatch::ModelDirs {
             downloaded: user.as_ref().map(UserDirs::models),
@@ -355,8 +296,6 @@ fn main() -> ExitCode {
     }
     tracing::info!(
         dict = %dict.display(),
-        glossary = glossary.as_ref().map(|(_, p)| p.display().to_string()).unwrap_or_default(),
-        language = language.map_or("off", |l| l.code()),
         page_size = router_config.page_size,
         page_keys = %format!("{}{}", router_config.page_keys.0, router_config.page_keys.1),
         highlight_keys = router_config.highlight_keys.key(),
@@ -364,7 +303,6 @@ fn main() -> ExitCode {
         appearance = router_config.appearance.key(),
         scheme = %router.scheme_name(),
         fuzzy = config.fuzzy.any(),
-        cloud = config.predict.enabled,
         model = config.model.name.key(),
         model_enabled = config.model.enabled,
         sessions = router.session_count(),

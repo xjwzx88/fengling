@@ -8,7 +8,6 @@ use qingjian_download::{Item, Status};
 
 use crate::i18n::tr;
 use crate::message::Message;
-use crate::stats::language_name;
 use crate::view::Page;
 use crate::view::parts::download::{DownloadStatus, labels, megabytes};
 use crate::view::parts::lists::{index_status_text, license_label, remote_caption};
@@ -22,11 +21,7 @@ pub fn more_dicts(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Rend
         out.push(paragraph(ui, theme, error, None)?);
     }
 
-    let dicts: Vec<&DictEntry> = index
-        .items
-        .iter()
-        .filter(|entry| entry.glossary_language().is_none())
-        .collect();
+    let dicts: Vec<&DictEntry> = index.items.iter().collect();
     let text = index_status_text(&index, dicts.is_empty(), tr("dictionaries.no_downloads"));
     let note = paragraph(ui, theme, &text, None)?;
     let action_label = if matches!(index.status, Status::Failed(_)) && dicts.is_empty() {
@@ -109,6 +104,16 @@ fn by_language<'a>(entries: &[&'a DictEntry]) -> Vec<(String, Vec<&'a DictEntry>
 fn language_label(code: &str) -> String {
     code.parse::<Language>().map_or_else(
         |_| code.to_owned(),
-        |language| language_name(language).to_owned(),
+        |language| {
+            tr(match language {
+                Language::Chinese => "languages.zh",
+                Language::English => "languages.en",
+                Language::Japanese => "languages.ja",
+                Language::Spanish => "languages.es",
+                Language::Vietnamese => "languages.vi",
+                Language::German => "languages.de",
+            })
+            .to_owned()
+        },
     )
 }

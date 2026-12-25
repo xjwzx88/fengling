@@ -13,23 +13,16 @@ import app.qingjian.inputmethod.panel.clipboard.ClipboardPanel
 import app.qingjian.inputmethod.panel.editor.FloatingEditor
 import app.qingjian.inputmethod.panel.editor.PhraseEditor
 import app.qingjian.inputmethod.service.input.Composer
-import app.qingjian.inputmethod.settings.Settings
-import app.qingjian.inputmethod.settings.page.CloudSettingsActivity
 import app.qingjian.inputmethod.theme.Palette
-import app.qingjian.inputmethod.translate.QuickTranslate
-import app.qingjian.inputmethod.translate.TranslateBar
-import app.qingjian.inputmethod.translate.TranslateLanguage
 
 /**
- * 浮在键盘上方接管打字的编辑条生命周期：常用语编辑、剪贴板条编辑与快捷翻译条。
- * 打开期间关闭统计计数（`Engine.setMetered(false)`），收起时恢复并还回原输入框直通态。
+ * 浮在键盘上方接管打字的编辑条生命周期：常用语编辑、剪贴板条编辑。
+ * 收起时还回原输入框直通态。
  */
 class FloatingEditors(
     private val context: Context,
     private val engine: Engine,
     private val composer: Composer,
-    private val cloud: CloudServices,
-    private val quickTranslate: QuickTranslate,
     private val host: Host,
 ) {
     interface Host {
@@ -41,9 +34,7 @@ class FloatingEditors(
         fun showEditor(editor: View?)
         fun showKeyboard()
         fun phrasesChanged()
-        fun needsSetup(message: String, page: Class<*>)
         fun abandonSession()
-        fun setMetered(metered: Boolean)
         fun setCodeInputMode(code: Boolean)
     }
 
@@ -82,7 +73,6 @@ class FloatingEditors(
             },
             onCursorMoved = host::abandonSession,
         )
-        host.setMetered(false)
         current = editor
         host.showEditor(editor)
         host.showKeyboard()
@@ -108,70 +98,14 @@ class FloatingEditors(
             clip = text,
             onCursorMoved = host::abandonSession,
         )
-        host.setMetered(false)
         current = editor
         host.showEditor(editor)
         host.showKeyboard()
     }
 
-    /**
-     * 工具栏的翻译：开快捷翻译条（再点一下收起，译文留着）。没配云端就提示去设置。
-     * 语言对记住上次选择，没选过时默认「中文 ⇄ 学习语言（缺省英语）」。
-     */
-    fun toggleTranslate() {
-        if (current is TranslateBar) {
-            close()
-            return
-        }
-        if (!cloud.sync(translate = true)) {
-            host.needsSetup(context.getString(R.string.translate_needs_setup), CloudSettingsActivity::class.java)
-            return
-        }
-        close()
-        host.closePanel()
-        host.abandonSession()
-        val settings = Settings.load(context)
-        val initialSource = TranslateLanguage.of(settings.translateSource, TranslateLanguage.CHINESE)
-        val defaultTarget = TranslateLanguage.of(settings.inputOptions.learningLanguage, TranslateLanguage.ENGLISH)
-            .takeIf { it != initialSource }
-            ?: if (initialSource == TranslateLanguage.CHINESE) TranslateLanguage.ENGLISH else TranslateLanguage.CHINESE
-        val initialTarget = TranslateLanguage.of(settings.translateTarget, defaultTarget)
-        val bar = TranslateBar(
-            context, Palette.of(context),
-            initialSource = initialSource,
-            initialTarget = initialTarget,
-            onLanguagesChanged = { source, target ->
-                host.writeSettings {
-                    Settings.preferences(context).edit()
-                        .putString(Settings.KEY_TRANSLATE_SOURCE, source.code)
-                        .putString(Settings.KEY_TRANSLATE_TARGET, target.code)
-                        .commit()
-                }
-                quickTranslate.setLanguages(source.code, target.code)
-            },
-            onSource = quickTranslate::onSource,
-            onConfirm = { close() },
-            onCancel = {
-                quickTranslate.discard()
-                close()
-            },
-            onCursorMoved = host::abandonSession,
-        )
-        quickTranslate.setLanguages(bar.sourceLanguage.code, bar.targetLanguage.code)
-        quickTranslate.bar = bar
-        host.setMetered(false)
-        current = bar
-        host.showEditor(bar)
-        host.showKeyboard()
-    }
-
     fun close() {
         if (current == null) return
-        // 快捷翻译收起（确定、再点图标、换输入框）都把已有的译文落定；取消在这之前已经撤掉了
-        if (current is TranslateBar) quickTranslate.finish()
         host.abandonSession()
-        // 编辑条里打的字不进应用，不算「打了多少字」；收起后照常记
-        host.setMetered(true)
         host.setCodeInputMode(false)
         current = null
         composer.directInput = host.wantsDirectInput

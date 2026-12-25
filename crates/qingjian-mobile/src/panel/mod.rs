@@ -17,7 +17,6 @@ mod resize;
 mod state;
 mod symbol_list;
 mod toolbar;
-mod voice;
 
 pub use accessibility::panel_accessibility_nodes;
 pub use catalog::draw::scroll_catalog_panel;
@@ -61,4 +60,3 @@ pub use toolbar::{
     ToolbarAction, ToolbarTool, expand_button_rect, resize_done_rect, toolbar_buttons_for,
     toolbar_card_rect, toolbar_middle_range,
 };
-pub use voice::{VoiceTarget, voice_target_at};

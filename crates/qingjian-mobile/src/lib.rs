@@ -6,7 +6,6 @@
 //! - 对 Android 提供原生 Rust API，对 iOS 导出零 JSON 零拷贝 C ABI（见 `include/qingjian_mobile.h`）。
 
 mod accessibility;
-pub mod cloud;
 mod error;
 pub mod ffi;
 mod gesture;
@@ -43,6 +42,4 @@ pub use session::{
 };
 pub use surface::{KeyboardSurface, SurfaceFrame};
 pub use theme::MobilePalette;
-pub use top_bar::{
-    CLIP_EDITOR_HEIGHT_PT, PHRASE_EDITOR_HEIGHT_PT, TRANSLATE_BAR_HEIGHT_PT, TopBar,
-};
+pub use top_bar::{CLIP_EDITOR_HEIGHT_PT, PHRASE_EDITOR_HEIGHT_PT, TopBar};

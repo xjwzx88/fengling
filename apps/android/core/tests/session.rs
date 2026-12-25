@@ -2,10 +2,9 @@
 use std::path::Path;
 
 use qingjian_android::{Frame, InputOptions, Session};
+use qingjian_core::Engine;
 use qingjian_core::nine_key::Keypad;
-use qingjian_core::{Engine, Language};
 use qingjian_dictionary::Dictionary;
-use qingjian_translate::Glossary;
 
 fn sample(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -14,9 +13,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 }
 
 fn session() -> Session {
-    let glossary = Glossary::from_path(Language::English, sample("glossary-en.tsv")).unwrap();
-    let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap())
-        .with_translator(Box::new(glossary));
+    let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap());
     let code_table =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/sample/wubi86.tsv");
     let user_dir = std::env::temp_dir().join(format!("qingjian-session-{}", std::process::id()));
@@ -79,33 +76,6 @@ fn switching_to_english_commits_typed_letters() {
     let frame = session.set_english_mode(true);
     assert_eq!(frame.commit, "niha");
     assert!(frame.preedit.is_empty());
-}
-
-#[test]
-fn selecting_translation_commits_the_gloss() {
-    let mut session = session();
-    type_keys(&mut session, "kaif");
-    let frame = session.push('a');
-    let index = frame
-        .candidates
-        .iter()
-        .position(|candidate| candidate.text == "开发")
-        .unwrap();
-    let gloss = frame.candidates[index].senses[0].text.clone();
-
-    let frame = session.select_translation(index, 0);
-    assert_eq!(frame.commit, gloss);
-    assert!(frame.preedit.is_empty());
-}
-
-#[test]
-fn missing_sense_leaves_composition_alone() {
-    let mut session = session();
-    type_keys(&mut session, "kaif");
-    session.push('a');
-    let frame = session.select_translation(0, 9);
-    assert!(frame.commit.is_empty());
-    assert_eq!(frame.preedit, "kai'fa");
 }
 
 #[test]
@@ -189,38 +159,6 @@ fn wubi_clear_on_empty_restarts_from_next_letter() {
     on.set_wubi(true, false, true);
     type_keys(&mut on, "xxxxwqvb");
     assert_eq!(on.select(0).commit, "你好");
-}
-
-#[test]
-fn learning_language_off_drops_translations() {
-    let mut session = session();
-    let options = |language: &str| -> InputOptions {
-        serde_json::from_str(&format!(
-            r#"{{"full_width_punctuation":true,"english_in_chinese":true,"chinese_first":false,"learning_language":"{language}"}}"#
-        ))
-        .unwrap()
-    };
-    session.set_options(&options("off"));
-    type_keys(&mut session, "kaifa");
-    let frame = session.set_options(&options("off"));
-    assert!(frame.candidates.iter().all(|c| c.senses.is_empty()));
-
-    let frame = session.set_options(&options("en"));
-    let kaifa = frame.candidates.iter().find(|c| c.text == "开发").unwrap();
-    assert!(!kaifa.senses.is_empty());
-}
-
-#[test]
-fn translation_engine_loads_without_learning_data_and_needs_cloud() {
-    let user_dir =
-        std::env::temp_dir().join(format!("qingjian-translation-{}", std::process::id()));
-    let engine =
-        qingjian_android::assemble_translation(&sample(""), &user_dir, Some(Language::English))
-            .unwrap();
-    assert_eq!(engine.learning_language(), Language::English);
-    let mut session = Session::new(engine, sample("wubi86.tsv"), sample(""), user_dir);
-    // 没接云端时不发
-    assert!(!session.translate("hello"));
 }
 
 fn select_text(session: &mut Session, frame: &Frame, text: &str) -> Frame {

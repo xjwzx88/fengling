@@ -183,8 +183,7 @@ impl MobileKeyboard {
             ActivePanel::None
             | ActivePanel::LayoutPicker
             | ActivePanel::Edit { .. }
-            | ActivePanel::Functions { .. }
-            | ActivePanel::Voice { .. } => {}
+            | ActivePanel::Functions { .. } => {}
         }
     }
 

@@ -11,9 +11,6 @@ pub enum DictKind {
     /// 附加词库（领域、通用大词库、第三方），装进用户 `dicts/`。
     Extra,
 
-    /// 释义表，装进用户 `glossaries/`。
-    Glossary,
-
     /// 词表（英文、越南语），随包装。
     Wordlist,
 

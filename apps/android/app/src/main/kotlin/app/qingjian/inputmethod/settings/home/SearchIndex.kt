@@ -9,13 +9,10 @@ import app.qingjian.inputmethod.settings.page.AppearanceActivity
 import app.qingjian.inputmethod.settings.page.CandidatesActivity
 import app.qingjian.inputmethod.settings.page.ClipboardSettingsActivity
 import app.qingjian.inputmethod.settings.page.ClipboardSyncActivity
-import app.qingjian.inputmethod.settings.page.CloudSettingsActivity
 import app.qingjian.inputmethod.settings.page.DictionariesActivity
 import app.qingjian.inputmethod.settings.page.GameKeyboardActivity
 import app.qingjian.inputmethod.settings.page.InputSettingsActivity
 import app.qingjian.inputmethod.settings.page.KeyboardSettingsActivity
-import app.qingjian.inputmethod.settings.page.VocabularyActivity
-import app.qingjian.inputmethod.settings.page.VoiceSettingsActivity
 
 /**
  * 首页搜索的索引：每页能搜到的设置项（标题与说明）。标题命中排在前面，只有说明命中的摘出说明里那一段。
@@ -31,12 +28,6 @@ object SearchIndex {
 
     private val items: List<Item> by lazy {
         page(
-            MainActivity::class.java, R.string.app_name,
-            R.string.learning_language_title to R.string.learning_language_note,
-        ) + page(
-            VocabularyActivity::class.java, R.string.tab_vocabulary,
-            R.string.vocabulary_record_title to R.string.vocabulary_record_note,
-        ) + page(
             InputSettingsActivity::class.java, R.string.page_input,
             R.string.section_layout to null,
             R.string.spelling_correction_title to R.string.spelling_correction_note,
@@ -83,7 +74,6 @@ object SearchIndex {
             R.string.long_press_upper_title to R.string.long_press_upper_note,
             R.string.flick_clear_title to R.string.flick_clear_note,
             R.string.space_cursor_title to R.string.space_cursor_note,
-            R.string.voice_hold_space_title to R.string.voice_hold_space_note,
             R.string.keep_chinese_title to R.string.keep_chinese_note,
             R.string.page_game_keyboard to R.string.game_link_note,
         ) + page(
@@ -101,7 +91,6 @@ object SearchIndex {
             R.string.section_domains to R.string.domains_note,
             R.string.section_imported to R.string.imported_note,
             R.string.section_download_dicts to null,
-            R.string.section_download_glossaries to R.string.download_glossaries_note,
             R.string.contacts_title to R.string.contacts_note,
             R.string.contact_details_title to R.string.contact_details_note,
         ) + page(
@@ -115,19 +104,6 @@ object SearchIndex {
             R.string.sync_enabled_title to R.string.sync_enabled_note,
             R.string.sync_neon_title to R.string.sync_neon_note,
             R.string.sync_device_name to null,
-        ) + page(
-            CloudSettingsActivity::class.java, R.string.section_cloud,
-            R.string.cloud_base_url to null,
-            R.string.cloud_model to null,
-            R.string.cloud_key to R.string.cloud_note,
-            R.string.cloud_predict_title to R.string.cloud_predict_note,
-            R.string.cloud_wifi_only_title to R.string.cloud_wifi_only_note,
-            R.string.gloss_fill_title to R.string.gloss_fill_note,
-        ) + page(
-            VoiceSettingsActivity::class.java, R.string.page_voice,
-            R.string.voice_provider to null,
-            R.string.voice_resource to null,
-            R.string.voice_key to null,
         ) + page(
             AdvancedActivity::class.java, R.string.page_advanced,
             R.string.export_title to R.string.export_short_note,

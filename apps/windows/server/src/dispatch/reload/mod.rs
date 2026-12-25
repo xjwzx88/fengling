@@ -10,9 +10,7 @@ use qingjian_render::ThemeLibrary;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use qingjian_core::{Engine, Language, NoGlossFiller, NoPredictor, NoTranslator};
 use qingjian_platform::Config;
-use qingjian_predict::{API_USAGE_FILE, CloudGlossFiller, CloudPredictor, PredictConfig};
 
 pub(super) use self::state::ConfigReload;
 pub use self::state::DataDirs;
@@ -23,76 +21,11 @@ pub(super) const CONFIG_POLL_INTERVAL: Duration = Duration::from_secs(1);
 /// 检查更新的结果文件名，在用户数据目录下（见 `qingjian-update::UpdateState`）。
 const UPDATE_STATE_FILE: &str = "update.json";
 use super::{Router, RouterConfig};
-use crate::assembly;
 
 fn mtime(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path)
         .and_then(|meta| meta.modified())
         .ok()
-}
-
-/// 按 `[predict]` 接云联想与释义兜底；关着或缺密钥就退回本地实现。启动与热加载共用。
-pub fn attach_cloud(engine: &mut Engine, predict: &PredictConfig, usage_path: Option<PathBuf>) {
-    if !predict.enabled {
-        tracing::info!("云联想未开启（[predict] enabled = false）");
-        engine.set_predictor(Box::new(NoPredictor));
-        engine.set_gloss_filler(Box::new(NoGlossFiller));
-        return;
-    }
-    match CloudPredictor::new_with_usage(predict, usage_path.clone()) {
-        Ok(predictor) => {
-            engine.set_predictor(Box::new(predictor));
-            tracing::info!(model = %predict.model, "云联想已接入");
-        }
-        Err(error) => {
-            tracing::warn!(%error, "云联想接入失败（缺 API key？），退回本地候选");
-            engine.set_predictor(Box::new(NoPredictor));
-        }
-    }
-    if predict.enabled {
-        match CloudGlossFiller::new_with_usage(predict, usage_path) {
-            Ok(filler) => engine.set_gloss_filler(Box::new(filler)),
-            Err(error) => {
-                tracing::warn!(%error, "释义兜底未启用");
-                engine.set_gloss_filler(Box::new(NoGlossFiller));
-            }
-        }
-    } else {
-        engine.set_gloss_filler(Box::new(NoGlossFiller));
-    }
-}
-
-/// 学习语言变了就换释义表：关是不翻译；换语言重装随包 + 个人释义表，没有这门语言的表或装不上就保持原样。
-/// 换成功（或关掉）返回 true。
-fn swap_translator(
-    engine: &mut Engine,
-    language: Option<Language>,
-    root: &Path,
-    dirs: &DataDirs,
-) -> bool {
-    let Some(language) = language else {
-        engine.set_translator(Box::new(NoTranslator));
-        tracing::info!("学习语言已关，不显示译文");
-        return true;
-    };
-    let Some(path) = assembly::glossary_file(root, dirs.downloads().as_deref(), language) else {
-        tracing::warn!(
-            language = language.code(),
-            "没有这门语言的释义表，学习语言不变"
-        );
-        return false;
-    };
-    match assembly::load_glossary(language, &path, dirs.learning().as_deref()) {
-        Ok(glossary) => {
-            tracing::info!(language = language.code(), "释义表已切换");
-            engine.set_translator(Box::new(glossary));
-            true
-        }
-        Err(error) => {
-            tracing::warn!(%error, "释义表加载失败，学习语言不变");
-            false
-        }
-    }
 }
 
 impl Router {
@@ -120,17 +53,15 @@ impl Router {
         &mut self,
         config: &Config,
         config_path: PathBuf,
-        root: PathBuf,
+        _root: PathBuf,
         dirs: DataDirs,
     ) {
         let last_mtime = mtime(&config_path);
         let phrases_mtime = mtime(&qingjian_platform::phrases_path(&config_path));
         let blocked_mtime = mtime(&qingjian_platform::blocked_words_path(&config_path));
-        let chinese_gloss_mtime = mtime(&qingjian_platform::chinese_gloss_path(&config_path));
         let code_files = dirs.code_snapshot();
         let code_word_files = dirs.code_word_snapshot();
         let dictionary_files = dirs.dict_snapshot();
-        let glossary_files = dirs.glossary_snapshot();
         let updates = dirs.user.as_ref().map(|user| {
             qingjian_update::Checker::new(
                 user.cache().join(UPDATE_STATE_FILE),
@@ -140,20 +71,15 @@ impl Router {
         self.reload = Some(ConfigReload {
             config_path,
             last_check: Instant::now(),
-            root,
             dirs,
             code_files,
             code_word_files,
             last_mtime,
             phrases_mtime,
             blocked_mtime,
-            chinese_gloss_mtime,
-            applied_predict: config.predict.clone(),
             applied_dictionaries: config.dictionaries.clone(),
             applied_aux_code: config.aux_code.clone(),
             dictionary_files,
-            glossary_files,
-            applied_language: assembly::learning_language(config),
             update: config.update.clone(),
             updates,
         });
@@ -180,12 +106,6 @@ impl Router {
             self.engine
                 .set_extra_dictionaries(reload.load_dictionaries());
             reload.dictionary_files = files;
-        }
-        // 设置页下载装上（或更新了）释义表：英→中表与配置里的学习语言都按新文件重装
-        let glossaries = reload.dirs.glossary_snapshot();
-        if glossaries != reload.glossary_files {
-            reload.glossary_files = glossaries;
-            self.reload_glossaries();
         }
         // 用户主题文件改了：戳变了设置就不等，UI 线程重读主题当场换上（边改主题边看效果）
         if let Some(dir) = qingjian_platform::dirs::themes_dir() {
@@ -217,12 +137,6 @@ impl Router {
             reload.blocked_mtime = current;
             changed
         };
-        let chinese_gloss_changed = {
-            let current = mtime(&qingjian_platform::chinese_gloss_path(&reload.config_path));
-            let changed = current != reload.chinese_gloss_mtime;
-            reload.chinese_gloss_mtime = current;
-            changed
-        };
         // 用户 `codes/` 或 `schemes/` 下的文件增删或更新（设置页刚导入 / 移除一张码表、改了辅码方案）：不必等配置改动，下一拍就生效
         let codes_changed = {
             let current = reload.dirs.code_snapshot();
@@ -239,11 +153,6 @@ impl Router {
         let path = reload.config_path.clone();
         if codes_changed {
             self.reload_aux_codes();
-        }
-        if chinese_gloss_changed {
-            self.engine
-                .set_chinese_glossary(qingjian_platform::load_chinese_glossary(&path));
-            tracing::info!("chinese glossary reloaded");
         }
         if blocked_changed {
             self.engine
@@ -271,29 +180,6 @@ impl Router {
                 tracing::info!("配置已热加载");
             }
             Err(error) => tracing::error!(%error, "配置热加载解析失败，保持原配置"),
-        }
-    }
-
-    /// 下载的释义表变了：英→中表重装；学习语言按当前配置重新换一次表（之前缺表没换成的这次能换上）。
-    fn reload_glossaries(&mut self) {
-        let Some(reload) = &mut self.reload else {
-            return;
-        };
-        let downloads = reload.dirs.downloads();
-        // 下载的删了、又没随包的：英文候选右侧留空
-        let english =
-            assembly::glossary_file(&reload.root, downloads.as_deref(), Language::Chinese)
-                .and_then(|path| assembly::load_english_glossary(&path));
-        match english {
-            Some(glossary) => self.engine.set_english_translator(Box::new(glossary)),
-            None => self.engine.set_english_translator(Box::new(NoTranslator)),
-        }
-        let language = match Config::load(&reload.config_path) {
-            Ok(config) => assembly::learning_language(&config),
-            Err(_) => reload.applied_language,
-        };
-        if swap_translator(&mut self.engine, language, &reload.root, &reload.dirs) {
-            reload.applied_language = language;
         }
     }
 
@@ -405,21 +291,6 @@ impl Router {
             return;
         };
         reload.update = config.update.clone();
-        if config.predict != reload.applied_predict {
-            let usage_path = reload
-                .dirs
-                .user
-                .as_ref()
-                .map(|user| user.records().join(API_USAGE_FILE));
-            attach_cloud(&mut self.engine, &config.predict, usage_path);
-            reload.applied_predict = config.predict.clone();
-        }
-        let language = assembly::learning_language(config);
-        if language != reload.applied_language
-            && swap_translator(&mut self.engine, language, &reload.root, &reload.dirs)
-        {
-            reload.applied_language = language;
-        }
         if config.dictionaries != reload.applied_dictionaries {
             reload.applied_dictionaries = config.dictionaries.clone();
             self.engine

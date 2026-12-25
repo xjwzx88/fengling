@@ -237,7 +237,7 @@ fn update_control(
     let Some(remote) = index
         .items
         .iter()
-        .find(|item| item.glossary_language().is_none() && item.stem() == entry.stem)
+        .find(|item| item.stem() == entry.stem)
     else {
         return Ok(None);
     };

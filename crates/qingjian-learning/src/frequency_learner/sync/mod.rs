@@ -110,16 +110,6 @@ impl FrequencyLearner {
             changed |= self.sync_demoted(&table, now);
         }
 
-        let table = Self::cloud_blocked_path(&path);
-        let now = file_stamp_or(&table, self.sync.cloud_blocked.main_stamp);
-        if vanished(self.sync.cloud_blocked.main_stamp, now) {
-            self.clear_cloud_blocked();
-            self.sync.cloud_blocked = TableSync::default();
-            changed = true;
-        } else {
-            changed |= self.sync_cloud_blocked(&table, now);
-        }
-
         changed
     }
 
@@ -602,60 +592,4 @@ impl FrequencyLearner {
         changed
     }
 
-    fn sync_cloud_blocked(&mut self, path: &Path, main_now: FileStamp) -> bool {
-        let days_path = Self::cloud_blocked_days_path(path);
-        let days_now = file_stamp_or(&days_path, self.sync.cloud_blocked.days_stamp);
-        if main_now == self.sync.cloud_blocked.main_stamp
-            && days_now == self.sync.cloud_blocked.days_stamp
-        {
-            return false;
-        }
-        let mut ext = FrequencyLearner::default();
-        match read_text_lossy(path) {
-            Ok(Some(source)) => ext.load_cloud_blocked(&source),
-            Ok(None) => {}
-            Err(error) => {
-                tracing::warn!(%error, "failed to reload cloud blocked list during sync");
-                return false;
-            }
-        }
-        if let Ok(Some(days)) = read_text_lossy(&days_path) {
-            ext.load_cloud_blocked_days(&days);
-        }
-        let ext_keys: HashMap<u64, u32> = ext.cloud_blocked.iter().map(|k| (fp1(k), 1)).collect();
-        let mut changed = false;
-        self.cloud_blocked.retain(|text| {
-            let fp = fp1(text);
-            let keep =
-                !self.sync.cloud_blocked.keys.contains_key(&fp) || ext_keys.contains_key(&fp);
-            if !keep {
-                self.cloud_blocked_days.remove(text);
-                changed = true;
-            }
-            keep
-        });
-        for text in ext.cloud_blocked {
-            let fp = fp1(&text);
-            let ext_day = ext.cloud_blocked_days.get(&text).copied();
-            if self.cloud_blocked.contains(&text) {
-                if let Some(day) = ext_day {
-                    let entry = self.cloud_blocked_days.entry(text).or_insert(0);
-                    if day > *entry {
-                        *entry = day;
-                        changed = true;
-                    }
-                }
-            } else if !self.sync.cloud_blocked.keys.contains_key(&fp) {
-                self.cloud_blocked.insert(text.clone());
-                if let Some(day) = ext_day {
-                    self.cloud_blocked_days.insert(text, day);
-                }
-                changed = true;
-            }
-        }
-        self.sync.cloud_blocked.main_stamp = main_now;
-        self.sync.cloud_blocked.days_stamp = days_now;
-        self.sync.cloud_blocked.keys = ext_keys;
-        changed
-    }
 }

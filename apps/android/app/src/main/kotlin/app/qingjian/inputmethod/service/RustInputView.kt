@@ -19,7 +19,6 @@ import app.qingjian.inputmethod.keyboard.setGameKeyboard
 import app.qingjian.inputmethod.keyboard.setHasSelection
 import app.qingjian.inputmethod.keyboard.setInputContext
 import app.qingjian.inputmethod.keyboard.setToolsReplaced
-import app.qingjian.inputmethod.keyboard.syncCloud
 import app.qingjian.inputmethod.keyboard.triggerSyncNeon
 import app.qingjian.inputmethod.panel.PanelKind
 import app.qingjian.inputmethod.service.input.wantsDirectInput
@@ -64,7 +63,6 @@ internal fun QingjianInputMethodService.createRustInputView(
     if (contacts.latestJson != "[]") {
         view.setContacts(contacts.latestJson, effectiveSettings.contactDetails)
     }
-    view.syncCloud(cloud.latestCloudJson, cloud.latestGlossFillJson)
     if (reopenPanel == PanelKind.FUNCTIONS) {
         reopenPanel = null
         view.openFunctionsPanel(tab = 1)

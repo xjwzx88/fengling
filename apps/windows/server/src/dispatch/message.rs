@@ -78,15 +78,7 @@ impl Router {
                 self.set_privacy(session, private);
                 None
             }
-            ClientMessage::Selection {
-                session,
-                request,
-                text,
-                rect,
-            } => {
-                self.note_ime_activity();
-                Some(self.handle_selection(session, request, text, rect))
-            }
+            ClientMessage::Selection { .. } => None,
             ClientMessage::PositionCandidates { session, rect } => {
                 self.position_candidates(session, rect);
                 None
@@ -101,9 +93,8 @@ impl Router {
                 None
             }
             ClientMessage::HideCandidates { session } => {
-                // 组句在 DLL 侧结束（应用终止组句 / 翻译评审失焦）：只收窗口；缓冲留给下一键的 Commit 清。
+                // 组句在 DLL 侧结束（应用终止组句）：只收窗口；缓冲留给下一键的 Commit 清。
                 if self.focused == Some(session) {
-                    self.end_translation();
                     self.cancel_prediction();
                     self.hide_candidate_window();
                 }
@@ -156,15 +147,6 @@ impl Router {
         }
     }
 
-    /// 英文音标表里 `word` 的音标（大小写共用一份数据）；表没装或查不到就是 `None`。
-    /// 这里不看 `[general] show_english_pronunciation`：那个只管候选框画不画，不影响发音。
-    fn pronunciation(&self, word: &str) -> Option<&str> {
-        let lowered = word.trim().to_ascii_lowercase();
-        self.engine
-            .english_pronunciations()
-            .and_then(|table| table.pronunciation(&lowered))
-    }
-
     fn handle_key(&mut self, session: SessionId, event: KeyEvent) -> ServerMessage {
         self.ensure_focus(session);
         self.pending_caret = None;
@@ -179,84 +161,6 @@ impl Router {
                 frame: self.current_frame(),
                 english: None,
                 caret: None,
-            };
-        }
-        if self.translation.is_some() {
-            return self.handle_translation_review(session, &event);
-        }
-        // 发音快捷键（`[shortcut] pronounce`，缺省不绑定）取当前高亮的候选词。只在组句且有候选时
-        // 接管，其余时候照常往下分派（没在组句的键归应用）。译文是英文词且能查到音标就按译文发音，
-        // 否则按候选自己的音标发音；都没有只记日志，不改组句。
-        if let Some(combo) = self.config.pronounce.filter(|combo| combo.matches(&event))
-            && self.composing()
-            && let Some(candidate) = self.layout_candidate(self.highlight)
-        {
-            let name = combo.label();
-            let translation = self.engine.candidate_translation(&candidate.text);
-            let translated = translation
-                .as_ref()
-                .and_then(|translation| translation.senses().first())
-                .map(|sense| sense.text.trim());
-            let translated_ipa = translated.and_then(|word| self.pronunciation(word));
-            let own_ipa = self.pronunciation(&candidate.text);
-            tracing::info!(
-                word = candidate.text,
-                ?translated,
-                ?translated_ipa,
-                ?own_ipa,
-                "pronounce shortcut {name}: candidate translation and IPA"
-            );
-            // 有音标的优先：译文是英文词就读译文，否则读候选自己（英文候选）
-            let word = translated
-                .filter(|_| translated_ipa.is_some())
-                .or_else(|| own_ipa.is_some().then_some(candidate.text.as_str()));
-            if let Some(word) = word {
-                crate::speech::speak(word);
-            } else {
-                tracing::info!("pronounce shortcut {name}: no IPA, not speaking");
-            }
-            return ServerMessage::KeyResult {
-                session,
-                outcome: KeyOutcome::Consumed,
-                commit: None,
-                frame: self.current_frame(),
-                english: None,
-                caret: None,
-            };
-        }
-        if self.engine.composition().is_empty()
-            && !self.panel_open()
-            && self.matches_translate_panel_combo(&event)
-            && self.open_translate_panel()
-        {
-            tracing::debug!(?session, "translate panel opened by shortcut");
-            let shown = self.self_drawn_frame();
-            self.reconcile_candidates(&shown);
-            return ServerMessage::KeyResult {
-                session,
-                outcome: KeyOutcome::Consumed,
-                commit: None,
-                frame: self.current_frame(),
-                english: None,
-                caret: None,
-            };
-        }
-        if self.config.cloud_enabled
-            && self.engine.composition().is_empty()
-            && !self.panel_open()
-            && self.engine.prediction_enabled()
-            && self.matches_translate_combo(&event)
-        {
-            self.selection_seq += 1;
-            self.pending_selection = Some(self.selection_seq);
-            tracing::debug!(
-                ?session,
-                request = self.selection_seq,
-                "translate selection: asking DLL for the selection"
-            );
-            return ServerMessage::RequestSelection {
-                session,
-                request: self.selection_seq,
             };
         }
         let started = Instant::now();

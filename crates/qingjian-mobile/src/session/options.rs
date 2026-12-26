@@ -58,6 +58,10 @@ pub struct MobileOptions {
     #[serde(default = "default_true")]
     pub learning: bool,
 
+    /// 是否启用纯 Rust 本地神经重排（缺省开；未安装模型时自动回退词库统计）。
+    #[serde(default = "default_true")]
+    pub local_model: bool,
+
     /// 是否往本机生词本记录译词与例句。
     #[serde(default = "default_true")]
     pub vocabulary: bool,
@@ -123,6 +127,7 @@ impl Default for MobileOptions {
             learning_language: "en".to_owned(),
             traditional_variant: TraditionalVariant::Taiwan,
             learning: true,
+            local_model: true,
             vocabulary: true,
             hold_selections: true,
             spelling_correction: true,

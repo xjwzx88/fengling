@@ -82,10 +82,15 @@ pub struct Session {
 
     /// 滑行解英文时比的词（英文词表），同样用到才建。
     swipe_english: OnceLock<SwipeLexicon>,
+
+    /// 本地纯 Rust SIMD 神经模型状态（缺省开，无模型时自动回退）。
+    local_model: qingjian_mobile::LocalModelState,
 }
 
 impl Session {
-    pub fn new(engine: Engine, data_dir: PathBuf, user_dir: PathBuf) -> Self {
+    pub fn new(mut engine: Engine, data_dir: PathBuf, user_dir: PathBuf) -> Self {
+        let mut local_model = qingjian_mobile::LocalModelState::default();
+        local_model.sync(true, &mut engine, Some(&data_dir), Some(&user_dir));
         Self {
             data_dir,
             user_dir,
@@ -108,12 +113,14 @@ impl Session {
             swipe_decoder: Box::new(ShapeDecoder),
             swipe_pinyin: OnceLock::new(),
             swipe_english: OnceLock::new(),
+            local_model,
         }
     }
 
     /// 输入框换了或键盘收起：丢掉组句、断开上文、学习数据落盘。
     pub fn reset(&mut self) {
         self.engine.clear();
+        self.local_model.stop_rescoring();
         self.engine.break_chain();
         self.engine.note_displayed(std::iter::empty());
         self.engine.flush_learning();
@@ -129,6 +136,7 @@ impl Session {
     }
 
     fn refresh(&mut self, commit: String) -> Frame {
+        self.local_model.poll_loaded(&mut self.engine);
         self.pinyin_choices.clear();
         self.preedit_pinned = (0, 0);
         self.completions.clear();

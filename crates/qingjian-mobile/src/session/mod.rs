@@ -7,6 +7,7 @@ mod command;
 mod edit;
 mod input;
 mod language;
+mod neural;
 mod options;
 
 pub use assembly::assemble_mobile_engine;
@@ -16,4 +17,5 @@ pub use command::ShellCommand;
 pub use edit::{CursorDirection, EditAction};
 pub use input::InputSession;
 pub use language::InputLanguage;
+pub use neural::LocalModelState;
 pub use options::MobileOptions;

@@ -26,6 +26,8 @@ data class InputOptions(
     val traditionalVariant: String = SettingChoices.defaultTraditionalVariant,
     /** 学习输入习惯：关了不再记新的，已学的照常参与排序。 */
     val learning: Boolean = true,
+    /** 本地纯 Rust 神经重排（缺省开；未安装模型时自动回退词库统计）。 */
+    val localModel: Boolean = true,
     /** 记录生词本：关了候选旁仍显示译词，不再记新词与例句。 */
     val vocabulary: Boolean = true,
     /** 打开的随包领域词库（文件名不含扩展名）。 */
@@ -64,6 +66,7 @@ data class InputOptions(
         .put("learning_language", learningLanguage)
         .put("traditional_variant", traditionalVariant)
         .put("learning", learning)
+        .put("local_model", localModel)
         .put("vocabulary", vocabulary)
         .put("domains", JSONArray(domains.sorted()))
         .put("disabled_dictionaries", JSONArray(disabledDictionaries.sorted()))

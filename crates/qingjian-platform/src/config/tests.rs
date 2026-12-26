@@ -18,6 +18,13 @@ fn partial_file_keeps_other_defaults() {
     assert_eq!(config.general, GeneralConfig::default());
 }
 
+#[test]
+fn local_model_defaults_on_and_can_be_disabled() {
+    assert!(Config::default().model.enabled);
+    let config: Config = toml::from_str("[model]\nenabled = false\n").unwrap();
+    assert!(!config.model.enabled);
+}
+
 /// 含章·知微下线后，老配置里的 `name = "zhiwei"` 按通变读，不让整个配置读失败。
 #[test]
 fn retired_zhiwei_model_reads_as_tongbian() {

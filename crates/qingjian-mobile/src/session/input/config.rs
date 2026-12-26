@@ -47,10 +47,12 @@ impl InputSession {
     /// 更新当前组句的光标前后文（云联想用）。
     /// 上下文未变化时不重复请求；问字模式不依赖应用前后文，避免 `setMarkedText` 引发的 `textDidChange` 顶掉在途问字请求。
     pub fn set_surrounding(&mut self, before: String, after: String) {
+        let rescoring_ctx = (!before.is_empty()).then(|| before.clone());
         let next = SurroundingText { before, after };
         if self.surrounding.as_ref() == Some(&next) {
             return;
         }
+        self.engine.set_rescoring_context(rescoring_ctx);
         self.surrounding = Some(next);
         if !self.engine.composition().is_empty() && !self.engine.question_mode() {
             self.request_prediction();
@@ -112,6 +114,12 @@ impl InputSession {
             .set_english_min_position(options.english_min_position);
         self.engine.set_chinese_first(options.chinese_first);
         self.engine.set_learning(options.learning);
+        self.local_model.sync(
+            options.local_model,
+            &mut self.engine,
+            self.data_dir.as_deref(),
+            self.user_dir.as_deref(),
+        );
         self.engine.set_vocabulary_enabled(options.vocabulary);
         self.engine.set_hold_selections(options.hold_selections);
         self.engine.set_emoji_limit(usize::from(options.emoji));

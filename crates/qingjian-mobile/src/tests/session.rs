@@ -361,3 +361,26 @@ fn session_swipe_space_fallback_and_key_choice() {
         "关闭浮层输入码模式后应恢复底层密码框 direct_input=true"
     );
 }
+
+#[test]
+fn local_model_defaults_on_and_falls_back_cleanly_without_weights() {
+    assert!(crate::MobileOptions::default().local_model);
+    let disabled: crate::MobileOptions = serde_json::from_str(r#"{"local_model":false}"#).unwrap();
+    assert!(!disabled.local_model);
+
+    let dir = std::env::temp_dir().join(format!("qj-mobile-neural-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("dict.tsv"), "你好\tni hao\t9000\n").unwrap();
+
+    let mut kb = MobileKeyboard::open(&dir, None, SurfaceMetrics::default(), false).unwrap();
+    assert!(kb.session().local_model_enabled());
+    assert_eq!(kb.session().neural_next_tick_ms(), None);
+    let _ = kb.session_mut().push_letter('n', false);
+    let _ = kb.session_mut().push_letter('i', false);
+    assert!(!kb.session().candidates().is_empty());
+
+    kb.set_options(&disabled);
+    assert!(!kb.session().local_model_enabled());
+    let _ = std::fs::remove_dir_all(&dir);
+}

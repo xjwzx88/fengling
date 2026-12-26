@@ -45,7 +45,7 @@ const DEFAULT_ZHIYI_MODEL: &str = "zhiyi";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LocalModelConfig {
-    /// 开着就加载模型、给整句重排或造句。缺省关：只按词库与语言模型排序，最快也最省电。
+    /// 开着就加载模型、给整句重排或造句。缺省开；未下载模型文件时自动回退词库与语言模型统计，可随时关闭。
     pub enabled: bool,
 
     /// 用哪个模型。
@@ -64,7 +64,7 @@ pub struct LocalModelConfig {
 impl Default for LocalModelConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             name: LocalModel::default(),
             zhiyi_model: DEFAULT_ZHIYI_MODEL.to_owned(),
             zhiyi_tier: ZhiyiTier::default(),

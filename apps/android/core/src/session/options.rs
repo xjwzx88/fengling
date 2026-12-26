@@ -24,6 +24,12 @@ impl Session {
             .set_english_min_position(options.english_min_position);
         self.engine.set_chinese_first(options.chinese_first);
         self.engine.set_learning(options.learning);
+        self.local_model.sync(
+            options.local_model,
+            &mut self.engine,
+            Some(&self.data_dir),
+            Some(&self.user_dir),
+        );
         self.engine.set_hold_selections(options.hold_selections);
         self.engine.set_emoji_limit(usize::from(options.emoji));
         self.engine.set_kaomoji_limit(usize::from(options.kaomoji));

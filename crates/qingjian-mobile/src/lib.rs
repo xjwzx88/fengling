@@ -37,8 +37,8 @@ pub use panel::{
     ToolbarAction, ToolbarTool, parse_symbol_list, symbol_presets_json,
 };
 pub use session::{
-    CursorDirection, DisplayCandidate, EditAction, InputLanguage, InputSession, MobileOptions,
-    ShellCommand, assemble_mobile_engine,
+    CursorDirection, DisplayCandidate, EditAction, InputLanguage, InputSession, LocalModelState,
+    MobileOptions, ShellCommand, assemble_mobile_engine,
 };
 pub use surface::{KeyboardSurface, SurfaceFrame};
 pub use theme::MobilePalette;

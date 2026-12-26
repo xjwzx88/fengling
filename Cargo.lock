@@ -3780,6 +3780,7 @@ dependencies = [
  "qingjian-format",
  "qingjian-learning",
  "qingjian-lm",
+ "qingjian-neural",
  "qingjian-render",
  "serde",
  "serde_json",

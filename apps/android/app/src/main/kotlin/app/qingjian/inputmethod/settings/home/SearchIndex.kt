@@ -16,7 +16,7 @@ import app.qingjian.inputmethod.settings.page.KeyboardSettingsActivity
 
 /**
  * 首页搜索的索引：每页能搜到的设置项（标题与说明）。标题命中排在前面，只有说明命中的摘出说明里那一段。
- * 给二级页加了设置行要在这里补一条，不然搜不到；只在某个方案下才出现的行（双拼、五笔的）不收。
+ * 给二级页加了设置行要在这里补一条，不然搜不到；只在某个方案下才出现的行（双拼的）不收。
  */
 object SearchIndex {
     class Item(val title: Int, val note: Int?, val page: Class<out Activity>, val pageTitle: Int)
@@ -53,6 +53,7 @@ object SearchIndex {
             R.string.extras_symbols to R.string.extras_symbols_note,
             R.string.traditional_variant_title to R.string.traditional_variant_note,
             R.string.learning_title to R.string.learning_note,
+            R.string.local_model_title to R.string.local_model_note,
         ) + page(
             KeyboardSettingsActivity::class.java, R.string.page_keyboard,
             R.string.height_title to R.string.height_note,

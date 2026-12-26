@@ -22,7 +22,7 @@ use qingjian_core::{
 
 use crate::layout::KeyboardMode;
 use crate::session::assembly::MountedFile;
-use crate::session::{DisplayCandidate, InputLanguage};
+use crate::session::{DisplayCandidate, InputLanguage, LocalModelState};
 
 /// 候选条与展开网格一批画多少条候选：每条都要量字宽，整份一起排会拖慢触摸。
 const MAX_CANDIDATES: usize = 60;
@@ -172,6 +172,9 @@ pub struct InputSession {
 
     /// 英文滑行词表（按需懒建，未触发滑行时零内存占用）。
     swipe_english: OnceLock<SwipeLexicon>,
+
+    /// 纯 Rust SIMD 本地神经模型加载与异步重排状态（缺省开，无模型时零唤醒）。
+    local_model: LocalModelState,
 }
 
 impl InputSession {
@@ -179,7 +182,13 @@ impl InputSession {
         Self::with_dirs(engine, None, None)
     }
 
-    pub fn with_dirs(engine: Engine, data_dir: Option<PathBuf>, user_dir: Option<PathBuf>) -> Self {
+    pub fn with_dirs(
+        mut engine: Engine,
+        data_dir: Option<PathBuf>,
+        user_dir: Option<PathBuf>,
+    ) -> Self {
+        let mut local_model = LocalModelState::default();
+        local_model.sync(true, &mut engine, data_dir.as_deref(), user_dir.as_deref());
         Self {
             engine,
             data_dir,
@@ -225,6 +234,7 @@ impl InputSession {
             swipe_decoder: Box::new(ShapeDecoder),
             swipe_pinyin: OnceLock::new(),
             swipe_english: OnceLock::new(),
+            local_model,
         }
     }
 
@@ -318,5 +328,15 @@ impl InputSession {
     /// 取出本笔退格按下那一刻的组句原始串快照。
     pub fn take_preedit_at_press(&mut self) -> Option<String> {
         self.preedit_at_press.take()
+    }
+
+    /// 本地神经重排开关当前是否打开。
+    pub fn local_model_enabled(&self) -> bool {
+        self.local_model.enabled()
+    }
+
+    /// 下一次需要定时推进本地神经重排 / 加载的相对毫秒数。
+    pub fn neural_next_tick_ms(&self) -> Option<u64> {
+        self.local_model.next_tick_ms()
     }
 }

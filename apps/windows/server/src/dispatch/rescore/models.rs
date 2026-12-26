@@ -123,4 +123,11 @@ mod tests {
 
         let _ = fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn default_enabled_model_returns_none_when_missing() {
+        let cfg = LocalModelConfig::default();
+        assert!(cfg.enabled);
+        assert!(ModelDirs::default().resolve(&cfg).is_none());
+    }
 }

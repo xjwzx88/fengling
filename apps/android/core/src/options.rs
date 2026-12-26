@@ -54,6 +54,9 @@ pub struct InputOptions {
     /// 学习输入习惯（PC 的 `[general] learning`）：关了不再记新的，已学的照常参与排序。
     #[serde(default = "default_true")]
     pub learning: bool,
+    /// 本地纯 Rust 神经重排（缺省开；未安装模型时自动回退词库统计）。
+    #[serde(default = "default_true")]
+    pub local_model: bool,
     /// 记录生词本（PC 的 `[general] vocabulary`）：关了候选旁仍显示译词，不再记生词与例句。
     #[serde(default = "default_true")]
     pub vocabulary: bool,
@@ -212,17 +215,19 @@ mod tests {
         assert!(options.pair_punctuation && !options.english_pair_punctuation);
         assert!(!options.zero_initial_abbreviation);
         assert!(options.candidate_diff_highlight);
+        assert!(options.local_model);
         assert_eq!(
             (options.english_max_in_chinese, options.english_min_position),
             (4, 1)
         );
         let options: InputOptions = serde_json::from_str(&format!(
-            r#"{{{base},"emoji":0,"kaomoji":0,"symbols":2,"zero_initial_abbreviation":true,"candidate_diff_highlight":false,"english_max_in_chinese":2,"english_min_position":3}}"#
+            r#"{{{base},"emoji":0,"kaomoji":0,"symbols":2,"zero_initial_abbreviation":true,"candidate_diff_highlight":false,"local_model":false,"english_max_in_chinese":2,"english_min_position":3}}"#
         ))
         .unwrap();
         assert_eq!((options.emoji, options.kaomoji, options.symbols), (0, 0, 2));
         assert!(options.zero_initial_abbreviation);
         assert!(!options.candidate_diff_highlight);
+        assert!(!options.local_model);
         assert_eq!(
             (options.english_max_in_chinese, options.english_min_position),
             (2, 3)

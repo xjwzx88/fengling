@@ -12,7 +12,8 @@ name = "qingjian_mobile"
 crate-type = ["lib", "staticlib"]
 
 [features]
-default = []
+default = ["neural"]
+neural = ["dep:qingjian-neural"]
 # 仅由宿主 App（QingjianIOS）启用：承载语音流式识别、局域网剪贴板同步、词库下载与学习数据管理，
 # 绝不链入键盘扩展（.appex），守住 48 MB 内存红线。
 host-services = [
@@ -32,6 +33,7 @@ qingjian-download = { path = "../qingjian-download", default-features = false, f
 qingjian-format = { workspace = true, optional = true }
 qingjian-learning.workspace = true
 qingjian-lm.workspace = true
+qingjian-neural = { workspace = true, optional = true }
 qingjian-render.workspace = true
 serde.workspace = true
 serde_json.workspace = true

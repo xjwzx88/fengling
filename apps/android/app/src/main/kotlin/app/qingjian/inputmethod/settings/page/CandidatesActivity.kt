@@ -43,6 +43,9 @@ class CandidatesActivity : PageActivity() {
                     ui.toggle(R.string.learning_title, R.string.learning_note, options.learning) {
                         prefs.edit().putBoolean(Settings.KEY_LEARNING, it).apply()
                     },
+                    ui.toggle(R.string.local_model_title, R.string.local_model_note, options.localModel) {
+                        prefs.edit().putBoolean(Settings.KEY_LOCAL_MODEL, it).apply()
+                    },
                 ),
             ),
             ui.group(getString(R.string.section_english_words), mixedRows(settings)),

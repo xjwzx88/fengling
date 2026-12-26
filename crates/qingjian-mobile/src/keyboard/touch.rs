@@ -90,7 +90,10 @@ impl MobileKeyboard {
                 self.fling_next_tick_ms(),
                 min_tick(
                     self.top_bar_next_tick_ms(event.time_ms),
-                    self.overlays_next_tick_ms(event.time_ms),
+                    min_tick(
+                        self.overlays_next_tick_ms(event.time_ms),
+                        self.session.neural_next_tick_ms(),
+                    ),
                 ),
             ),
         );
@@ -104,10 +107,21 @@ impl MobileKeyboard {
     /// 定时回调（驱动退格长按连删、编辑板/符号面板连发、长按选择气泡、Emoji 肤色气泡、快捷翻译防抖与共享浮层）。
     pub fn on_tick(&mut self, now_ms: u64) -> TouchOutcome {
         let overlay_changed = self.tick_overlays(now_ms);
+        let neural_changed = self.session.tick_neural();
+        if neural_changed {
+            self.candidates_dirty = true;
+            self.ensure_candidate_slots();
+        }
         let mut outcome = self.tick_keyboard(now_ms);
-        outcome.needs_render |= overlay_changed;
+        outcome.needs_render |= overlay_changed || neural_changed;
         outcome.needs_render |= self.reconcile_overlay_commands(&outcome.commands, now_ms);
-        outcome.next_tick_ms = min_tick(outcome.next_tick_ms, self.overlays_next_tick_ms(now_ms));
+        outcome.next_tick_ms = min_tick(
+            outcome.next_tick_ms,
+            min_tick(
+                self.overlays_next_tick_ms(now_ms),
+                self.session.neural_next_tick_ms(),
+            ),
+        );
         outcome
     }
 
@@ -119,6 +133,7 @@ impl MobileKeyboard {
             self.fling_next_tick_ms(),
             self.top_bar_next_tick_ms(now_ms),
             self.overlays_next_tick_ms(now_ms),
+            self.session.neural_next_tick_ms(),
         ]
         .into_iter()
         .flatten()

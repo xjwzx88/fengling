@@ -11,6 +11,8 @@ impl InputSession {
     pub fn reset(&mut self) {
         self.engine.clear();
         self.engine.cancel_composition_prediction();
+        self.local_model.stop_rescoring();
+        self.engine.set_rescoring_context(None);
         self.engine.break_chain();
         self.engine.flush_learning();
         self.raw_candidates.items.clear();
@@ -89,6 +91,7 @@ impl InputSession {
     }
 
     pub(in crate::session::input) fn refresh(&mut self) {
+        self.local_model.poll_loaded(&mut self.engine);
         self.engine.poll_glosses();
         self.pinyin_choices.clear();
         self.preedit_pinned = (0, 0);
@@ -103,6 +106,7 @@ impl InputSession {
         self.last_noted_indices.clear();
         self.batch = 0;
         if self.engine.composition().is_empty() {
+            self.local_model.stop_rescoring();
             self.raw_candidates.items.clear();
             self.engine.note_displayed(std::iter::empty());
             self.display_candidates.clear();
@@ -122,6 +126,7 @@ impl InputSession {
                 self.raw_candidates = query.candidates;
                 self.annotated = 0;
                 self.show_batch(0);
+                self.local_model.on_query(&self.engine);
                 self.request_prediction();
             }
             Err(error) => {
@@ -158,6 +163,36 @@ impl InputSession {
             }
             self.refresh();
         }
+    }
+
+    /// 定时检查后台本地神经模型加载与重排结果；候选变化时返回 `true`。
+    pub fn tick_neural(&mut self) -> bool {
+        let attached = self.local_model.poll_loaded(&mut self.engine);
+        if self.engine.composition().is_empty() {
+            self.local_model.stop_rescoring();
+            return false;
+        }
+        let rescored = self.local_model.advance(&mut self.engine);
+        if !attached && !rescored {
+            return false;
+        }
+        let Ok(mut query) = self.engine.query() else {
+            return false;
+        };
+        if attached && !rescored {
+            self.local_model.on_query(&self.engine);
+            return false;
+        }
+        self.preedit = query.marked_text();
+        self.preedit_cursor = query.marked_cursor();
+        let held = query.held.chars().count();
+        self.preedit_pinned = (held, held + self.engine.nine_key_pinned());
+        self.pinyin_choices = std::mem::take(&mut query.pinyin_choices);
+        self.raw_candidates = query.candidates;
+        self.annotated = 0;
+        self.show_batch(0);
+        self.local_model.continue_polling(&mut self.engine);
+        true
     }
 
     /// 当前是否开启繁体输出。

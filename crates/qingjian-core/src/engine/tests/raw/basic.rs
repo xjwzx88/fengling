@@ -32,7 +32,7 @@ fn raw_preedit_keeps_shuangpin_keys_and_english_case() {
 }
 
 #[test]
-fn raw_preedit_keeps_suffix_after_editing_and_excludes_auxiliary_codes() {
+fn raw_preedit_keeps_suffix_after_editing() {
     let mut engine = engine();
     engine.set_input("nihao");
     for _ in 0..3 {
@@ -41,10 +41,6 @@ fn raw_preedit_keeps_suffix_after_editing_and_excludes_auxiliary_codes() {
     engine.push('x');
     engine.delete_forward();
     assert_raw(&mut engine, "nixao", 3);
-    engine.set_input("kaifa");
-    engine.enter_aux();
-    assert!(engine.push_aux_code('k'));
-    assert_raw(&mut engine, "kaifa", 5);
 }
 
 #[test]

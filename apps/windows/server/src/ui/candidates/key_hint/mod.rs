@@ -31,9 +31,6 @@ pub(super) struct KeyHintWindow {
     /// 不开键位提示的人不花这个钱）；建不成为 `Some(None)`，不再试。
     renderer: RefCell<Option<Option<Renderer>>>,
 
-    /// 字根图换成的键盘：字形解析一次，留着复用。
-    roots: RefCell<Option<Keyboard>>,
-
     /// 这一段显示里用的那一侧，收起时忘掉；下次显示先试它，键盘不随光标左右跳。
     side: Cell<Option<KeyHintSide>>,
 }
@@ -70,7 +67,6 @@ impl KeyHintWindow {
         Ok(Self {
             hwnd,
             renderer: RefCell::new(None),
-            roots: RefCell::new(None),
             side: Cell::new(None),
         })
     }
@@ -88,11 +84,6 @@ impl KeyHintWindow {
     ) {
         let keyboard = match &view.content {
             KeyHintContent::Shuangpin(hint) => keyboard::shuangpin(hint),
-            KeyHintContent::Roots(chart) => self
-                .roots
-                .borrow_mut()
-                .get_or_insert_with(|| keyboard::roots(chart))
-                .clone(),
         };
         let keyboard = Keyboard {
             locale: view.locale.clone(),

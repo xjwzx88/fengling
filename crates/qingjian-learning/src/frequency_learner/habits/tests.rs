@@ -31,7 +31,6 @@ fn cand(text: &str) -> Candidate {
         syllables: Vec::new(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     }
@@ -56,7 +55,6 @@ fn list_habits_covers_all_five_kinds_and_preserves_missing_legacy_dates() {
         ],
     );
     learner.record(&cand("青简输入法"));
-    learner.learn_code_word("wubi86", "测试机", "iysm");
     learner.record(&cand("示例"));
     learner.record_choice("shili", "shili", "示例");
     learner.record(&cand("权限"));
@@ -69,12 +67,6 @@ fn list_habits_covers_all_five_kinds_and_preserves_missing_legacy_dates() {
 
     // 「青简输入法」已在自造词里，不重复出现在「选过的词」
     assert_eq!(entries.iter().filter(|e| e.word == "青简输入法").count(), 1);
-    let made_code = entries
-        .iter()
-        .find(|e| e.word == "测试机")
-        .expect("形码自造词应归入自造词");
-    assert_eq!(made_code.kind, HabitKind::Made);
-    assert_eq!(made_code.keys, "iysm");
 
     let chosen_choice = entries.iter().find(|e| e.word == "示例").unwrap();
     assert_eq!(chosen_choice.kind, HabitKind::Chosen);
@@ -219,7 +211,6 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
     let mut source = FrequencyLearner::from_path(&src_path).unwrap();
     source.learn_word("多音词", &["duo".into(), "yin".into(), "ci".into()]);
     source.learn_word("外地词", &["wai".into(), "di".into(), "ci".into()]);
-    source.learn_code_word("wubi86", "五笔词", "ggta");
     for _ in 0..5 {
         source.record(&cand("常用"));
     }
@@ -230,7 +221,7 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
     source.flush();
 
     let exported = source.export_qjz(&archive).unwrap();
-    assert!(exported >= 6);
+    assert!(exported >= 5);
 
     // 目标本机已有同名「多音词」（不同拼音）与较低次数的「常用」
     let mut target = FrequencyLearner::from_path(&dst_path).unwrap();
@@ -241,7 +232,7 @@ fn qjz_export_import_is_idempotent_keeps_local_pinyin_and_rejects_wrong_kind() {
 
     // 第一次导入
     let (report1, delta) = target.import_qjz(&archive).unwrap();
-    assert!(report1.added >= 4);
+    assert!(report1.added >= 3);
     assert!(report1.existing >= 2);
     assert_eq!(target.weight("常用"), 5, "次数取较大值，不相加");
     assert_eq!(

@@ -7,7 +7,6 @@ fn candidate(text: &str) -> Candidate {
         syllables: Vec::new(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     }
@@ -109,7 +108,6 @@ fn unrecord_reverses_each_kind_of_record() {
         syllables: vec!["kai".into(), "fang".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -544,7 +542,6 @@ fn auto_user_words_tier_decay_and_promote_on_reuse() {
         syllables: vec!["gang".into(), "wang".into(), "shuo".into(), "le".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -575,7 +572,6 @@ fn skip_decay_weakens_mislearned_user_word_within_two_skips_and_recovers_on_repi
         syllables: vec!["gang".into(), "wang".into(), "shuo".into(), "le".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

@@ -1,4 +1,4 @@
-use qingjian_dictionary::{CodeTable, Dictionary, WordList};
+use qingjian_dictionary::{Dictionary, WordList};
 
 use super::{Forgotten, Learner, SkippedDelta};
 use crate::candidate::Candidate;
@@ -148,16 +148,6 @@ impl Learner for MutedLearner {
 
     fn user_words(&self) -> Option<&Dictionary> {
         self.inner.user_words()
-    }
-
-    fn learn_code_word(&mut self, scheme: &str, text: &str, code: &str) {
-        if !self.muted() {
-            self.inner.learn_code_word(scheme, text, code);
-        }
-    }
-
-    fn user_code_words(&self, scheme: &str) -> Option<&CodeTable> {
-        self.inner.user_code_words(scheme)
     }
 
     fn learn_english(&mut self, word: &str) {

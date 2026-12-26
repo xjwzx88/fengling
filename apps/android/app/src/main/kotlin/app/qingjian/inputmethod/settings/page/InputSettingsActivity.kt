@@ -158,14 +158,6 @@ class InputSettingsActivity : PageActivity() {
             )
         }
 
-        Settings.Layout.WUBI -> listOf(
-            ui.toggle(R.string.wubi_mixed_title, R.string.wubi_mixed_note, settings.wubiMixed) {
-                prefs.edit().putBoolean(Settings.KEY_WUBI_MIXED, it).apply()
-            },
-            ui.toggle(R.string.wubi_clear_on_empty_title, R.string.wubi_clear_on_empty_note, settings.wubiClearOnEmpty) {
-                prefs.edit().putBoolean(Settings.KEY_WUBI_CLEAR_ON_EMPTY, it).apply()
-            },
-        )
 
         else -> emptyList()
     }
@@ -191,7 +183,6 @@ class InputSettingsActivity : PageActivity() {
             Settings.Layout.FOURTEEN_KEY to "14",
             Settings.Layout.NINE_KEY to "9",
             Settings.Layout.SHUANGPIN to "双",
-            Settings.Layout.WUBI to "五",
         )
     }
 }

@@ -78,21 +78,11 @@ pub fn show(engine: &mut Engine, input: &str, limit: usize) -> Option<Query> {
     Some(query)
 }
 
-/// 与壳一样逐个喂键：配的触发键进辅码态、之后的 `a-z` 进码段，其余进拼音缓冲区。
-/// 纯拼音输入下与 [`Engine::set_input`] 等价（触发键要求作用域能完整切分，字母永远不会触发）。
+/// 逐个把按键喂进引擎。
 pub fn feed(engine: &mut Engine, keys: &str) {
     engine.clear();
     for key in keys.chars() {
-        if engine.aux_trigger(key) {
-            engine.enter_aux();
-        } else if engine.in_aux() {
-            if !engine.push_aux_code(key) {
-                engine.clear_aux();
-                engine.push(key);
-            }
-        } else {
-            engine.push(key);
-        }
+        engine.push(key);
     }
 }
 
@@ -190,14 +180,8 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
                 .join(" · ")
         })
         .unwrap_or_default();
-    // 辅码态命中的那条码跟在词后面，人工核对 `kaifa;kf` 时一眼能看到筛的是哪条
-    let aux = candidate
-        .aux_code
-        .as_ref()
-        .map(|code| format!("[{code}] "))
-        .unwrap_or_default();
     let marker = match candidate.kind {
-        qingjian_core::CandidateKind::Chinese | qingjian_core::CandidateKind::Code => "",
+        qingjian_core::CandidateKind::Chinese => "",
         qingjian_core::CandidateKind::English => "[en] ",
         qingjian_core::CandidateKind::Cloud => "☁ ",
         qingjian_core::CandidateKind::Shortcut => "[v] ",
@@ -208,7 +192,7 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
         | qingjian_core::CandidateKind::Kaomoji
         | qingjian_core::CandidateKind::Symbol => "",
     };
-    format!("{text}{padding}{marker}{aux}{annotation}{reading}")
+    format!("{text}{padding}{marker}{annotation}{reading}")
         .trim_end()
         .to_owned()
 }

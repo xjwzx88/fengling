@@ -44,8 +44,6 @@ impl HabitKind {
 pub enum HabitKey {
     /// 拼音用户词（`user-words.tsv`）。
     UserWord(String),
-    /// 形码自动组词（`user-code-words.tsv`：方案 id, 词）。
-    CodeWord { scheme: String, text: String },
     /// 选过的词（`user.tsv`，且不在用户词表里）。
     Chosen(String),
     /// 英文词（小写键）。
@@ -80,15 +78,6 @@ pub enum HabitSnapshot {
         text: String,
         pinyin: Option<String>,
         auto: bool,
-        code_words: Vec<(String, String)>,
-        count: Option<Decay>,
-        choices: Vec<(String, u32)>,
-        transitions: WordTransitions,
-    },
-    CodeWord {
-        scheme: String,
-        text: String,
-        code: String,
         count: Option<Decay>,
         choices: Vec<(String, u32)>,
         transitions: WordTransitions,
@@ -116,9 +105,7 @@ pub enum HabitSnapshot {
 impl HabitSnapshot {
     fn transitions(&self) -> Vec<&WordTransitions> {
         match self {
-            Self::Word { transitions, .. } | Self::CodeWord { transitions, .. } => {
-                vec![transitions]
-            }
+            Self::Word { transitions, .. } => vec![transitions],
             Self::English { chosen, .. } => chosen.iter().flat_map(Self::transitions).collect(),
             _ => Vec::new(),
         }
@@ -139,16 +126,9 @@ impl FrequencyLearner {
         removed
     }
 
-    /// 按方案删除一条形码自造词。
-    pub fn forget_code_word(&mut self, scheme: &str, text: &str) -> bool {
-        self.code_words.remove(scheme, text).is_some()
-    }
-
     /// 有词频、又不在自造词里的词；英文词另有一类，在那边列。
     pub(super) fn is_chosen_only(&self, text: &str) -> bool {
-        !self.words.contains_key(text)
-            && !self.code_words.contains(text)
-            && !self.english.contains_key(&text.to_ascii_lowercase())
+        !self.words.contains_key(text) && !self.english.contains_key(&text.to_ascii_lowercase())
     }
 
     /// 列出所有可在设置页展示的输入习惯，按日期从新到旧、同日期按词排序。
@@ -167,21 +147,7 @@ impl FrequencyLearner {
             });
         }
 
-        // 2. 自造词（形码自动组词，归进「自造词」，「输入」列写编码）
-        for (scheme, text, code) in self.code_words.iter() {
-            entries.push(HabitEntry {
-                key: HabitKey::CodeWord {
-                    scheme: scheme.to_owned(),
-                    text: text.to_owned(),
-                },
-                kind: HabitKind::Made,
-                word: text.to_owned(),
-                keys: code.to_owned(),
-                day: self.counts.get(text).map(|d| d.last_used),
-            });
-        }
-
-        // 3. 选过的词（已在用户词 / 形码词里的不重复列）
+        // 2. 选过的词（已在用户词里的不重复列）
         let mut chosen_words: Vec<(&str, u64)> = self
             .counts
             .iter()
@@ -321,12 +287,6 @@ impl FrequencyLearner {
             HabitKey::UserWord(text) | HabitKey::Chosen(text) => {
                 let pinyin = self.words.get(text).cloned();
                 let auto = self.auto_words.contains(text);
-                let code_words: Vec<(String, String)> = self
-                    .code_words
-                    .iter()
-                    .filter(|(_, word, _)| *word == text.as_str())
-                    .map(|(scheme, _, code)| (scheme.to_owned(), code.to_owned()))
-                    .collect();
                 let count = self.counts.get(text).copied();
                 let choices: Vec<(String, u32)> = self
                     .choices
@@ -335,7 +295,6 @@ impl FrequencyLearner {
                     .collect();
                 let transitions = self.ngram.snapshot_word(text);
                 if pinyin.is_none()
-                    && code_words.is_empty()
                     && count.is_none()
                     && choices.is_empty()
                     && transitions.is_empty()
@@ -347,53 +306,6 @@ impl FrequencyLearner {
                     text: text.clone(),
                     pinyin,
                     auto,
-                    code_words,
-                    count,
-                    choices,
-                    transitions,
-                })
-            }
-            HabitKey::CodeWord { scheme, text } => {
-                let code = self.code_words.remove(scheme, text)?;
-                // 只有在不再被其他表引用时才顺带清理同词的词频、选择与转移
-                let still_referenced =
-                    self.words.contains_key(text) || self.code_words.contains(text);
-                let (count, choices, transitions) = if still_referenced {
-                    (None, Vec::new(), WordTransitions::default())
-                } else {
-                    let count = self.counts.remove(text);
-                    if count.is_some() {
-                        self.dirty = true;
-                    }
-                    let choices: Vec<(String, u32)> = self
-                        .choices
-                        .iter()
-                        .filter_map(|(input, texts)| {
-                            texts.get(text).map(|&cnt| (input.clone(), cnt))
-                        })
-                        .collect();
-                    let mut emptied = Vec::new();
-                    for (input, texts) in &mut self.choices {
-                        if texts.remove(text).is_some() {
-                            self.choices_dirty = true;
-                            if texts.is_empty() {
-                                emptied.push(input.clone());
-                            }
-                        }
-                    }
-                    for input in emptied {
-                        self.choices.remove(&input);
-                    }
-                    let transitions = self.ngram.snapshot_word(text);
-                    if self.ngram.forget_word(text) > 0 {
-                        self.ngram_dirty = true;
-                    }
-                    (count, choices, transitions)
-                };
-                Some(HabitSnapshot::CodeWord {
-                    scheme: scheme.clone(),
-                    text: text.clone(),
-                    code,
                     count,
                     choices,
                     transitions,
@@ -477,7 +389,6 @@ impl FrequencyLearner {
                 text,
                 pinyin,
                 auto,
-                code_words,
                 count,
                 choices,
                 transitions: _,
@@ -491,30 +402,6 @@ impl FrequencyLearner {
                     }
                     self.words_dirty = true;
                 }
-                for (scheme, code) in code_words {
-                    self.code_words.learn(scheme, text, code);
-                }
-                if let Some(decay) = count {
-                    self.counts.insert(text.clone(), *decay);
-                    self.dirty = true;
-                }
-                for (input, cnt) in choices {
-                    self.choices
-                        .entry(input.clone())
-                        .or_default()
-                        .insert(text.clone(), *cnt);
-                    self.choices_dirty = true;
-                }
-            }
-            HabitSnapshot::CodeWord {
-                scheme,
-                text,
-                code,
-                count,
-                choices,
-                transitions: _,
-            } => {
-                self.code_words.learn(scheme, text, code);
                 if let Some(decay) = count {
                     self.counts.insert(text.clone(), *decay);
                     self.dirty = true;
@@ -594,7 +481,6 @@ impl FrequencyLearner {
             .filter(|text| self.is_chosen_only(text))
             .count();
         self.words.len()
-            + self.code_words.iter().count()
             + chosen_only
             + self.english.len()
             + self.demoted_count()

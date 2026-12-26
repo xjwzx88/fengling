@@ -276,10 +276,9 @@ impl Engine {
             .then(|| self.sentence_words(candidate))
             .flatten();
         let mut forgotten = match candidate.kind {
-            CandidateKind::Chinese
-            | CandidateKind::Code
-            | CandidateKind::Sentence
-            | CandidateKind::Generated => self.learner.forget(&candidate.text),
+            CandidateKind::Chinese | CandidateKind::Sentence | CandidateKind::Generated => {
+                self.learner.forget(&candidate.text)
+            }
             CandidateKind::Cloud => {
                 let mut f = self.learner.forget(&candidate.text);
                 self.learner.block_cloud(&candidate.text);
@@ -319,7 +318,6 @@ impl Engine {
         match candidate.kind {
             CandidateKind::Cloud => true,
             CandidateKind::Chinese
-            | CandidateKind::Code
             | CandidateKind::English
             | CandidateKind::Sentence
             | CandidateKind::Generated => {

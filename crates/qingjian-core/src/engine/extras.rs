@@ -46,7 +46,6 @@ impl Engine {
                 syllables: Vec::new(),
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             },
@@ -94,7 +93,6 @@ impl Engine {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: phrase.comment.clone(),
             misreading: Vec::new(),
         };
@@ -160,7 +158,7 @@ impl Engine {
     /// 整组前置（`calendar_shortcuts_first`）同样只在全拼开启日历缩写时生效。
     pub(super) fn insert_shortcuts(&self, items: &mut Vec<Candidate>, scope: &str) {
         let now = jiff::ZonedDateTime::now();
-        let phonetic_only = self.shuangpin.is_none() && self.code.is_none();
+        let phonetic_only = self.shuangpin.is_none();
         let allow_calendar = self.calendar_shortcuts && self.shuangpin.is_none();
         if allow_calendar
             && self.calendar_group_first
@@ -448,10 +446,7 @@ fn insert_following(
         index += 1;
         if !matches!(
             item.kind,
-            CandidateKind::Chinese
-                | CandidateKind::Code
-                | CandidateKind::Sentence
-                | CandidateKind::English
+            CandidateKind::Chinese | CandidateKind::Sentence | CandidateKind::English
         ) {
             continue;
         }
@@ -502,7 +497,6 @@ fn insert_following(
                     syllables: syllables.clone(),
                     reading: Some(word.clone()),
                     translation: None,
-                    aux_code: None,
                     comment: None,
                     misreading: Vec::new(),
                 },
@@ -524,7 +518,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

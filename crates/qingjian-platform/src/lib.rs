@@ -3,10 +3,7 @@
 //! 这里的类型必须可序列化：macOS / Linux 上 Core 与壳同进程，Windows 上 Core 在独立
 //! Server 进程，同一套类型两边都用。
 
-pub mod aux_schemes;
 pub mod candidate_menu;
-pub mod code_schemes;
-pub mod code_tables;
 mod config;
 pub mod dirs;
 mod error;
@@ -27,9 +24,8 @@ pub mod shuangpin_schemes;
 mod user_dirs;
 
 pub use config::{
-    Appearance, AppsConfig, AutoPhraseConfig, AuxCodeConfig, BLOCKED_WORDS_FILE,
-    CLIPBOARD_HISTORY_LIMITS, CUSTOM_PHRASES_FILE, CandidateRenderer,
-    ClipboardConfig, ClipboardEdge, CodeRules, CommitKey, CommitKeys, CommitRoute, Config,
+    Appearance, AppsConfig, BLOCKED_WORDS_FILE, CLIPBOARD_HISTORY_LIMITS, CUSTOM_PHRASES_FILE,
+    CandidateRenderer, ClipboardConfig, ClipboardEdge, CommitKey, CommitKeys, CommitRoute, Config,
     DEFAULT_CLIPBOARD_EXCLUDED_APPS, DEFAULT_DOMAINS, DEFAULT_ENGLISH_CANDIDATES_ON,
     DEFAULT_ENGLISH_CANDIDATES_ON_LINUX, DEFAULT_ENGLISH_CANDIDATES_ON_MACOS,
     DEFAULT_ENGLISH_CANDIDATES_ON_WINDOWS, DEFAULT_KEY_HINT_OPACITY, DEFAULT_PAGE_KEYS,

@@ -1,10 +1,6 @@
-//! 拼音侧方案：全拼 / 双拼九套 / 大千注音 / 关。配置项 `[general] scheme` 的值。
+//! 拼音侧方案：全拼 / 双拼九套。配置项 `[general] scheme` 的值。
 //!
 //! 「输入方案是配置项，不是模式」：中英切换始终是布尔，换方案不改变别的方案的既定按键行为。
-//!
-//! **拼音与形码是两条独立的轴**：这里只管拼音侧（读法），形码侧看 `[general] code`（见 [`crate::code_schemes`]）。
-//! 两边都开就是混输，所以旧版那个「单选的 `scheme`」表达不了，2026-09-16 拆开——
-//! 当时五笔是 `scheme = "wubi86"`，等价于「拼音关 + 五笔开」。
 
 use std::fmt;
 use std::str::FromStr;
@@ -26,14 +22,11 @@ pub enum Scheme {
     /// 用户自己的双拼方案：`[general] scheme` 写的是 `schemes/<id>/` 的 id（见 [`crate::shuangpin_schemes`]），
     /// 具体是哪套由 [`super::GeneralConfig::custom_shuangpin`] 给。不在 [`Self::ALL`] 里：有哪些要去目录里找。
     Custom,
-
-    /// 关：拼音侧不参与查询，只用形码。形码也关着的话没有候选。
-    Off,
 }
 
 impl Scheme {
     /// 全部方案，设置界面与状态条按这个顺序列。
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 10] = [
         Self::Pinyin,
         Self::Shuangpin(ShuangpinScheme::Xiaohe),
         Self::Shuangpin(ShuangpinScheme::Ziranma),
@@ -44,7 +37,6 @@ impl Scheme {
         Self::Shuangpin(ShuangpinScheme::Shoudao),
         Self::Shuangpin(ShuangpinScheme::Jiajia),
         Self::Shuangpin(ShuangpinScheme::Ziguang),
-        Self::Off,
     ];
 
     /// 配置文件里的写法。`const`：设置界面按 [`Self::ALL`] 直接建常量表，不再手抄一份。
@@ -53,7 +45,6 @@ impl Scheme {
             Self::Pinyin => "pinyin",
             Self::Shuangpin(scheme) => scheme.key(),
             Self::Custom => "custom",
-            Self::Off => "none",
         }
     }
 
@@ -63,7 +54,6 @@ impl Scheme {
             Self::Pinyin => tr("scheme.pinyin"),
             Self::Shuangpin(scheme) => scheme.label(),
             Self::Custom => tr("scheme.custom"),
-            Self::Off => tr("scheme.off"),
         }
     }
 
@@ -80,11 +70,6 @@ impl Scheme {
         matches!(self, Self::Shuangpin(_) | Self::Custom)
     }
 
-    /// 拼音侧参不参与查询。
-    pub const fn is_on(self) -> bool {
-        !matches!(self, Self::Off)
-    }
-
     /// 日志里的写法：全拼为空串（老日志里没有这个字段就是全拼），其余同 [`Self::key`]。
     pub const fn log_key(self) -> &'static str {
         match self {
@@ -94,27 +79,13 @@ impl Scheme {
     }
 }
 
-/// 主题显示的方案名，形码在前（与候选顺序一致），总有内容；拼音关着时只写形码。
-/// `shuangpin` 是装上的用户双拼方案的名字（[`Scheme::Custom`] 没装上时按全拼算，与引擎一致），
-/// `code` 是形码方案的名字（[`crate::code_schemes::CodeSchemeEntry::label`]）。
-///
-/// 做成跟 [`Scheme`] 与装上的方案一起算的自由函数，而不是存进 `RouterConfig`：
-/// 存下来会与那几项冗余，手搓配置的地方就会漂移。
-pub fn scheme_name(pinyin: Scheme, shuangpin: Option<&str>, code: Option<&str>) -> String {
-    let (pinyin, pinyin_label) = pinyin_side(pinyin, shuangpin);
-    match code {
-        Some(code) if pinyin.is_on() => format!("{code} + {pinyin_label}"),
-        Some(code) => code.to_owned(),
-        None => pinyin_label.to_owned(),
-    }
-}
-
-/// 拼音侧实际生效的方案与它的名字：用户双拼没装上就是全拼。
-fn pinyin_side(pinyin: Scheme, shuangpin: Option<&str>) -> (Scheme, &str) {
+/// 主题显示的方案名，总有内容。
+/// `shuangpin` 是装上的用户双拼方案的名字（[`Scheme::Custom`] 没装上时按全拼算，与引擎一致）。
+pub fn scheme_name(pinyin: Scheme, shuangpin: Option<&str>) -> String {
     match (pinyin, shuangpin) {
-        (Scheme::Custom, Some(label)) => (pinyin, label),
-        (Scheme::Custom, None) => (Scheme::Pinyin, Scheme::Pinyin.label()),
-        (other, _) => (other, other.label()),
+        (Scheme::Custom, Some(label)) => label.to_owned(),
+        (Scheme::Custom, None) => Scheme::Pinyin.label().to_owned(),
+        (other, _) => other.label().to_owned(),
     }
 }
 
@@ -125,9 +96,6 @@ impl FromStr for Scheme {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text.trim() {
             "" | "pinyin" => Ok(Self::Pinyin),
-            // 旧配置把五笔写在这一栏（2026-09-16 之前），等价于「拼音关」
-            "wubi" | "wubi86" => Ok(Self::Off),
-            "none" | "off" => Ok(Self::Off),
             other => other.parse().map(Self::Shuangpin),
         }
     }
@@ -146,17 +114,9 @@ mod tests {
     #[test]
     fn scheme_name_always_says_something() {
         bamboo_slip_i18n::pin_locale("zh-Hans");
-        assert_eq!(scheme_name(Scheme::Pinyin, None, None), tr("scheme.pinyin"));
-        assert_eq!(
-            scheme_name(Scheme::Pinyin, None, Some("虎码")),
-            "虎码 + 全拼"
-        );
-        assert_eq!(scheme_name(Scheme::Off, None, Some("虎码")), "虎码");
-        assert_eq!(
-            scheme_name(Scheme::Custom, Some("我的双拼"), None),
-            "我的双拼"
-        );
-        assert_eq!(scheme_name(Scheme::Custom, None, None), tr("scheme.pinyin"));
+        assert_eq!(scheme_name(Scheme::Pinyin, None), tr("scheme.pinyin"));
+        assert_eq!(scheme_name(Scheme::Custom, Some("我的双拼")), "我的双拼");
+        assert_eq!(scheme_name(Scheme::Custom, None), tr("scheme.pinyin"));
     }
 
     #[test]
@@ -170,17 +130,8 @@ mod tests {
     fn empty_and_unknown_spellings() {
         assert_eq!("".parse::<Scheme>(), Ok(Scheme::Pinyin));
         assert_eq!(" pinyin ".parse::<Scheme>(), Ok(Scheme::Pinyin));
-        assert_eq!("none".parse::<Scheme>(), Ok(Scheme::Off));
-        assert_eq!("off".parse::<Scheme>(), Ok(Scheme::Off));
+        assert!("none".parse::<Scheme>().is_err());
+        assert!("wubi86".parse::<Scheme>().is_err());
         assert!("flypy".parse::<Scheme>().is_err());
-    }
-
-    #[test]
-    fn the_old_wubi_spelling_means_turn_the_pinyin_side_off() {
-        // 2026-09-16 之前五笔是 `scheme = "wubi86"`，那时它是一个单选的方案
-        assert_eq!("wubi86".parse::<Scheme>(), Ok(Scheme::Off));
-        assert_eq!("wubi".parse::<Scheme>(), Ok(Scheme::Off));
-        assert!(!Scheme::Off.is_on());
-        assert!(Scheme::Pinyin.is_on());
     }
 }

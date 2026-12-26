@@ -226,27 +226,12 @@ half_width_period_after_digit = true
 # 组句中敲会转全角的标点（, . ? ! 等，翻页键除外）先把高亮候选上屏、再补该标点（nihao, 一气打完「你好，」）；
 # 缺省 false：标点进英文直输段，与以前一致
 punct_commits = false
-# 辅码输入模式：trigger 引导键模式（缺省，按触发键进辅码态）/ direct 万象式直接辅码（仅双拼生效：第 3 码直接作 1 位辅码，4 码后按聚拢键锁为「2 码双拼 + 2 码辅码」单字；全拼下自动回退引导键模式）
-aux_code_mode = "trigger"
-# 辅码触发键：引导键模式下拼音打完之后敲它进辅码态，之后敲的字母按码表缩小候选范围；缺省是分号
-# 单个可见字符，字母、数字与翻页键不能当触发键；微软 / 搜狗双拼里分号先当 ing 的韵母键
-aux_code_key = ";"
-# 直接辅码聚拢键：双拼直接辅码下 4 码后敲它将前 4 码锁定为「2 码双拼 + 2 码辅码」单字；缺省是斜杠 /
-aux_code_gather_key = "/"
-# 候选上是否显示码（方括号紧跟在候选词后面，如「鹤[rbm] crane」）。缺省关
-aux_code_show = false
-# 辅码态下码段是否只调顺序、不筛候选：true 时码段对不上的词留到后面，一个都对不上还会按音节拼出提示词。
-# 缺省 false：码段就是过滤器，对不上的词不出，与辅码一直以来的行为一致
-aux_code_weighting = false
 # 候选窗口顶部的拼音行按高亮候选显示带调拼音（gān'gà），应用里的拼音不变；macOS、Windows 用。缺省关
 show_tones = false
 # 长候选（4 字及以上）里与首选不一样的字用主题差异色标出；false 时整条候选同色，不标差异字；macOS、Windows 用。缺省开
 candidate_diff_highlight = true
-# 码段删空后是否留在辅码状态：true 删空后 ; 仍在、候选全部回来，再按一次退格才退出辅码；false 删空即回拼音状态
-aux_code_keep_empty = true
-# 拼音方案：留空或 pinyin 为全拼 / xiaohe 小鹤双拼 / ziranma 自然码 / microsoft 微软双拼 / sogou 搜狗双拼 / abc 智能ABC / xiaolang 小浪双拼 / shoudao 首道双拼 / jiajia 拼音加加 / ziguang 紫光双拼 /
-# none 关（只用形码，见下面的 code）。
-# 双拼与注音下 v / u / i 都是按键，表达式模式没有入口，问字只能靠 question_mark 打开后用 ? 进；微软、搜狗、紫光方案的 ; 键是 ing
+# 拼音方案：留空或 pinyin 为全拼 / xiaohe 小鹤双拼 / ziranma 自然码 / microsoft 微软双拼 / sogou 搜狗双拼 / abc 智能ABC / xiaolang 小浪双拼 / shoudao 首道双拼 / jiajia 拼音加加 / ziguang 紫光双拼。
+# 双拼下 v / u / i 都是按键，表达式模式没有入口，问字只能靠 question_mark 打开后用 ? 进；微软、搜狗、紫光方案的 ; 键是 ing
 scheme = ""
 # 双拼方案下 preedit 显示原始按键（如 ljse）还是展开成全拼（lan'se）；缺省 false（展开成全拼）
 shuangpin_raw_preedit = false
@@ -258,10 +243,6 @@ shuangpin_full_pinyin = false
 shuangpin_abbreviation = false
 # 一段拼音分几次选完时，先选的词留在输入框里、整段选完才一起上屏，退格先撤回最后一次选择；false 为选了就上屏
 hold_selections = true
-# 形码方案：留空或 off 为关，wubi86 为五笔（86 版），也可以写用户数据目录 schemes/ 下自己放的方案目录名。
-# **与上面的拼音方案同时开着就是混输**——两边都出候选，编码打全的形码词在前、其次拼音（打不出的字直接打拼音）；
-# 候选旁的译文、生词记录与学习照常。只用形码的话把 scheme 写成 none，这时四码唯一自动上屏、满码再敲字母顶字。
-code = ""
 # 日志级别：info 缺省 / debug 详细（会记录敲的拼音与上屏的文字，配合作者排查问题时再开）。日志在 ~/Library/Logs/Qingjian/
 log_level = "info"
 # 输入日志：每次上屏记一行到数据目录的 input-log.jsonl（敲的键、看到的候选、选了什么），只写在这台电脑上，不上传；
@@ -284,12 +265,6 @@ menubar_indicator = true
 # enabled = true    # 是否启用
 # position = 2      # 可不写：固定在第几个候选（1–9），要同时写 weight
 # comment = "备注"  # 可不写：显示在候选右侧的说明
-
-[auto_phrase]
-# 五笔连续上屏首次即组词；不影响拼音和双拼的学习规则，关闭不删除已有词
-enabled = true
-# 五笔组词最大汉字数（2～10），不改变编码长度；学习总开关和私密输入优先
-max_chars = 4
 
 [shortcut]
 # 呼出剪贴板面板（实验功能，要开着 [clipboard] enabled）；至少两个修饰键加字母、数字或句号。
@@ -357,14 +332,6 @@ domains = ["idioms"]
 # 随包基础词库：false 时只出单字，词全靠导入、下载的词库
 base = true
 # 要关掉的词库：自己导入、下载的，按文件名（不含扩展名）
-disabled = []
-
-[aux_code]
-# 辅码总开关：false 时整条辅码线关（; 完全保持原生行为，候选也不挂码）；
-# true 且有可用码表（随包或 codes/ 下有 .qj）才生效
-enabled = false
-# 辅码码表：放在配置同目录 codes/ 下的 .qj 文件都会加载，这里列出要关掉的（文件名，不含扩展名）
-# 随包的笔画表也可以在这里关掉；码表由「辅码」设置页导入，或放好文件后在这里管
 disabled = []
 
 [model]

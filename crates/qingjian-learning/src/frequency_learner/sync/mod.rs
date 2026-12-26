@@ -48,16 +48,6 @@ impl FrequencyLearner {
             changed |= self.sync_words(&table, now);
         }
 
-        let table = path.with_file_name("user-code-words.tsv");
-        let now = file_stamp_or(&table, self.sync.code_words.main_stamp);
-        if vanished(self.sync.code_words.main_stamp, now) {
-            self.code_words.clear();
-            self.sync.code_words = TableSync::default();
-            changed = true;
-        } else {
-            changed |= self.sync_code_words(&table, now);
-        }
-
         let table = Self::ngram_path(&path);
         let now = file_stamp_or(&table, self.sync.ngram_stamp);
         if vanished(self.sync.ngram_stamp, now) {
@@ -220,54 +210,6 @@ impl FrequencyLearner {
         }
         self.sync.words.main_stamp = main_now;
         self.sync.words.keys = ext_keys;
-        changed
-    }
-
-    fn sync_code_words(&mut self, path: &Path, main_now: FileStamp) -> bool {
-        if main_now == self.sync.code_words.main_stamp {
-            return false;
-        }
-        let mut ext = super::code_words::CodeWords::default();
-        match read_text_lossy(path) {
-            Ok(Some(source)) => {
-                ext.load(&source);
-            }
-            Ok(None) => {}
-            Err(error) => {
-                tracing::warn!(%error, "failed to reload user code words during sync");
-                return false;
-            }
-        }
-        let ext_keys: HashMap<u64, u32> = ext.iter().map(|(s, t, _)| (fp2(s, t), 1)).collect();
-        let mut changed = false;
-        let to_remove: Vec<(String, String)> = self
-            .code_words
-            .iter()
-            .filter(|(s, t, _)| {
-                let fp = fp2(s, t);
-                self.sync.code_words.keys.contains_key(&fp) && !ext_keys.contains_key(&fp)
-            })
-            .map(|(s, t, _)| (s.to_owned(), t.to_owned()))
-            .collect();
-        let was_dirty = self.code_words.dirty;
-        for (scheme, text) in to_remove {
-            self.code_words.remove(&scheme, &text);
-            changed = true;
-        }
-        for (scheme, text, code) in ext.iter() {
-            let fp = fp2(scheme, text);
-            if self.code_words.get(scheme, text).is_none()
-                && !self.sync.code_words.keys.contains_key(&fp)
-            {
-                self.code_words.learn(scheme, text, code);
-                changed = true;
-            }
-        }
-        if !was_dirty {
-            self.code_words.dirty = false;
-        }
-        self.sync.code_words.main_stamp = main_now;
-        self.sync.code_words.keys = ext_keys;
         changed
     }
 

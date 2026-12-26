@@ -2,7 +2,7 @@
 #
 # 为什么不直接在仓库里跑：`bundled_root()` 按 exe 位置找数据，`target\debug\` 下会落到仓库根，
 # 而 `data\generated\`（词库 / LM / 释义表）是 gitignore 的、本机多半没有，于是退回 `assets\sample\`
-# 样例。形码候选照样出得来（码表是独立的），但**译文几乎全空**，会让人误以为释义那条设计没生效。
+# 样例。**译文几乎全空**，会让人误以为释义那条设计没生效。
 # 拷一份安装目录出来跑，`bundled_root()` 就落在它上，数据是真的。
 #
 # 为什么要换 DLL：`qingjian_core::Candidate` 是线上格式的一部分（见 `protocol/mod.rs`），
@@ -35,7 +35,6 @@ $ErrorActionPreference = 'Stop'
 
 # apps\windows\scripts -> apps\windows -> apps -> 仓库根
 $repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
-$table = Join-Path $repo 'data\generated\schemes\wubi86.qj'
 $ipa = Join-Path $repo 'data\generated\english-ipa.qj'
 $server = Join-Path $repo 'target\debug\qingjian-server.exe'
 $dll = Join-Path $repo 'target\debug\qingjian_tsf.dll'
@@ -54,9 +53,8 @@ function Assert-Path($path, $what) {
 
 Write-Host '== 前置检查' -ForegroundColor Cyan
 Assert-Path $InstallDir '安装目录（先装一次青简，或者用 -InstallDir 指过去）'
-Assert-Path $table '五笔码表（tools\release\dicts-fetch.py 从词库仓库取）'
 if (-not $SkipBuild) {
-    Write-Host '   安装目录 ✓  码表 ✓'
+    Write-Host '   安装目录 ✓'
 }
 else {
     Assert-Path $server 'Server 产物（去掉 -SkipBuild 先编一次）'
@@ -114,10 +112,6 @@ robocopy $InstallDir $WorkDir /MIR /NFL /NDL /NJH /NJS | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy 失败（exit $LASTEXITCODE）" }
 
 Copy-Item -LiteralPath $server -Destination $WorkDir -Force
-# 随包五笔拷过去，与安装器装的位置一样
-$schemeDir = Join-Path $WorkDir 'data\generated\schemes'
-New-Item -ItemType Directory -Force -Path $schemeDir | Out-Null
-Copy-Item -LiteralPath $table -Destination $schemeDir -Force
 # 英文音标表：发行版安装目录里还没有这份数据，从仓库拷一份（data-fetch.sh 取到 data\generated）
 $ipaDir = Join-Path $WorkDir 'data\generated'
 New-Item -ItemType Directory -Force -Path $ipaDir | Out-Null
@@ -126,7 +120,7 @@ Copy-Item -LiteralPath $ipa -Destination $ipaDir -Force
 # 之后 `cargo build` 写不进去（链接报 LNK1104，看着像代码坏了）
 $workDll = Join-Path $WorkDir 'qingjian_tsf.dll'
 Copy-Item -LiteralPath $dll -Destination $workDll -Force
-Write-Host '   新 Server、TSF DLL、五笔码表与音标表已就位'
+Write-Host '   新 Server、TSF DLL 与音标表已就位'
 
 $elevated = [Security.Principal.WindowsPrincipal]::new(
     [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -167,26 +161,20 @@ Start-Sleep -Seconds 3
 Write-Host ''
 Write-Host '接下来手动做这四步：' -ForegroundColor Cyan
 Write-Host ''
-Write-Host '  1. 看日志确认两边都对了（应该有两行「形码码表已载入」与「协议」相关的警告不该出现）：'
+Write-Host '  1. 看日志确认两边都对了（不该出现与「协议」相关的警告）：'
 Write-Host "       Get-Content `"$logs\qingjian-server.*.log`" -Tail 20"
-Write-Host '     entries=89256 是码表；词库那行应该是一万以上，不是 148（148 说明落到样例数据了）。'
+Write-Host '     词库那行应该是一万以上，不是 148（148 说明落到样例数据了）。'
 Write-Host ''
-Write-Host '  2. 改配置（保存即热加载，不用重启）。拼音与形码是两条独立的轴：'
+Write-Host '  2. 改配置（保存即热加载，不用重启）：'
 Write-Host "       $config"
-Write-Host '       只用五笔           scheme = "none"    wubi = "wubi86"'
-Write-Host '       五笔 + 全拼混输     scheme = "pinyin"  wubi = "wubi86"'
-Write-Host '       只用双拼           scheme = "xiaohe"  wubi = ""'
+Write-Host '       只用双拼           scheme = "xiaohe"'
 Write-Host ''
 Write-Host '  3. 关掉记事本再打开（已经在跑的进程手里攥着旧 DLL，注册新的对它没用），切到青简。'
 Write-Host ''
 Write-Host '  4. 敲这几组：'
-Write-Host '       r      → 的（一级简码）'
-Write-Host '       v      → 发（重点：不该冒出「v1+2 → 3」那种算式候选）'
-Write-Host '       ga     → 开 排在 开发 前面'
-Write-Host '       khlg   → 中国'
-Write-Host '       ggll   → 一'
-Write-Host '       混输时：nihao 出「你好」（五笔查不到就落到拼音），第 5 个字母起自动只剩拼音'
-Write-Host '     再看候选右侧有没有译文小字、悬浮状态条第一格是不是方案名（混输是「五笔（86） + 全拼」）。'
+Write-Host '       nihao  → 你好'
+Write-Host '       v1+2   → 3（算式模式）'
+Write-Host '     再看候选右侧有没有译文小字、悬浮状态条第一格是不是当前方案名。'
 Write-Host ''
 $installedDll = Get-ChildItem -LiteralPath $InstallDir -Filter 'qingjian_tsf-*.dll' -ErrorAction SilentlyContinue |
     Select-Object -First 1 -ExpandProperty FullName

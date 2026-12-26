@@ -1,18 +1,16 @@
-//! 导入词库、码表：选文件在界面线程（系统的文件选择窗口要在主线程开），转换放后台线程（大的 Rime 词库要转好几秒），
-//! 转完叫醒窗口。词库只有一个入口：第二列是形码编码的（五笔词库）自动改存成形码词库，跟方案的码表合用。
+//! 导入词库：选文件在界面线程（系统的文件选择窗口要在主线程开），转换放后台线程（大的 Rime 词库要转好几秒），
+//! 转完叫醒窗口。
 
 mod report;
-mod target;
 
 pub use report::Report;
-pub use target::CodeTarget;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use bamboo_slip::{ParentWindow, Waker};
-use qingjian_dictionary::import::{ImportedDictionary, import_code_words};
-use qingjian_dictionary::{Dictionary, DictionaryError, import, import_aux_code_table};
+use qingjian_dictionary::import::ImportedDictionary;
+use qingjian_dictionary::{Dictionary, DictionaryError, import};
 
 use crate::i18n::{tr, tr_args};
 use crate::library::Kind;
@@ -37,27 +35,20 @@ impl ImportJob {
     pub fn start(
         &mut self,
         kind: Kind,
-        code: CodeTarget,
         parent: Option<&ParentWindow>,
         waker: Option<Waker>,
     ) -> Result<bool, String> {
         let dir = kind.user_dir().ok_or(tr("common.no_data_dir"))?;
-        let words_dir = Kind::CodeWords.user_dir().ok_or(tr("common.no_data_dir"))?;
         let base = match parent {
             Some(parent) => rfd::FileDialog::new().set_parent(parent),
             None => rfd::FileDialog::new(),
         };
-        let dialog = match kind {
-            Kind::Dictionary | Kind::CodeWords => base
-                .add_filter(
-                    tr("import.dictionary_files"),
-                    &["tsv", "txt", "yaml", "yml", "scel", "qj", "qjz"],
-                )
-                .set_title(tr("dictionaries.import")),
-            Kind::CodeTable => base
-                .add_filter(tr("import.code_table_files"), &["yaml", "yml", "qj"])
-                .set_title(tr("input.import_code_table")),
-        };
+        let dialog = base
+            .add_filter(
+                tr("import.dictionary_files"),
+                &["tsv", "txt", "yaml", "yml", "scel", "qj", "qjz"],
+            )
+            .set_title(tr("dictionaries.import"));
         let Some(sources) = dialog
             .add_filter(tr("import.all_files"), &["*"])
             .pick_files()
@@ -67,7 +58,7 @@ impl ImportJob {
         self.running = Some(kind);
         let result = Arc::clone(&self.result);
         std::thread::spawn(move || {
-            let report = run(kind, &sources, &dir, &words_dir, &code);
+            let report = run(kind, &sources, &dir);
             if let Ok(mut slot) = result.lock() {
                 *slot = Some(report);
             }
@@ -85,83 +76,21 @@ impl ImportJob {
     }
 }
 
-fn run(kind: Kind, sources: &[PathBuf], dir: &Path, words_dir: &Path, code: &CodeTarget) -> Report {
+fn run(kind: Kind, sources: &[PathBuf], dir: &Path) -> Report {
     let mut imported = Vec::new();
     let mut lines = Vec::new();
-    // 无读音词表按随包词库派生读音：只在词库这一路用得上，也只在这一路读一次
-    let references = (kind == Kind::Dictionary).then(crate::library::reference_dictionaries);
-    let borrowed: Vec<&Dictionary> = references.iter().flatten().collect();
+    // 无读音词表按随包词库派生读音
+    let references = crate::library::reference_dictionaries();
+    let borrowed: Vec<&Dictionary> = references.iter().collect();
     for source in sources {
         let file = source.file_name().map_or_else(
             || source.display().to_string(),
             |name| name.to_string_lossy().into_owned(),
         );
-        let outcome = match kind {
-            Kind::Dictionary => match import::import_dictionary(source, dir, &borrowed) {
-                Err(DictionaryError::CodeWords) => import_code_words(source, words_dir, &code.id)
-                    .map(|done| {
-                        (
-                            done.path,
-                            tr_args(
-                                "import.merged",
-                                &[
-                                    ("name", &done.name),
-                                    ("n", &group_digits(done.entries as u64)),
-                                    ("code", &code.label),
-                                ],
-                            ),
-                        )
-                    }),
-                other => other.map(|done| {
-                    let line = dictionary_line(&done);
-                    (done.imported.path, line)
-                }),
-            },
-            Kind::CodeWords => match import::import(source, dir) {
-                Err(DictionaryError::CodeWords) => import_code_words(source, words_dir, &code.id)
-                    .map(|done| {
-                        (
-                            done.path,
-                            tr_args(
-                                "import.merged",
-                                &[
-                                    ("name", &done.name),
-                                    ("n", &group_digits(done.entries as u64)),
-                                    ("code", &code.label),
-                                ],
-                            ),
-                        )
-                    }),
-                imported => imported.map(|done| {
-                    (
-                        done.path,
-                        tr_args(
-                            "import.imported",
-                            &[
-                                ("name", &done.name),
-                                ("n", &group_digits(done.entries as u64)),
-                            ],
-                        ),
-                    )
-                }),
-            },
-            Kind::CodeTable => import_aux_code_table(source, dir).map(|done| {
-                let report = done.report;
-                (
-                    done.path,
-                    tr_args(
-                        "import.code_table_report",
-                        &[
-                            ("name", &done.name),
-                            ("read", &group_digits(report.read as u64)),
-                            ("with_code", &group_digits(report.with_code as u64)),
-                            ("no_code", &group_digits(report.no_code as u64)),
-                            ("skipped", &group_digits(report.skipped as u64)),
-                        ],
-                    ),
-                )
-            }),
-        };
+        let outcome = import::import_dictionary(source, dir, &borrowed).map(|done| {
+            let line = dictionary_line(&done);
+            (done.imported.path, line)
+        });
         match outcome {
             Ok((path, line)) => {
                 if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) {
@@ -169,15 +98,10 @@ fn run(kind: Kind, sources: &[PathBuf], dir: &Path, words_dir: &Path, code: &Cod
                 }
                 lines.push(line);
             }
-            Err(DictionaryError::NoCodeEntries) => {
-                lines.push(tr_args("import.no_codes", &[("file", &file)]));
-            }
             Err(DictionaryError::NoWordEntries) => {
                 lines.push(tr_args("import.no_words", &[("file", &file)]));
             }
-            Err(DictionaryError::Corrupt(_) | DictionaryError::Line { .. })
-                if kind != Kind::CodeTable =>
-            {
+            Err(DictionaryError::Corrupt(_) | DictionaryError::Line { .. }) => {
                 tracing::warn!(source = %source.display(), "导入失败，格式不对");
                 lines.push(tr_args("import.bad_format", &[("file", &file)]));
             }

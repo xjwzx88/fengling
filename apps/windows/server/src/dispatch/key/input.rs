@@ -3,7 +3,7 @@
 use qingjian_core::candidate::arrows::{Arrow, Focus};
 use qingjian_core::{Backspace, CandidateKind, PairEdit, QUESTION_PREFIX, punctuation};
 use qingjian_platform::protocol::{CaretEdit, KeyEvent, KeyModifiers};
-use qingjian_platform::{CommitKeys, CommitRoute, NumpadDigit};
+use qingjian_platform::{CommitRoute, NumpadDigit};
 
 use super::{Effect, codes, with_prefix};
 use crate::dispatch::Router;
@@ -102,21 +102,6 @@ impl Router {
             && let Some(effect) = self.apply_digit_shortcut(digit, event.modifiers.chord())
         {
             return effect;
-        }
-        // 组句中按住 Ctrl 敲辅码触发键，与直接敲它同义：有些键盘布局里 `;` 只有带着 Ctrl 才送得到，
-        // 也有人本来就习惯按住。判定用 `KeyModifiers` 与别的快捷键一致，引擎那边仍只有
-        // 「一个字符进辅码态」这一个入口（`enter_aux`），不再为 Ctrl 另开一条路。
-        if self.composing()
-            && let Some(c) = event.character
-            && c == self.config.aux_code_key
-            && ctrl_without_alt_win(event.modifiers)
-            && (self.engine.in_aux() || self.engine.aux_trigger(c))
-        {
-            // 已经在辅码态时与直接敲触发键一样幂等：什么都不做，也不交给应用
-            if !self.engine.in_aux() {
-                self.engine.enter_aux();
-            }
-            return Effect::Changed(None);
         }
         // 组句中纯 Ctrl + ← / → / Backspace：按音节移光标或删前一个音节（对齐 macOS 的 ⌥← / ⌥→ / ⌥⌫）。
         if self.composing() && ctrl_only(event.modifiers) {
@@ -287,12 +272,7 @@ impl Router {
                 if self.collapse_grid() {
                     return Effect::Navigated;
                 }
-                // 辅码态里 Esc 只清码段、拼音留着（与 Core 的 clear_aux 语义一致）
-                if self.engine.in_aux() {
-                    self.engine.clear_aux();
-                } else {
-                    self.engine.clear();
-                }
+                self.engine.clear();
                 Effect::Changed(None)
             }
             codes::RETURN => Effect::Changed(Some(self.engine.take_raw())),
@@ -376,16 +356,8 @@ impl Router {
     /// 没在组句时的其他字符走全角标点；组句中会转全角的标点先上屏高亮候选再补标点，其余符号仍进英文直输段（见 apply_printable）。
     fn apply_chinese(&mut self, c: char, event: &KeyEvent) -> Effect {
         if c.is_ascii_lowercase() || (c.is_ascii_uppercase() && self.config.shift_letter_compose) {
-            // 辅码态：字母进码段（逐键加权），不进拼音缓冲区
-            if c.is_ascii_lowercase() && self.engine.push_aux_code(c) {
-                return Effect::Changed(None);
-            }
-            // 大写（shift_letter_compose）落在辅码态：先清码段回拼音态（与 Esc 同语义）再收进缓冲区；
-            // 码段不清会挂在已变化的缓冲区上继续筛
-            if c.is_ascii_uppercase() && self.engine.in_aux() {
-                self.engine.clear_aux();
-            }
-            return Effect::Changed(self.push_letter(c));
+            self.engine.push(c);
+            return Effect::Changed(None);
         }
         if c.is_ascii_uppercase() {
             let raw = self.composing().then(|| self.engine.take_raw());
@@ -396,21 +368,6 @@ impl Router {
             return self.apply_punctuation(c, event);
         }
         self.apply_printable(c, event)
-    }
-
-    /// 字母进缓冲区，带上形码的规则：满码再敲字母先把高亮候选顶上屏，满码空码再敲字母清空错码重起（#1001），
-    /// 敲满唯一的全码直接上屏。返回这一键上屏的文本（两条都触发时是两段连起来）。
-    fn push_letter(&mut self, c: char) -> Option<String> {
-        let topped = self.engine.code_tops(c).then(|| self.commit_highlighted());
-        if topped.is_none() && self.engine.code_clears_empty(c) {
-            self.engine.clear();
-        }
-        self.engine.push(c);
-        let committed: String = topped
-            .into_iter()
-            .chain(self.engine.commit_unique_code())
-            .collect();
-        (!committed.is_empty()).then_some(committed)
     }
 
     /// 当前模式开着全角就让 Core 转（数字后的 `.` 与小键盘的键保持半角）；转不了的原样交给应用并告知 Core。
@@ -523,7 +480,6 @@ impl Router {
         if self.engine.expression_input(c)
             || (self.engine.unicode_entry() && (c.is_ascii_digit() || c == '+'))
             || (c == ';' && self.engine.takes_semicolon())
-            || self.engine.takes_aux_gather(c)
         {
             self.engine.push(c);
             return Effect::Changed(None);
@@ -554,23 +510,7 @@ impl Router {
             && !expression
             && !self.engine.question_mode()
         {
-            self.engine.clear_aux();
             self.engine.push(c);
-            return Effect::Changed(None);
-        }
-        // 辅码触发键：拼音打完整了、这个键也没被键盘方案吃掉 → 进辅码态（触发键不进缓冲区）
-        if self.engine.aux_trigger(c) {
-            self.engine.enter_aux();
-            return Effect::Changed(None);
-        }
-        // 已经在辅码态里再敲触发键是幂等的，既不上屏候选也不当标点
-        if self.engine.in_aux() && c == self.config.aux_code_key {
-            return Effect::Changed(None);
-        }
-        // 一条候选都没有（拼音切得动、词库没词）时，辅码态里空格 / 标点 / 数字都不上屏原始拼音，
-        // 吞掉停在辅码态等退格。码段本身只改次序、不筛候选，所以这不再是「码敲错一个字母」的后果。
-        if self.engine.in_aux() && !self.engine.aux_code().is_empty() && self.candidate_count() == 0
-        {
             return Effect::Changed(None);
         }
         if let Some(digit) = codes::digit(event) {
@@ -583,10 +523,9 @@ impl Router {
             }
         }
         // 组句中二三候选符号快捷键（`[shortcut] select_second` / `select_third`，缺省关）；
-        // 避开算式、问字、辅码态、翻页键，以及当前页不足 2 / 3 个候选的情况（落回原语义）。
+        // 避开算式、问字、翻页键，以及当前页不足 2 / 3 个候选的情况（落回原语义）。
         if !expression
             && !self.engine.question_mode()
-            && !self.engine.in_aux()
             && self.page_step(event).is_none()
             && let Some(slot) = self.config.quick_select.slot(c)
             && let Some(index) = self.slot_index(slot)
@@ -603,30 +542,24 @@ impl Router {
         if c == ' ' {
             return Effect::Changed(Some(self.commit_highlighted()));
         }
-        // 表达式 / 问字模式下的其他字符不进缓冲区（与 macOS 壳一致），辅码态里敲标点同理（码段随之清空）；
+        // 表达式 / 问字模式下的其他字符不进缓冲区（与 macOS 壳一致）；
         // 普通拼音组句里的标点也一样——会转全角的（`,` `.` `?` `!` 引号、括号这些）先把高亮候选上屏再补标点
         //（`nihao,` 一气打完「你好，」），翻页键已在前面上方拦走，数字后的 `.` 是否保持半角由 Core 判断；
-        // 这条上屏行为由 `[general] punct_commits` 控制（缺省关：标点进英文直输段），单用形码时总是上屏（五笔的习惯）。
+        // 这条上屏行为由 `[general] punct_commits` 控制（缺省关：标点进英文直输段）。
         // 不会转的符号（`-` `/` `@`）仍进英文直输段。Core 把缓冲区里的 `'` 一律当隔音符：
         // 问字 / 算式里的 `'` 照旧进缓冲区，拼音组句时只有手动分词键（`[shortcut] separator`）换成 `'` 进去，
         // 分词键改走或关掉后 `'` 当普通标点处理，免得它仍在分词。
         let special = expression || self.engine.question_mode();
-        let is_separator = !self.engine.in_aux()
-            && if special {
-                c == '\''
-            } else {
-                self.config.separator_key == Some(c)
-            };
+        let is_separator = if special {
+            c == '\''
+        } else {
+            self.config.separator_key == Some(c)
+        };
         if is_separator {
             self.engine.push('\'');
             return Effect::Changed(None);
         }
-        if special
-            || c == '\''
-            || ((self.config.punct_commits || self.engine.composing_code())
-                && punctuation::converts(c))
-            || self.engine.in_aux()
-        {
+        if special || c == '\'' || (self.config.punct_commits && punctuation::converts(c)) {
             // 高亮候选没吃完拼音时它留在组句里：连同前面留着的先交给应用，标点才接得在后面
             let committed = self.commit_highlighted() + &self.engine.take_held();
             let effect = self.apply_punctuation(c, event);
@@ -644,12 +577,8 @@ impl Router {
         (digit <= page_size && index < self.candidate_count()).then_some(index)
     }
 
-    /// 上屏高亮候选；没有候选时缓冲原样上屏，形码空码（编码查不到词）时清掉编码、什么都不上屏。
+    /// 上屏高亮候选；没有候选时缓冲原样上屏。
     fn commit_highlighted(&mut self) -> String {
-        if self.engine.composing_code() && self.candidate_count() == 0 {
-            self.engine.clear();
-            return String::new();
-        }
         match self.commit_index(self.highlight) {
             Some(text) => text,
             None => self.engine.take_raw(),
@@ -659,12 +588,6 @@ impl Router {
     pub(in crate::dispatch) fn composing(&self) -> bool {
         !self.engine.composition().is_empty()
     }
-}
-
-/// Ctrl 按着、Alt 与 Win 没按（Shift 随它 —— `;` 加 Shift 敲出来是 `:`，字符对不上就不会走到这里）。
-fn ctrl_without_alt_win(modifiers: KeyModifiers) -> bool {
-    let chord = modifiers.chord();
-    chord.ctrl && !chord.alt && !chord.win
 }
 
 /// 只按着 Ctrl（不带 Shift / Alt / Win）：用于按音节移/删光标与 `Ctrl + 字母` 音节定位。

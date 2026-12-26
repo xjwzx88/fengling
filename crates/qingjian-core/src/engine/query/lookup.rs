@@ -291,7 +291,7 @@ impl Engine {
         ) - sentence::reading_cost(hit)
     }
 
-    /// [`Self::lookup_all`] 的流式版本：逐条回调词库命中，省去单字母/大简拼查询分配数万条 `Match` 的瞬时大堆。
+    /// 流式查主词库与用户词（每个位置多种写法）：逐条回调词库命中，省去单字母/大简拼查询分配数万条 `Match` 的瞬时大堆。
     pub(in crate::engine) fn visit_all<'a>(
         &'a self,
         positions: &[Vec<qingjian_dictionary::SyllablePattern<'_>>],
@@ -305,23 +305,6 @@ impl Engine {
                 dictionary.visit_pattern_alt(positions, &mut emit);
             }
         }
-    }
-
-    /// 主词库与用户词一起查（每个位置多种写法）。用户词是用户自己选过的（云联想接受的词等），排序上靠 weight 自然靠前。
-    /// 补充词库只要音节数正好对上的：它的长词当前缀补全会占满第一页（`anzhao` 全是 按照规定 / 按照相关）。
-    pub(in crate::engine) fn lookup_all(
-        &self,
-        positions: &[Vec<qingjian_dictionary::SyllablePattern<'_>>],
-    ) -> Vec<Match<'_>> {
-        let mut hits = self.dictionary.lookup_pattern_alt(positions);
-        for dictionary in self.all_dictionaries().into_iter().skip(1) {
-            if dictionary.is_secondary() {
-                hits.extend(dictionary.lookup_exact_alt(positions));
-            } else {
-                hits.extend(dictionary.lookup_pattern_alt(positions));
-            }
-        }
-        hits
     }
 
     /// `text` 按这串音节在补充词库以外的词库里（主词库、附加词库、用户词）。

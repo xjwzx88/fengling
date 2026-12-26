@@ -5,7 +5,6 @@ pub mod advanced;
 pub mod appearance;
 pub mod blocked;
 pub mod candidates;
-pub mod codes;
 pub mod dictionaries;
 pub mod experimental;
 pub mod input;

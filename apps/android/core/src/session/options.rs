@@ -24,8 +24,6 @@ impl Session {
             .set_english_min_position(options.english_min_position);
         self.engine.set_chinese_first(options.chinese_first);
         self.engine.set_learning(options.learning);
-        self.engine
-            .set_auto_phrase(options.auto_phrase, options.auto_phrase_max_chars);
         self.engine.set_hold_selections(options.hold_selections);
         self.engine.set_emoji_limit(usize::from(options.emoji));
         self.engine.set_kaomoji_limit(usize::from(options.kaomoji));
@@ -95,7 +93,7 @@ mod tests {
     #[test]
     fn pair_edits_are_encoded_for_the_keyboard() {
         let engine = Engine::new(Dictionary::parse("你\tni\t9000\n").unwrap());
-        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new(), PathBuf::new());
+        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new());
         let open = session.punctuate('(');
         assert_eq!(
             session.pair_punctuation(&open, false).as_deref(),
@@ -117,7 +115,7 @@ mod tests {
         let dict = Dictionary::parse("吃\tchi\t5000\n拿\tna\t5000\n吃拿\tchi na\t6000\n").unwrap();
         let english = WordList::parse("china\tchina\t5000\nchinatown\tchinatown\t3000\n").unwrap();
         let engine = Engine::new(dict).with_english(english);
-        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new(), PathBuf::new());
+        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new());
         for c in "china".chars() {
             session.push(c);
         }
@@ -144,7 +142,7 @@ mod tests {
         )
         .unwrap();
         let engine = Engine::new(dict);
-        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new(), PathBuf::new());
+        let mut session = Session::new(engine, PathBuf::new(), PathBuf::new());
         let mut frame = session.push('j');
         for c in "intiantianqibucuo".chars() {
             frame = session.push(c);

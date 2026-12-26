@@ -1,6 +1,5 @@
 //! 注入与开关（词库的在 `dictionaries.rs`）：模糊音、双拼、翻译 / 学习 / 联想等 trait 实现的挂接，以及相应的只读访问。
 
-mod aux_code;
 mod decode;
 mod keypad;
 mod learning;
@@ -23,9 +22,8 @@ use crate::panel::PanelHistory;
 use crate::sentence::{Interpolation, LanguageModel, Personal, SearchLimits, SentenceScorer};
 use crate::shuangpin::{Layout, Scheme};
 use crate::traditional::{Traditional, TraditionalVariant};
-use qingjian_dictionary::{CodeTable, WordList};
+use qingjian_dictionary::WordList;
 
-use crate::code_scheme::CodeScheme;
 use std::sync::Arc;
 
 impl Engine {
@@ -86,7 +84,6 @@ impl Engine {
     /// 设双拼键位（内置或用户方案），`None` 回到全拼。纠错缓存按作用域记而作用域的含义变了，一并清掉。
     pub fn set_shuangpin_layout(&mut self, layout: Option<Arc<Layout>>) {
         if self.shuangpin != layout {
-            self.chain.clear_code_words();
             self.invalidate_choice_snapshot();
         }
         self.shuangpin = layout;
@@ -145,11 +142,6 @@ impl Engine {
         self.u_stroke_hint = on;
     }
 
-    /// 换「候选上显示码」开关（配置项 `[general] aux_code_show`，缺省关）：纯拼音态挂不挂首条码。
-    pub fn set_aux_show(&mut self, show: bool) {
-        self.aux_show = show;
-    }
-
     /// v 模式参数位置上打 `cb` 时是否换成剪贴板内容（配置 `[general] v_mode_clipboard_cb`，缺省关）。
     pub fn set_v_mode_clipboard_cb(&mut self, on: bool) {
         self.v_clipboard_cb = on;
@@ -161,12 +153,6 @@ impl Engine {
         source: std::sync::Arc<dyn crate::shortcut::clipboard::Source>,
     ) {
         self.clipboard = source;
-    }
-
-    /// 辅码态是否「只调顺序、不筛候选」（配置 `[general] aux_code_weighting`，缺省关）。
-    /// 关着时与原来的筛选一致：码段对不上的词不出。
-    pub fn set_aux_weighting(&mut self, on: bool) {
-        self.aux_weighting = on;
     }
 
     /// 启用独立日历快捷缩写（`rq` / `sj` / `xq` / `jq` / `jr`，配置 `[general] calendar_shortcuts`，缺省开）。
@@ -209,74 +195,6 @@ impl Engine {
         self.traditional.variant()
     }
 
-    /// 换形码方案，`None` 回到拼音的诸方案。编码与拼音是两套键，纠错缓存一并清掉。
-    pub fn set_code_scheme(&mut self, scheme: Option<CodeScheme>) {
-        self.chain.reset();
-        self.code = scheme;
-        *self.correction_cache.borrow_mut() = None;
-        self.forget_span_cache();
-    }
-
-    /// 只改当前形码方案的按键规则，不换码表；没装形码时什么也不做。
-    pub fn set_code_rules(&mut self, auto_commit: bool, top: bool) {
-        if let Some(code) = &mut self.code {
-            code.auto_commit = auto_commit;
-            code.top = top;
-        }
-    }
-
-    /// 只改混输下的形码按键规则，缺省关闭，不影响纯拼音与纯形码。
-    pub fn set_mixed_code_rules(&mut self, auto_commit: bool, top: bool) {
-        if let Some(code) = &mut self.code {
-            code.mixed_auto_commit = auto_commit;
-            code.mixed_top = top;
-        }
-    }
-
-    /// 候选旁是否显示形码编码（纯形码与形码混输均生效）。
-    pub fn set_code_show(&mut self, show: bool) {
-        if let Some(code) = &mut self.code {
-            code.show_code = show;
-        }
-    }
-
-    /// 纯形码满码空码后再敲字母是否自动清空错码重起。
-    pub fn set_code_clear_on_empty(&mut self, clear: bool) {
-        if let Some(code) = &mut self.code {
-            code.clear_on_empty = clear;
-        }
-    }
-
-    /// 当前的形码码表；`None` 表示走拼音（全拼 / 双拼）。
-    pub fn code_table(&self) -> Option<&CodeTable> {
-        self.code.as_ref().map(|scheme| &scheme.table)
-    }
-
-    /// 当前的形码方案。
-    pub fn code_scheme(&self) -> Option<&CodeScheme> {
-        self.code.as_ref()
-    }
-
-    /// 是否处在形码方案下。
-    pub fn is_code_mode(&self) -> bool {
-        self.code.is_some()
-    }
-
-    /// 拼音侧参不参与查询。形码开着时把它关掉就是「只用形码」（`[general] scheme = "none"`）；
-    /// 两边都开是混输，见 [`Self::set_code_scheme`] 与 `query_mixed`。
-    pub fn set_phonetic(&mut self, on: bool) {
-        if self.phonetic != on {
-            self.chain.reset();
-        }
-        self.phonetic = on;
-        *self.correction_cache.borrow_mut() = None;
-        self.forget_span_cache();
-    }
-
-    pub fn is_phonetic(&self) -> bool {
-        self.phonetic
-    }
-
     /// 组句中敲 `;` 是否该进缓冲区：微软 / 搜狗双拼里它是 ing 的韵母键，只在末尾有落单的声母时收，
     /// 其他时候仍是标点。问字模式（`?x`）看的是前缀之后的部分。
     pub fn takes_semicolon(&self) -> bool {
@@ -287,34 +205,21 @@ impl Engine {
             .is_some_and(|layout| layout.decode_fuzzy(body, &self.fuzzy).pending_initial())
     }
 
-    /// 只用形码：码表挂着、拼音侧关着。
-    pub(super) fn code_only(&self) -> bool {
-        self.code.is_some() && !self.phonetic
-    }
-
-    /// 混输：码表挂着、拼音侧也开着。
-    pub(super) fn mixed(&self) -> bool {
-        self.code.is_some() && self.phonetic
-    }
-
-    /// 有效的模式键：只用形码时所有字母都是字根键，只剩 `?` 开头的问字；
-    /// 双拼与混输下小写字母各有用处，换成大写字母。
+    /// 有效的模式键：双拼下小写字母各有用处，换成大写字母。
     pub(super) fn modes(&self) -> ModeKeys {
-        if self.code_only() {
-            self.modes.letterless()
-        } else if self.shuangpin.is_some() || self.mixed() {
+        if self.shuangpin.is_some() {
             self.modes.shifted()
         } else {
             self.modes
         }
     }
 
-    /// 缓冲区为空时敲的大写字母该不该进表达式 / 问字模式：只在双拼或混输下、且是已启用模式键的大写时。
+    /// 缓冲区为空时敲的大写字母该不该进表达式 / 问字模式：只在双拼下、且是已启用模式键的大写时。
     /// 壳只在中文模式、Caps 灭时问。
     pub fn takes_mode_letter(&self, c: char) -> bool {
         let modes = self.modes();
         c != ModeKeys::DISABLED
-            && (self.shuangpin.is_some() || self.mixed())
+            && self.shuangpin.is_some()
             && (c == modes.expression || c == modes.question)
     }
 

@@ -8,7 +8,6 @@ use crate::engine::keys::reading_key;
 use crate::sentence;
 
 mod align;
-mod auto_phrase;
 mod buffer;
 mod chain;
 mod consumed;
@@ -100,11 +99,6 @@ impl Engine {
         source: InputSource,
         used_sense: Option<usize>,
     ) -> String {
-        // 引导键辅码态里候选始终按整段拼音套末尾码段生成；即使光标停在拼音中间，
-        // 上屏时也先对齐到末尾再消费，避免只吃前半截把后半段留在缓冲区。
-        if self.aux_code.is_some() {
-            self.composition.move_end();
-        }
         // 「只上屏某个字」挑出来的这一次（见 `Engine::pick_char`）：取走就清，
         // 免得下一次普通上屏也按挑字处理
         let picked_char = std::mem::take(&mut self.picked_char);
@@ -245,14 +239,6 @@ impl Engine {
                 typos = self.accepted_typos(candidate);
                 (consumed, input)
             }
-            // 形码的候选没有音节，对不上拼音；编码是整段一起敲的，上屏吃掉整个作用域
-            CandidateKind::Code => {
-                self.learner.record(candidate);
-                let (consumed, input) = self.whole_scope();
-                self.learner
-                    .record_choice(&input, &reading, &candidate.text);
-                (consumed, input)
-            }
             // 英文词带出的 emoji、颜文字、符号没有音节，和英文词一样对应整段作用域
             kind if kind.follows_word() && candidate.syllables.is_empty() => self.whole_scope(),
             CandidateKind::Sentence => {
@@ -317,14 +303,8 @@ impl Engine {
             tracing::debug!(typed, intended, "Recorded accepted typo");
             self.learner.record_typo(typed, intended);
         }
-        let mut keys =
+        let keys =
             self.composition.scope()[..consumed.min(self.composition.scope().len())].to_owned();
-        // 输入日志按实际敲键原样记：辅码态把触发键与码段接在拼音后面（"kaifa;kf"），
-        // replay 逐键重喂时不需要任何特殊逻辑
-        if let Some(code) = &self.aux_code {
-            keys.push(self.aux_code_key);
-            keys.push_str(code);
-        }
         let log_id = self.log_commit(&keys, &candidate.text, source);
         self.meter_commit(&candidate.text, source, false);
         // 上屏带译词的中文候选：那一刻用户看着这条译词，记进词汇（英文候选的中文释义不是学习语言，不记；
@@ -360,10 +340,8 @@ impl Engine {
             self.translate_for_encounter(&candidate.text);
         }
         // 词库里有、释义表里没有的词：交给释义兜底在后台问云端，写进个人释义表，下次就有译词；私密输入中不问
-        if matches!(
-            candidate.kind,
-            CandidateKind::Chinese | CandidateKind::Cloud | CandidateKind::Code
-        ) && self.gloss_filler.is_enabled()
+        if matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud)
+            && self.gloss_filler.is_enabled()
             && !self.private
             && self.translator.language() != Language::Chinese
             && self.translator.translate(&candidate.text).is_none()
@@ -371,37 +349,10 @@ impl Engine {
             self.gloss_filler
                 .request(self.translator.language(), &candidate.text);
         }
-        let keep_wubi_temp_z = self.wubi_temp_pinyin(self.composition.scope()).is_some()
-            && consumed < self.composition.scope().len();
         self.composition.drain_prefix(consumed);
-        if keep_wubi_temp_z && !self.composition.scope().is_empty() {
-            let cursor = self.composition.cursor() + 1;
-            self.composition.move_to(0);
-            self.composition.push('z');
-            self.composition.move_to(cursor);
-        }
-        // 上屏即收尾：码段清空、回初始态（数字键与「标点先上屏」都走这里）
-        self.aux_code = None;
         let buffer_left = !self.composition.is_empty();
-        if candidate.kind != CandidateKind::Code {
-            self.chain.clear_code_words();
-        }
         let mut mixed_english_phrase = None;
         match candidate.kind {
-            CandidateKind::Code => {
-                self.record_word(
-                    &candidate.text,
-                    &[],
-                    EXPLICIT_TRANSITION_WEIGHT,
-                    false,
-                    buffer_left,
-                );
-                if source == InputSource::Translation {
-                    self.chain.clear_code_words();
-                } else {
-                    self.learn_code_phrase(&candidate.text);
-                }
-            }
             // 混合云端词仍记选择和上下文，但不能把英文读音带进当前或下一次拼音造词。
             CandidateKind::Cloud if candidate.text.bytes().any(|b| b.is_ascii_alphanumeric()) => {
                 self.record_word(
@@ -505,10 +456,7 @@ impl Engine {
         // 避免误按空格发出的错整句（如 版本好 / 开发这）反过来挡住用户后续手选的正确整词或备选整句
         let mut recorded_choice = chaizi_learned
             || (!candidate.is_misreading()
-                && matches!(
-                    candidate.kind,
-                    CandidateKind::Chinese | CandidateKind::Code | CandidateKind::Cloud
-                ));
+                && matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud));
         let max_choice_chars = if candidate.text.bytes().any(|b| b.is_ascii_alphabetic()) {
             BUFFER_PHRASE_MAX_CHARS
         } else {
@@ -538,7 +486,6 @@ impl Engine {
                 && matches!(
                     candidate.kind,
                     CandidateKind::Chinese
-                        | CandidateKind::Code
                         | CandidateKind::Cloud
                         | CandidateKind::Sentence
                         | CandidateKind::Generated
@@ -563,10 +510,7 @@ impl Engine {
                 input,
                 syllables: candidate.syllables.clone(),
                 chosen: (chaizi_learned
-                    || matches!(
-                        candidate.kind,
-                        CandidateKind::Chinese | CandidateKind::Code | CandidateKind::Cloud
-                    ))
+                    || matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud))
                 .then(|| candidate.text.clone()),
                 choice: recorded_choice.then(|| Choice {
                     reading: reading.clone(),

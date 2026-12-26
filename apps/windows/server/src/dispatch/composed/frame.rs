@@ -43,16 +43,11 @@ impl Router {
         self.raw_frame()
     }
 
-    /// 协议比 Server 老的 DLL 不认识 `AuxCode` 段与颜文字、符号两种候选，收到会整条消息解析失败：
-    /// 码段降级成普通拼音段，那两种候选按 emoji 发（DLL 不看候选种类，只要解得出来）。
+    /// 协议比 Server 老的 DLL 不认识颜文字、符号两种候选，收到会整条消息解析失败：
+    /// 那两种候选按 emoji 发（DLL 不看候选种类，只要解得出来）。
     fn downgrade_for_old_dll(&self, frame: &mut Frame) {
         if self.focused_dll_protocol() >= PROTOCOL_VERSION {
             return;
-        }
-        for segment in &mut frame.preedit {
-            if segment.kind == PreeditKind::AuxCode {
-                segment.kind = PreeditKind::Typed;
-            }
         }
         for candidate in &mut frame.candidates.items {
             if matches!(
@@ -101,7 +96,6 @@ impl Router {
                 columns: 0,
                 column_ems: Vec::new(),
                 appearance: self.config.appearance,
-                aux_code_show: self.config.aux_code_show,
                 translation_pos: self.config.translation_pos,
                 english_reading_ipa: self.config.show_english_pronunciation,
                 sentence: None,
@@ -205,7 +199,6 @@ impl Router {
                         Vec::new()
                     },
                     appearance: self.config.appearance,
-                    aux_code_show: self.config.aux_code_show,
                     translation_pos: self.config.translation_pos,
                     english_reading_ipa: self.config.show_english_pronunciation,
                     sentence: self.sentence.clone(),
@@ -231,7 +224,6 @@ fn empty_cell() -> Candidate {
         syllables: Vec::new(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     }

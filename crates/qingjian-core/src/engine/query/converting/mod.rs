@@ -49,8 +49,7 @@ impl Engine {
         else {
             return;
         };
-        let raw_scope = self.composition.scope();
-        let keys = self.wubi_temp_pinyin(raw_scope).unwrap_or(raw_scope);
+        let keys = self.composition.scope();
         match english_tail {
             Some(tail) if head_wins => {
                 if let Some(mixed) = self.mixed_sentence(best, tail, typos) {
@@ -79,7 +78,7 @@ impl Engine {
                 // 整段本身就是英文词（`database`）：备选整句会把那条英文候选再往后挤，只给一条
                 let alternates = !self.scope_is_english_word();
                 let boundary_scope =
-                    (tail_empty && alternates && keys == raw_scope).then_some(keys);
+                    (tail_empty && alternates).then_some(keys);
                 let (sentences, deferred_lead_word, boundary_transpose) = self.plain_sentence(
                     items,
                     best,
@@ -463,7 +462,6 @@ impl Engine {
             syllables: conversion.syllables,
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         })
@@ -489,19 +487,6 @@ impl Engine {
                         self.language_model.log_prob(None, &word.text).is_some()
                     }
                 })
-    }
-
-    /// [`Self::plain_sentence`] 里按一种读法（`typos` 决定加不加敲错边）出的整句候选。
-    pub(super) fn sentence_candidates(
-        &self,
-        items: &mut Vec<Candidate>,
-        best: &Segmentation,
-        typos: bool,
-        wanted: usize,
-    ) -> Vec<Candidate> {
-        let patterns = best.patterns();
-        self.sentence_candidates_with(items, best, &patterns, typos, wanted, None, None)
-            .0
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -671,7 +656,6 @@ impl Engine {
                 syllables: conversion.syllables,
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             });

@@ -471,7 +471,7 @@ class QingjianInputMethodService :
         val fullWidth = composer.options.fullWidthPunctuation
         // 滑行只给拼音全键盘与英文键盘（常用语编辑条的英文键盘也算）：双拼、五笔的字母不是这样拼词的
         keyboard.swipeLayout = composer.page == Composer.Page.LETTERS && (
-            editor?.lettersOnly == true || (!composer.nineKey && !composer.fourteenKey && !composer.shuangpin && !composer.wubi)
+            editor?.lettersOnly == true || (!composer.nineKey && !composer.fourteenKey && !composer.shuangpin)
         )
         when {
             composer.page == Composer.Page.NUMBERS -> keyboard.setRows(KeyboardLayout.numbers(), side = true)

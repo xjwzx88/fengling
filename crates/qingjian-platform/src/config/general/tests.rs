@@ -66,33 +66,6 @@ fn punct_commits_defaults_off() {
     assert!(general.punct_commits);
 }
 
-#[test]
-fn aux_code_key_falls_back_to_the_default() {
-    let mut general = GeneralConfig::default();
-    assert_eq!(general.aux_code_key(), ';');
-    assert!(!general.aux_code_show);
-    general.aux_code_key = "/".to_owned();
-    assert_eq!(general.aux_code_key(), '/');
-    for bad in ["", "ab", "a", "1", "[", "中"] {
-        general.aux_code_key = bad.to_owned();
-        assert_eq!(general.aux_code_key(), ';', "{bad}");
-    }
-}
-
-/// 辅码态加权（码段只调顺序、不筛候选）缺省关：老配置文件不写这一项时，码段仍然是过滤器。
-#[test]
-fn aux_code_weighting_defaults_off() {
-    assert!(!GeneralConfig::default().aux_code_weighting);
-    let general: GeneralConfig = toml::from_str("aux_code_weighting = true\n").unwrap();
-    assert!(general.aux_code_weighting);
-}
-
-/// 码删空保持辅码态的开关缺省开（`[general] aux_code_keep_empty`）。
-#[test]
-fn aux_code_keep_empty_defaults_on() {
-    assert!(GeneralConfig::default().aux_code_keep_empty);
-}
-
 /// 词性标注缺省开（旧配置文件没这一项时行为不变），显式写 false 才关。
 #[test]
 fn translation_pos_defaults_on() {
@@ -113,9 +86,6 @@ fn scheme_defaults_to_pinyin_and_unknown_names_fall_back() {
     assert_eq!(general.shuangpin(), Some(ShuangpinScheme::Sogou));
     general.scheme = "xiaolang".to_owned();
     assert_eq!(general.shuangpin(), Some(ShuangpinScheme::Xiaolang));
-    general.scheme = "none".to_owned();
-    assert_eq!(general.scheme(), Scheme::Off);
-    assert!(!general.scheme().is_on());
     assert_eq!(general.custom_shuangpin(), None);
     general.scheme = " my-sp ".to_owned();
     assert_eq!(general.scheme(), Scheme::Custom);
@@ -124,58 +94,6 @@ fn scheme_defaults_to_pinyin_and_unknown_names_fall_back() {
     general.scheme = "Flypy!".to_owned();
     assert_eq!(general.scheme(), Scheme::Pinyin);
     assert_eq!(general.custom_shuangpin(), None);
-}
-
-#[test]
-fn the_two_axes_are_independent_and_their_combination_is_mixed_input() {
-    let mut general = GeneralConfig::default();
-    // 缺省：全拼，不开形码
-    assert_eq!(general.scheme(), Scheme::Pinyin);
-    assert_eq!(general.code(), None);
-    assert!(!general.mixed());
-
-    // 双拼 alone
-    general.scheme = "xiaohe".to_owned();
-    assert!(!general.mixed());
-    // 形码 alone：拼音侧关掉
-    general.scheme = "none".to_owned();
-    general.code = "huma".to_owned();
-    assert_eq!(general.code().as_deref(), Some("huma"));
-    assert!(!general.mixed());
-    // 组合：两边都开 = 混输
-    general.scheme = "xiaohe".to_owned();
-    assert!(general.mixed());
-    // 关形码不影响拼音侧
-    general.code = "off".to_owned();
-    assert_eq!(general.code(), None);
-    assert_eq!(general.scheme(), Scheme::Shuangpin(ShuangpinScheme::Xiaohe));
-}
-
-#[test]
-fn files_written_before_the_code_key_keep_their_wubi() {
-    let parse = |text: &str| toml::from_str::<GeneralConfig>(text).unwrap().code();
-    assert_eq!(parse("wubi = \"wubi86\"\n").as_deref(), Some("wubi86"));
-    assert_eq!(parse("wubi = \"\"\n"), None);
-    assert_eq!(parse(""), None);
-    // 新键写了就以它为准，`off` 关掉也不回头看旧键
-    assert_eq!(parse("code = \"off\"\nwubi = \"wubi86\"\n"), None);
-    assert_eq!(
-        parse("code = \"huma\"\nwubi = \"wubi86\"\n").as_deref(),
-        Some("huma")
-    );
-}
-
-#[test]
-fn the_old_wubi_scheme_spelling_still_turns_wubi_on() {
-    // 2026-09-16 之前五笔是 `scheme = "wubi86"`（单选）。升级后两个轴都得跟上，
-    // 否则老配置会变成「拼音关 + 形码关」，一个字都打不出来。
-    let general = GeneralConfig {
-        scheme: "wubi86".to_owned(),
-        ..GeneralConfig::default()
-    };
-    assert_eq!(general.scheme(), Scheme::Off);
-    assert_eq!(general.code().as_deref(), Some("wubi86"));
-    assert!(!general.mixed());
 }
 
 #[test]

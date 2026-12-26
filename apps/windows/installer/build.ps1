@@ -49,9 +49,7 @@ $data = @(
     'data\generated\misreadings.tsv',
     'data\generated\chars\*.tsv',
     'data\generated\dicts\idioms.qj',
-    'data\generated\dicts\general.qj',
-    'data\generated\schemes\wubi86.qj',
-    'data\generated\codes\*.qj'
+    'data\generated\dicts\general.qj'
 )
 $absent = @($data | Where-Object { -not (Test-Path (Join-Path $Repo $_)) })
 if ($absent.Count -gt 0) {

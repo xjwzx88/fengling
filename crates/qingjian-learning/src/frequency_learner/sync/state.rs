@@ -27,8 +27,6 @@ pub(in crate::frequency_learner) struct SyncState {
 
     pub(super) words: TableSync,
 
-    pub(super) code_words: TableSync,
-
     pub(super) ngram_stamp: FileStamp,
 
     pub(super) ngram_pairs: HashMap<u64, u32>,
@@ -90,16 +88,6 @@ impl FrequencyLearner {
             main_stamp: file_stamp(&words_path),
             days_stamp: None,
             keys: self.words.keys().map(|k| (fp1(k), 1)).collect(),
-        };
-        let code_path = path.with_file_name("user-code-words.tsv");
-        self.sync.code_words = TableSync {
-            main_stamp: file_stamp(&code_path),
-            days_stamp: None,
-            keys: self
-                .code_words
-                .iter()
-                .map(|(s, t, _)| (fp2(s, t), 1))
-                .collect(),
         };
         let ngram_path = Self::ngram_path(&path);
         let (pair_fps, triple_fps) = self.ngram.fingerprints(fp2, fp3);

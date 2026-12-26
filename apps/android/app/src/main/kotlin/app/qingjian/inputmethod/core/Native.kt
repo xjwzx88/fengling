@@ -65,7 +65,6 @@ internal object Native {
     external fun setShuangpin(handle: Long, scheme: String, rawPreedit: Boolean): String?
 
     /** 五笔开关；[mixed] 时拼音也开着（混输）；[clearOnEmpty] 单用五笔时满码空码再敲字母清掉错码。 */
-    external fun setWubi(handle: Long, on: Boolean, mixed: Boolean, clearOnEmpty: Boolean): String?
 
     external fun setOptions(handle: Long, options: String): String?
 
@@ -279,7 +278,6 @@ internal object Native {
 
     external fun mobileSetShuangpin(handle: Long, scheme: String, rawPreedit: Boolean, showHints: Boolean): Boolean
 
-    external fun mobileSetWubi(handle: Long, mixed: Boolean, clearOnEmpty: Boolean): Boolean
 
     external fun mobileSetEnglishCandidates(handle: Long, enabled: Boolean)
 

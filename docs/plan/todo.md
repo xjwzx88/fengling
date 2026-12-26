@@ -149,7 +149,6 @@
 - [x] 安卓设置里加「拼写纠错」开关（`[general] spelling_correction`；2026-11-22 起 `InputOptions` 与设置页都传了，同一批把 `zero_initial_abbreviation` 也接上：`InputOptions.zeroInitialAbbreviation` → `Session::set_options`，设置页「输入 → 拼音」多一个「零声母简写」）
 - [ ] 安卓的自定义短语与设置导入导出（#746）：桌面设置程序已能导入导出短语（与配置文件同一写法的 TOML）与设置（「高级」页），安卓的短语另存在 `PhraseBook`，要在安卓设置里加同样的导入导出、读写同一种文件，两边才能互相搬
 - [ ] 设置项的平台缺口（设置程序 `apps/settings/src/support/` 表里标「待实现」的项，输入法接上之前设置里不显示；测试逐条对照这里）：
-  - [ ] 辅码：Linux
   - [ ] 按应用记住中英模式：Linux
   - [ ] 中文与英文、数字之间自动加空格：Linux
   - [ ] 横排时 ↑ / ↓ 展开成多行：Linux

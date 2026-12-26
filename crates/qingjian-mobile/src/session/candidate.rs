@@ -132,7 +132,6 @@ mod tests {
                     fresh: false,
                 }],
             )),
-            aux_code: None,
             comment: None,
             misreading: vec![CharReading {
                 index: 1,

@@ -8,11 +8,8 @@ use crate::ranking::{self, Scored};
 use crate::{Candidate, CandidateKind, Engine, ParseError};
 
 mod abbreviating;
-mod aux_hint;
-mod code;
 mod converting;
 mod diagnosing;
-mod direct_aux;
 mod english_mix;
 mod fusing;
 mod generating;
@@ -25,7 +22,6 @@ mod shuangpin_abbr;
 mod snapshot;
 
 pub(in crate::engine) use converting::sentence_display_limit;
-pub(in crate::engine) use direct_aux::DirectAuxSnapshot;
 pub(in crate::engine) use nine_key::KeypadWordIndex;
 pub(in crate::engine) use shuangpin_abbr::shuangpin_abbr_reading_penalty;
 
@@ -44,11 +40,6 @@ impl Engine {
         self.last_choice.set(None);
         self.last_choice_scores.borrow_mut().clear();
         self.corrected_alternates.borrow_mut().clear();
-        let mut direct_aux = self.direct_aux_consumptions.borrow_mut();
-        direct_aux.scope.clear();
-        direct_aux.consumptions.clear();
-        direct_aux.strict_choice_filter = false;
-        drop(direct_aux);
         self.forget_stale_compose();
         let mut query = if let Some((cached, corrected)) = self.take_choice_snapshot() {
             *self.corrected_alternates.borrow_mut() = corrected;
@@ -71,16 +62,12 @@ impl Engine {
                     )
                 }
             };
-            query.aux = self.aux_segment();
             query.held = self.held_text();
             // 屏蔽词先过一遍：排在后面几步（重排、补单字、留联系人）之前，省得给不出的词排序
             if !self.blocked.is_empty() {
                 self.drop_blocked(&mut query.candidates.items);
             }
-            // 辅码态只出命中码的词：自定义短语没有码，不出
-            if self.aux_filter().is_none() {
-                self.insert_custom_phrases(&mut query.candidates.items);
-            }
+            self.insert_custom_phrases(&mut query.candidates.items);
             self.order_by_context(&mut query.candidates.items);
             query
         };
@@ -101,12 +88,10 @@ impl Engine {
             ranking::keep_only_single_chars(&mut query.candidates.items);
         }
         // 整句截完、重排完才数得准第一页上排了什么（截之前可能还有十几条整句）；只有拼音输入有切分。
-        // 辅码筛词时顺序按码的匹配程度排过，不再挪
-        let several = self.aux_filter().is_none()
-            && query
-                .segmentations
-                .first()
-                .is_some_and(|best| best.syllables.len() > 1);
+        let several = query
+            .segmentations
+            .first()
+            .is_some_and(|best| best.syllables.len() > 1);
         // 选过的词不挪：盖住的是输入的哪一段这里不知道，开头每一段都问一遍（只问单字前面那几个词）；
         // 双拼 / 注音的选择按解码后的全拼记，这里也查解码后的全拼。
         let letters = self.choice_input_key(self.composition.scope());
@@ -126,7 +111,6 @@ impl Engine {
         if one_whole_syllable
             && self.symbols.is_some()
             && self.symbol_limit > 0
-            && self.aux_filter().is_none()
             && !self.composition.single_chars()
         {
             ranking::insert_circled_number(&mut query.candidates.items);
@@ -179,16 +163,10 @@ impl Engine {
 
     pub(super) fn query_inner(&self) -> Result<Query, ParseError> {
         let start = Instant::now();
-        // 引导键辅码态里光标可能被挪到拼音中间改错字，但码段始终套在整段拼音末尾，
-        // 候选与显示都不按光标截成半段（见 `problems/aux-code-follows-caret.md`）。
-        let (keys, rest) = if self.aux_code.is_some() {
-            (self.composition.text(), String::new())
-        } else {
-            (
-                self.composition.scope(),
-                self.marked_rest(self.composition.rest()),
-            )
-        };
+        let (keys, rest) = (
+            self.composition.scope(),
+            self.marked_rest(self.composition.rest()),
+        );
         if self.english_mode {
             return Ok(self.query_english(keys, rest, start));
         }
@@ -202,37 +180,21 @@ impl Engine {
         if self.modes().is_question(keys) {
             return Ok(self.query_question(keys, rest, start));
         }
-        if is_raw(
-            keys,
-            self.modes(),
-            self.shuangpin.as_deref(),
-            &self.fuzzy,
-            self.direct_aux_active().then_some(self.aux_gather_key),
-        ) {
+        if is_raw(keys, self.modes(), self.shuangpin.as_deref()) {
             return Ok(self.query_raw(keys, rest, start));
         }
-        // 形码与拼音是两条平行的管线，在进切分之前分岔。放在这里是为了让 `?` 问字与
-        // `-` 直输段仍然先分派出去：形码下 `v` / `u` / `i` 是字根键，模式键已由 `modes()` 让位。
-        match self.code.is_some() {
-            // 只用形码：拼音侧整个不走（`[general] scheme = "none"`）
-            true if !self.phonetic => Ok(self.query_code(keys, rest, start)),
-            // 混输：两边都出候选
-            true => self.query_mixed(keys, rest, start),
-            false => self.query_phonetic(keys, rest, start),
-        }
+        self.query_phonetic(keys, rest, start)
     }
 }
 
-/// 词库命中的中文候选。`aux_code` 是给壳显示的辅码：筛码时是命中当前码段的那条，没在筛码
-/// （纯拼音态、辅码态空码段）时是词的首条码；没装码表或这个词没有码时是 `None`。
-pub(super) fn chinese_candidate(item: &Scored<'_>, aux_code: Option<&str>) -> Candidate {
+/// 词库命中的中文候选。
+pub(super) fn chinese_candidate(item: &Scored<'_>) -> Candidate {
     Candidate {
         text: item.hit.text.to_owned(),
         kind: CandidateKind::Chinese,
         syllables: item.hit.syllables().map(str::to_owned).collect(),
         reading: None,
         translation: None,
-        aux_code: aux_code.map(str::to_owned),
         comment: None,
         misreading: Vec::new(),
     }

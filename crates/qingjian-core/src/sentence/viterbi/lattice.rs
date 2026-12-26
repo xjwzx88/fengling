@@ -2,9 +2,8 @@
 //! 按词库前缀存在性剪枝多音节扩展，不再把切分截成少数形状分别转换。
 
 use std::collections::HashSet;
-use std::sync::Arc;
 
-use qingjian_dictionary::{AuxCodeLookup, Match, SyllablePattern};
+use qingjian_dictionary::{Match, SyllablePattern};
 
 use super::super::{
     Conversion, EMITTED_SPAN_POOL, LatticeEdge, MAX_WORD_SYLLABLES, Personal, SECONDARY_PENALTY,
@@ -109,7 +108,6 @@ where
     steps[0].push(Vec::new());
 
     let mut span: Vec<Vec<SyllablePattern<'_>>> = Vec::with_capacity(MAX_WORD_SYLLABLES);
-    let mut aux_span: Vec<Option<&str>> = Vec::with_capacity(MAX_WORD_SYLLABLES);
     let mut edge_path: Vec<(usize, usize)> = Vec::with_capacity(MAX_WORD_SYLLABLES);
     for start in 0..end {
         prune_lattice(&mut nodes[start], &mut steps[start], beam_width);
@@ -132,16 +130,7 @@ where
             steps: &mut steps,
             any: &mut any,
         };
-        expand(
-            &mut ctx,
-            start,
-            1,
-            0.0,
-            0,
-            &mut span,
-            &mut aux_span,
-            &mut edge_path,
-        );
+        expand(&mut ctx, start, 1, 0.0, &mut span, &mut edge_path);
         if allow_placeholder
             && !any
             && let Some(edge) = graph[start].first()
@@ -227,9 +216,7 @@ fn expand<'ctx, 'g, 'b, W, C>(
     vertex: usize,
     depth: usize,
     edge_penalty: f64,
-    paid_aux_edges: usize,
     span: &mut Vec<Vec<SyllablePattern<'g>>>,
-    aux_span: &mut Vec<Option<&'g str>>,
     edge_path: &mut Vec<(usize, usize)>,
 ) where
     W: Fn(&str) -> u32,
@@ -238,28 +225,11 @@ fn expand<'ctx, 'g, 'b, W, C>(
     let limits = ctx.input.limits;
     for (edge_index, edge) in ctx.graph[vertex].iter().enumerate() {
         span.push(edge.patterns.clone());
-        aux_span.push(edge.aux);
         edge_path.push((vertex, edge_index));
         let penalty_sum = edge_penalty + edge.penalty;
-        let paid_aux = paid_aux_edges + usize::from(edge.aux.is_some() && edge.penalty > 0.0);
-        // 多音节词库词同时命中 ≥2 条未锁定直接辅码边（如双字词 `ABxCDy` 的 `3+3`）时，
-        // 偶然撞车的概率极低，只收一条辅码边的均衡代价，其余额外辅码边按 `aux_word_relief` 减免
-        // （不减免模糊音等非辅码代价；两字拆成两个散单字仍按两条边全额计罚）。
-        let effective_penalty = if depth >= 2 && paid_aux >= 2 && ctx.input.aux_word_relief > 0.0 {
-            let relief = (paid_aux - 1) as f64 * ctx.input.aux_word_relief;
-            (penalty_sum - relief).max(0.0)
-        } else {
-            penalty_sum
-        };
         let limit = lattice_span_limit(span, &limits);
-        let compute = || span_candidates_step(ctx.input, span, aux_span, limit + EMITTED_SPAN_POOL);
-        // 没有辅码约束时按格子模式查缓存（复用键缓冲，命中零分配）；带辅码的格子另起一串键
-        let (hits, has_longer) = if aux_span.iter().all(Option::is_none) {
-            ctx.cache.get_or_insert_step_toned(span, &[], compute)
-        } else {
-            ctx.cache
-                .get_or_insert_step(SpanCache::aux_key(span, aux_span), compute)
-        };
+        let compute = || span_candidates_step(ctx.input, span, limit + EMITTED_SPAN_POOL);
+        let (hits, has_longer) = ctx.cache.get_or_insert_step_toned(span, &[], compute);
         if !hits.is_empty() {
             *ctx.any = true;
             for (_, hit) in kept_hits(&hits, limit, ctx.start, ctx.input.emission) {
@@ -282,12 +252,12 @@ fn expand<'ctx, 'g, 'b, W, C>(
                     ctx.input.personal,
                     fallback,
                 );
-                let penalty = ctx.nodes[ctx.start][back].penalty + hit.penalty + effective_penalty;
+                let penalty = ctx.nodes[ctx.start][back].penalty + hit.penalty + penalty_sum;
                 ctx.nodes[edge.to].push(Node {
                     start: ctx.start,
                     text: hit.text.clone(),
                     syllables: hit.syllables.clone(),
-                    score: score + bonus - hit.penalty - hit.tone - hit.reading - effective_penalty
+                    score: score + bonus - hit.penalty - hit.tone - hit.reading - penalty_sum
                         + emitted,
                     back,
                     placeholder: false,
@@ -304,36 +274,23 @@ fn expand<'ctx, 'g, 'b, W, C>(
             && edge.to < ctx.end
             && !ctx.graph[edge.to].is_empty()
         {
-            expand(
-                ctx,
-                edge.to,
-                depth + 1,
-                penalty_sum,
-                paid_aux,
-                span,
-                aux_span,
-                edge_path,
-            );
+            expand(ctx, edge.to, depth + 1, penalty_sum, span, edge_path);
         }
         edge_path.pop();
-        aux_span.pop();
         span.pop();
     }
 }
 
 /// 同 `span_candidates`，同时合并全部词库的 `has_longer`，给 DAG 词图剪枝。
-/// 带辅码约束时在排序与截断名额之前先逐字核对辅码前缀，避免冷门同音字被词频预截淘汰。
 fn span_candidates_step<W, C>(
     input: &SearchInput<'_, W, C>,
     span: &[Vec<SyllablePattern<'_>>],
-    aux_span: &[Option<&str>],
     limit: usize,
 ) -> (Vec<SpanWord>, bool)
 where
     W: Fn(&str) -> u32,
     C: Fn(usize, &str) -> f64,
 {
-    let filter_aux = !input.aux_codes.is_empty() && aux_span.iter().any(Option::is_some);
     let mut has_longer = false;
     // 边查边截：超过 `compact_at` 条就按得分去重留前 `keep` 条，留量是最终 `limit` 的两倍，多出的一半留给后面的同字去重
     let keep = limit.saturating_mul(2).max(16);
@@ -343,9 +300,6 @@ where
         let longer = dictionary.visit_exact_alt_step(span, |m| {
             let seen = (input.weight)(m.text) + input.personal.count(m.text);
             if m.frequency == 0 && seen == 0 {
-                return;
-            }
-            if filter_aux && !matches_word_aux(input.aux_codes, m.text, aux_span) {
                 return;
             }
             let secondary = if m.secondary { -SECONDARY_PENALTY } else { 0.0 };
@@ -376,31 +330,6 @@ where
         })
         .collect();
     (words, has_longer)
-}
-
-/// 逐字校验 `word` 是否满足 `aux_span` 中每个非空位置的辅码前缀约束。
-pub(super) fn matches_word_aux(
-    aux_codes: &[Arc<dyn AuxCodeLookup>],
-    word: &str,
-    aux_span: &[Option<&str>],
-) -> bool {
-    let mut chars = word.chars();
-    for opt_prefix in aux_span {
-        let Some(ch) = chars.next() else {
-            return false;
-        };
-        if let Some(prefix) = opt_prefix {
-            let mut buf = [0u8; 4];
-            let s = ch.encode_utf8(&mut buf);
-            if !aux_codes
-                .iter()
-                .any(|table| table.code_with_prefix(s, prefix).is_some())
-            {
-                return false;
-            }
-        }
-    }
-    chars.next().is_none()
 }
 
 /// DAG 格子的候选名额：有简拼位置时走 `abbreviated_span_candidates`；完整音节格按该格覆盖的

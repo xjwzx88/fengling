@@ -109,7 +109,6 @@ pub fn run(config: Option<&Path>, directory: &Path) -> Result<(), Box<dyn std::e
     for subpage in [
         PageId::Dictionaries,
         PageId::MoreDicts,
-        PageId::Codes,
         PageId::Learned,
     ] {
         if !subpage.shown() {

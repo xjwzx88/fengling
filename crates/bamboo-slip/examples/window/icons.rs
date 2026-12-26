@@ -11,7 +11,6 @@ pub enum Glyph {
     Phrases,
     Fuzzy,
     Dictionary,
-    AuxCode,
     Cloud,
     Stats,
     Advanced,
@@ -19,14 +18,13 @@ pub enum Glyph {
     Search,
 }
 
-pub const PAGE_GLYPHS: [Glyph; 11] = [
+pub const PAGE_GLYPHS: [Glyph; 10] = [
     Glyph::General,
     Glyph::Candidates,
     Glyph::Shortcuts,
     Glyph::Phrases,
     Glyph::Fuzzy,
     Glyph::Dictionary,
-    Glyph::AuxCode,
     Glyph::Cloud,
     Glyph::Stats,
     Glyph::Advanced,
@@ -191,13 +189,6 @@ impl Icon for Glyph {
                     (10.5, 12.25),
                     (8.0, 13.5),
                 ]);
-            }
-            // 井号
-            Glyph::AuxCode => {
-                pen.line(&[(6.0, 2.0), (5.0, 14.0)]);
-                pen.line(&[(11.0, 2.0), (10.0, 14.0)]);
-                pen.line(&[(2.5, 5.75), (13.75, 5.75)]);
-                pen.line(&[(2.25, 10.25), (13.5, 10.25)]);
             }
             // 云
             Glyph::Cloud => {

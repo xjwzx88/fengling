@@ -279,7 +279,6 @@ fn cloud_words_tolerate_typos_but_not_unrelated_words() {
         syllables: prediction.words[0].syllables.clone(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -532,7 +531,6 @@ fn committing_a_cloud_word_learns_it_and_it_ranks_first_next_time() {
         syllables: vec!["zhang".into(), "tao".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -582,7 +580,6 @@ fn traditional_mode_preserves_original_text_across_queries() {
         syllables: vec!["kai".into(), "fa".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -601,7 +598,6 @@ fn cloud_words_are_learned_with_the_typed_reading_when_it_fits() {
         syllables: syllables.iter().map(|s| (*s).to_owned()).collect(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

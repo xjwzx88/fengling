@@ -161,16 +161,6 @@ impl MobileKeyboard {
         commands
     }
 
-    /// 配置五笔混输与空码清屏。
-    pub fn set_wubi(&mut self, mixed: bool, clear_on_empty: bool) -> Vec<ShellCommand> {
-        let mut commands = Vec::new();
-        if let Some(cmd) = self.session.set_wubi(mixed, clear_on_empty) {
-            commands.push(cmd);
-        }
-        self.candidates_dirty = true;
-        commands
-    }
-
     /// 配置英文模式下是否启用英文组句候选。
     pub fn set_english_candidates(&mut self, enabled: bool) {
         self.session.set_english_candidates(enabled);
@@ -356,10 +346,7 @@ impl MobileKeyboard {
         if let Some(cmd) = self.session.apply_mode(mode) {
             commands.push(cmd);
         }
-        if !matches!(
-            mode,
-            KeyboardMode::Qwerty | KeyboardMode::Shuangpin | KeyboardMode::Wubi
-        ) {
+        if !matches!(mode, KeyboardMode::Qwerty | KeyboardMode::Shuangpin) {
             self.gesture.reset_shift();
         }
         self.choice_popup = None;

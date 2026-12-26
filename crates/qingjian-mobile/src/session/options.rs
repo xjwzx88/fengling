@@ -62,14 +62,6 @@ pub struct MobileOptions {
     #[serde(default = "default_true")]
     pub vocabulary: bool,
 
-    /// 是否学习连续上屏的五笔新词。
-    #[serde(default = "default_true")]
-    pub auto_phrase: bool,
-
-    /// 五笔连续组词最大汉字数（2–10）。
-    #[serde(default = "default_phrase_chars")]
-    pub auto_phrase_max_chars: usize,
-
     /// 一段拼音分次选词时是否先留在组句里。
     #[serde(default = "default_true")]
     pub hold_selections: bool,
@@ -132,8 +124,6 @@ impl Default for MobileOptions {
             traditional_variant: TraditionalVariant::Taiwan,
             learning: true,
             vocabulary: true,
-            auto_phrase: true,
-            auto_phrase_max_chars: 4,
             hold_selections: true,
             spelling_correction: true,
             misreading_correction: true,
@@ -202,10 +192,6 @@ fn default_learning_language() -> String {
 
 fn default_traditional_variant() -> TraditionalVariant {
     TraditionalVariant::Taiwan
-}
-
-fn default_phrase_chars() -> usize {
-    4
 }
 
 fn default_emoji() -> u8 {

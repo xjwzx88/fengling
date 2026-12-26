@@ -5,12 +5,10 @@
 
 mod alignment;
 mod annotation;
-mod aux_code;
 mod backspace;
 mod candidate_menu;
 mod caret;
 mod choice;
-mod code_keys;
 mod commit;
 mod composing;
 mod constants;
@@ -51,11 +49,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-use qingjian_dictionary::{AuxCodeLookup, Dictionary, WordList};
+use qingjian_dictionary::{Dictionary, WordList};
 
 pub use alignment::Alignment;
 pub use annotation::AnnotationReport;
-pub use aux_code::{AuxCodeMode, is_valid_aux_code_key};
 pub use backspace::Backspace;
 pub use choice::{CharTable, ChoiceModel, ChoiceProfile, ChoiceScore, ChoiceTier};
 pub use commit::{LastCommit, Transition};
@@ -71,8 +68,8 @@ use constants::{
     STATIC_ALTERNATE_SCORE_MARGIN, TIED_SEGMENTATIONS,
 };
 pub use constants::{
-    DEFAULT_AUX_CODE_KEY, DEFAULT_AUX_GATHER_KEY, ENGLISH_CANDIDATES_MAX,
-    EXPLICIT_TRANSITION_WEIGHT, NEURAL_MARGIN, NEURAL_WEIGHT, RESCORE_CONTEXT_CHARS,
+    ENGLISH_CANDIDATES_MAX, EXPLICIT_TRANSITION_WEIGHT, NEURAL_MARGIN, NEURAL_WEIGHT,
+    RESCORE_CONTEXT_CHARS,
 };
 pub use gloss::{FilledGloss, GlossFiller, NoGlossFiller};
 pub use input_log::{
@@ -80,7 +77,7 @@ pub use input_log::{
     LOGGED_CANDIDATES, NoInputLogger,
 };
 pub use learning::{Forgotten, Learner, NoLearner, SkippedDelta};
-pub use marked::{AuxSegment, MarkedKind, MarkedSegment};
+pub use marked::{MarkedKind, MarkedSegment};
 pub use mode_keys::{ModeKeys, QUESTION_PREFIX};
 pub use prediction::{
     CloudWord, NoPredictor, Prediction, PredictionKind, PredictionPolicy, PredictionRequest,
@@ -99,7 +96,6 @@ pub use vocabulary::{
 };
 
 use crate::candidate::Language;
-use crate::code_scheme::CodeScheme;
 use crate::composition::Composition;
 use crate::correction::{Correction, TypoCosts};
 use crate::emoji::EmojiTable;
@@ -124,9 +120,6 @@ pub struct Engine {
 
     /// 前缀模式键（表达式 / 问字）。
     modes: ModeKeys,
-
-    /// 辅码态是否「只调顺序、不筛候选」（配置 `[general] aux_code_weighting`，缺省关）。
-    aux_weighting: bool,
 
     /// v 模式参数位置上打 `cb` 时是否换成剪贴板内容（配置 `[general] v_mode_clipboard_cb`，缺省关）。
     v_clipboard_cb: bool,
@@ -419,10 +412,6 @@ pub struct Engine {
 
     /// 连续上屏的链，个人 n-gram 与自动造词靠它。
     chain: CommitChain,
-    /// 是否学习连续上屏的五笔新词；不控制拼音、双拼学习或已有词的词频。
-    auto_phrase: bool,
-    /// 五笔连续组词窗口最多容纳的汉字数，范围为 2～10。
-    auto_phrase_max_chars: usize,
 
     /// 模糊音开关，缺省全关。
     fuzzy: FuzzyRules,
@@ -462,15 +451,6 @@ pub struct Engine {
     /// （`ni` 退回成 `64` 还读 ni，不换成默认的 mi），见 `unpin_nine_key`、`keep_nine_key_reading`。
     nine_key_unpinned: Option<(String, Vec<(usize, String)>)>,
 
-    /// 形码方案（五笔或用户导入的）。`Some` 时编码参与查询，按前缀查表（见 [`Engine::query_code`]）。
-    code: Option<CodeScheme>,
-
-    /// 拼音侧（全拼 / 双拼 / 注音）参不参与查询，缺省参与。
-    ///
-    /// 与 `code` 组合出三种情形：只有拼音（形码关）、只有形码（拼音关，`[general] scheme = "none"`）、
-    /// **两边都开 = 混输**（编码打全的形码候选在前，见 [`Engine::query_mixed`]）。两个都关着时按拼音走。
-    phonetic: bool,
-
     /// emoji 表，没有就不出 emoji 候选。
     emoji: Option<EmojiTable>,
 
@@ -504,39 +484,8 @@ pub struct Engine {
     /// 翻译组的译文缓存，换联想提供方时清空。
     panel_translations: TranslationCache,
 
-    /// 辅码态：`None` 是拼音态，`Some` 是辅码态（空串 = 刚敲下触发键、码段还没开始）。
-    /// 码段不进 `composition`：它与拼音分段记账、分段画（见 [`AuxSegment`]）。
-    aux_code: Option<String>,
-
-    /// 辅码总开关（配置项 `[aux_code] enabled`，缺省关）：关着时触发键不进辅码态、纯拼音态也不挂码。
-    aux_enabled: bool,
-
-    /// 候选上是否显示码（配置项 `[general] aux_code_show`，缺省关）：纯拼音态逐候查首条码的短路开关，
-    /// 由壳装配时告知（辅码态不受它管，看码有引导意义）。
-    aux_show: bool,
-
     /// 拼音行按高亮候选显示带调拼音（配置项 `[general] show_tones`，缺省关），见 [`Self::toned_syllables`]。
     show_tones: bool,
-
-    /// 进辅码态的触发键，配置项 `[general] aux_code_key`，缺省 [`DEFAULT_AUX_CODE_KEY`]。
-    aux_code_key: char,
-
-    /// 辅码输入模式（配置项 `[general] aux_code_mode`，缺省 [`AuxCodeMode::Trigger`]）。
-    aux_mode: AuxCodeMode,
-
-    /// 双拼直接辅码下将前 4 码锁定为「2 码双拼 + 2 码辅码」单字的聚拢键
-    /// （配置项 `[general] aux_code_gather_key`，缺省 [`DEFAULT_AUX_GATHER_KEY`]）。
-    aux_gather_key: char,
-
-    /// 最近一次直接辅码查询里每个候选对应的作用域字节消费量，供上屏精确消耗缓冲区。
-    direct_aux_consumptions: std::cell::RefCell<query::DirectAuxSnapshot>,
-
-    /// 码段删空后是否留在辅码态（配置项 `[general] aux_code_keep_empty`，缺省开）：开 = 删空停在
-    /// 辅码态（`;` 仍在、候选全回），空码段再按一次退格才退出；关 = 删空即回拼音态。
-    aux_keep_empty: bool,
-
-    /// 辅码码表，壳按用户目录 `codes/` 与配置装配；空表示没装码表（辅码态筛不出任何词）。
-    aux_codes: Vec<Arc<dyn AuxCodeLookup>>,
 
     /// 繁体输出：候选出 Core 时换成繁体、上屏时换回简体，缺省不转（见 [`crate::traditional`]）。
     traditional: Traditional,
@@ -559,7 +508,6 @@ impl Engine {
             translator: Box::new(NoTranslator),
             english_translator: Box::new(NoTranslator),
             modes: ModeKeys::default(),
-            aux_weighting: false,
             v_clipboard_cb: false,
             clipboard: std::sync::Arc::new(crate::shortcut::clipboard::NoClipboard),
             reigns: None,
@@ -650,8 +598,6 @@ impl Engine {
             prediction_sequence: 0,
             pending_predictions: HashMap::new(),
             chain: CommitChain::default(),
-            auto_phrase: true,
-            auto_phrase_max_chars: 4,
             fuzzy: FuzzyRules::default(),
             fuzzy_trie: None,
             shuangpin: None,
@@ -664,8 +610,6 @@ impl Engine {
             nine_key_fuzzy_table: None,
             nine_key_english_index: std::cell::RefCell::new(None),
             nine_key_unpinned: None,
-            code: None,
-            phonetic: true,
             emoji: None,
             emoji_limit: EMOJI_TOTAL,
             kaomoji: None,
@@ -677,16 +621,7 @@ impl Engine {
             panel_group: None,
             panel_language: None,
             panel_translations: TranslationCache::default(),
-            aux_code: None,
-            aux_enabled: false,
-            aux_show: false,
             show_tones: false,
-            aux_code_key: DEFAULT_AUX_CODE_KEY,
-            aux_mode: AuxCodeMode::default(),
-            aux_gather_key: DEFAULT_AUX_GATHER_KEY,
-            direct_aux_consumptions: std::cell::RefCell::default(),
-            aux_keep_empty: true,
-            aux_codes: Vec::new(),
             traditional: Traditional::default(),
         }
     }

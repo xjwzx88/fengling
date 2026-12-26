@@ -55,9 +55,6 @@ impl Session {
     }
 
     pub fn push(&mut self, c: char) -> Frame {
-        if self.engine.code_clears_empty(c) {
-            self.engine.clear();
-        }
         self.engine.push(c);
         self.refresh(String::new())
     }

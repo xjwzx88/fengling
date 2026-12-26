@@ -9,10 +9,6 @@ use crate::i18n::{tr, tr_args};
 pub enum Shortcut {
     /// 呼出剪贴板面板（全局快捷键）。
     Clipboard,
-    /// 辅码触发键（单个符号，不带修饰键）。
-    AuxCodeKey,
-    /// 双拼直接辅码聚拢键（单个符号，不带修饰键）。
-    AuxCodeGatherKey,
     /// 组句时上屏高亮候选的键（空格、回车或一个符号键，可加 Shift）。
     CommitCandidate,
     /// 组句时原样上屏敲的字母的键。
@@ -33,10 +29,8 @@ pub enum Shortcut {
 
 impl Shortcut {
     #[cfg(test)]
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 9] = [
         Self::Clipboard,
-        Self::AuxCodeKey,
-        Self::AuxCodeGatherKey,
         Self::CommitCandidate,
         Self::CommitRaw,
         Self::SelectSecond,
@@ -50,8 +44,6 @@ impl Shortcut {
     pub fn title(self) -> &'static str {
         match self {
             Self::Clipboard => tr("shortcut.clipboard"),
-            Self::AuxCodeKey => tr("shortcut.aux_code_key"),
-            Self::AuxCodeGatherKey => tr("shortcut.aux_code_gather_key"),
             Self::CommitCandidate => tr("shortcut.commit_candidate"),
             Self::CommitRaw => tr("shortcut.commit_raw"),
             Self::SelectSecond => tr("shortcut.select_second"),
@@ -67,8 +59,6 @@ impl Shortcut {
     pub fn config_key(self) -> (&'static str, &'static str) {
         match self {
             Self::Clipboard => ("shortcut", "clipboard"),
-            Self::AuxCodeKey => ("general", "aux_code_key"),
-            Self::AuxCodeGatherKey => ("general", "aux_code_gather_key"),
             Self::CommitCandidate => ("shortcut", "commit_candidate"),
             Self::CommitRaw => ("shortcut", "commit_raw"),
             Self::SelectSecond => ("shortcut", "select_second"),
@@ -86,11 +76,7 @@ impl Shortcut {
             Self::Clipboard | Self::SingleChars | Self::NextWord | Self::PickChar => {
                 tr("shortcut.prompt_combo")
             }
-            Self::AuxCodeKey
-            | Self::AuxCodeGatherKey
-            | Self::SelectSecond
-            | Self::SelectThird
-            | Self::Separator => tr("shortcut.prompt_symbol"),
+            Self::SelectSecond | Self::SelectThird | Self::Separator => tr("shortcut.prompt_symbol"),
             Self::CommitCandidate | Self::CommitRaw => tr("shortcut.prompt_commit"),
         }
     }
@@ -100,8 +86,6 @@ impl Shortcut {
         let shortcut = &config.shortcut;
         match self {
             Self::Clipboard => combo_label(shortcut.clipboard),
-            Self::AuxCodeKey => config.general.aux_code_key().to_string(),
-            Self::AuxCodeGatherKey => config.general.aux_code_gather_key().to_string(),
             Self::CommitCandidate => shortcut.commit_candidate.label(),
             Self::CommitRaw => shortcut.commit_raw.label(),
             Self::SelectSecond => shortcut
@@ -180,33 +164,6 @@ impl Shortcut {
     pub fn accept(self, press: &KeyPress, config: &Config) -> Result<String, String> {
         let modifiers = modifiers(press);
         match self {
-            Self::AuxCodeKey | Self::AuxCodeGatherKey => {
-                let key = match &press.key {
-                    KeyCode::Character(text) if modifiers.is_empty() => single(text),
-                    _ => None,
-                }
-                .ok_or(tr("shortcut.need_symbol"))?;
-                if !qingjian_core::is_valid_aux_code_key(key, config.general.page_keys()) {
-                    return Err(tr_args("shortcut.bad_trigger", &[("key", &key)]));
-                }
-                if let Some(other) = [Self::CommitCandidate, Self::CommitRaw]
-                    .into_iter()
-                    .find(|other| other.commit_key(config) == Some(CommitKey::Symbol(key)))
-                {
-                    return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                }
-                if let Some(other) = [
-                    (Self::SelectSecond, config.shortcut.select_second),
-                    (Self::SelectThird, config.shortcut.select_third),
-                    (Self::Separator, config.shortcut.separator),
-                ]
-                .into_iter()
-                .find_map(|(other, bound)| (bound == Some(key)).then_some(other))
-                {
-                    return Err(tr_args("shortcut.clash", &[("other", &other.title())]));
-                }
-                Ok(key.to_string())
-            }
             Self::SelectSecond | Self::SelectThird | Self::Separator => {
                 if modifiers.control || modifiers.option || modifiers.command {
                     return Err(tr("shortcut.need_symbol").to_owned());
@@ -224,15 +181,6 @@ impl Shortcut {
                     || config.shortcut.extra_page_keys.step(key).is_some()
                 {
                     return Err(tr_args("shortcut.is_page_key", &[("key", &key)]));
-                }
-                if config.aux_code.enabled {
-                    let active_aux_key = match config.general.aux_code_mode() {
-                        qingjian_core::AuxCodeMode::Trigger => config.general.aux_code_key(),
-                        qingjian_core::AuxCodeMode::Direct => config.general.aux_code_gather_key(),
-                    };
-                    if key == active_aux_key {
-                        return Err(tr_args("shortcut.is_aux_key", &[("key", &key)]));
-                    }
                 }
                 if let Some(other) = [Self::CommitCandidate, Self::CommitRaw]
                     .into_iter()
@@ -275,13 +223,6 @@ impl Shortcut {
                         || config.shortcut.extra_page_keys.step(symbol).is_some()
                     {
                         return Err(tr_args("shortcut.is_page_key", &[("key", &symbol)]));
-                    }
-                    let active_aux_key = match config.general.aux_code_mode() {
-                        qingjian_core::AuxCodeMode::Trigger => config.general.aux_code_key(),
-                        qingjian_core::AuxCodeMode::Direct => config.general.aux_code_gather_key(),
-                    };
-                    if symbol == active_aux_key {
-                        return Err(tr_args("shortcut.is_aux_key", &[("key", &symbol)]));
                     }
                     if let Some(other) = [
                         (Self::SelectSecond, config.shortcut.select_second),

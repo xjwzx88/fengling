@@ -98,7 +98,6 @@ impl View {
                 let mut row = row::from_candidate(
                     if grid { i % frame.columns } else { i },
                     candidate,
-                    frame.aux_code_show,
                     frame.translation_pos,
                     frame.english_reading_ipa,
                 );
@@ -162,7 +161,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

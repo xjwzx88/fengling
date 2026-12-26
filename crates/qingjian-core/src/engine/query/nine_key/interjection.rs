@@ -30,7 +30,6 @@ impl Engine {
                 syllables: vec![spelling.to_owned()],
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             },

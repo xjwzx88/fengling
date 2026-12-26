@@ -347,13 +347,9 @@ impl Engine {
         if conversion.has_placeholder() {
             return None;
         }
-        let raw_scope = self.composition.scope();
-        let scope = self.wubi_temp_pinyin(raw_scope).unwrap_or(raw_scope);
+        let scope = self.composition.scope();
         let typed = &scope[tail.head_len..];
-        let word = if self.shuangpin.is_none()
-            && self.composition.has_shifted()
-            && self.wubi_temp_pinyin(raw_scope).is_none()
-        {
+        let word = if self.shuangpin.is_none() && self.composition.has_shifted() {
             let typed_scope = self.composition.typed_scope();
             typed_scope.get(tail.head_len..).map_or_else(
                 || tail.word.clone(),
@@ -363,7 +359,7 @@ impl Engine {
             tail.word.clone()
         };
         let mut head_text =
-            self.preferred_mixed_head_text(head, &word, &conversion.text, raw_scope);
+            self.preferred_mixed_head_text(head, &word, &conversion.text, scope);
         let head_patterns = head.patterns();
         let head_clean = head.syllables.len() >= 2
             && !head.last_is_partial()
@@ -385,7 +381,6 @@ impl Engine {
             syllables,
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         })

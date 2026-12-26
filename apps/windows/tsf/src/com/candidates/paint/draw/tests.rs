@@ -21,7 +21,6 @@ fn frame(layout: LayoutMode, columns: usize) -> Frame {
                     syllables: Vec::new(),
                     reading: None,
                     translation: None,
-                    aux_code: None,
                     comment: None,
                     misreading: Vec::new(),
                 })
@@ -86,7 +85,6 @@ fn a_frame_saves_a_png() {
                     syllables: Vec::new(),
                     reading: None,
                     translation: None,
-                    aux_code: None,
                     comment: None,
                     misreading: Vec::new(),
                 })

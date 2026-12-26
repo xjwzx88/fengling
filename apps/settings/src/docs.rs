@@ -10,18 +10,6 @@ const DOCS_URL: &str = "https://qingjian.app/docs";
 const LINKS: &[(PageId, &str, &str, &str)] = &[
     (
         PageId::Input,
-        "input.auto_phrase",
-        "personalize/dictionaries",
-        "自动组词",
-    ),
-    (
-        PageId::Input,
-        "input.auto_phrase_length",
-        "personalize/dictionaries",
-        "自动组词",
-    ),
-    (
-        PageId::Input,
         "input.pinyin",
         "input/fuzzy-and-shuangpin",
         "选择方案",
@@ -44,32 +32,11 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
         "input/fuzzy-and-shuangpin",
         "双拼",
     ),
-    (PageId::Input, "input.code", "input/wubi", "开启"),
     (
         PageId::Input,
         "input.key_hint",
         "input/fuzzy-and-shuangpin",
         "键位提示",
-    ),
-    (PageId::Input, "input.aux_enabled", "input/aux-code", "开启"),
-    (
-        PageId::Input,
-        "input.aux_mode",
-        "input/aux-code",
-        "直接辅码",
-    ),
-    (
-        PageId::Input,
-        "shortcut.aux_code_key",
-        "input/aux-code",
-        "触发键",
-    ),
-    (PageId::Codes, "笔画", "input/aux-code", "码表"),
-    (
-        PageId::Codes,
-        "input.import_code_table",
-        "input/aux-code",
-        "码表",
     ),
     (
         PageId::Candidates,
@@ -287,8 +254,6 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
 /// 系统设置外观（macOS、Windows）里说明末尾带「了解更多」的行：说明删得最狠、细节确实要紧的几行，不是每行都挂；
 /// 都得在 [`LINKS`] 里。竹青外观照旧每个有链接的 ⓘ 都能点。
 const INLINE: &[(PageId, &str)] = &[
-    (PageId::Input, "input.auto_phrase"),
-    (PageId::Input, "input.aux_enabled"),
     (PageId::Language, "language.english_candidates"),
     (PageId::Shortcuts, "shortcuts.highlight_keys"),
     (PageId::Shortcuts, "shortcuts.extra_candidate_navigation"),
@@ -311,7 +276,6 @@ const PAGES: &[(PageId, &str, &str)] = &[
     (PageId::Dictionaries, "personalize/dictionaries", ""),
     (PageId::MoreDicts, "personalize/dictionaries", "下载词库"),
     (PageId::MoreThemes, "personalize/appearance", "下载主题"),
-    (PageId::Codes, "input/aux-code", "码表"),
     (PageId::Advanced, "advanced/index", ""),
     (PageId::Experimental, "input/sentence", ""),
     (PageId::About, "help/index", ""),
@@ -458,17 +422,10 @@ mod tests {
         let settings = crate::settings::Settings::load(path);
         let index = crate::view::index(&settings);
         let _ = std::fs::remove_dir_all(&dir);
-        // 只在别的平台显示的行这个平台上建不出来；短语卡片里的行只在卡片打开时建；
-        // 「笔画」是随包码表的行，CI 只有样例数据、没有这张表
-        let stroke = settings
-            .library
-            .bundled_codes
-            .iter()
-            .any(|entry| entry.stem == qingjian_platform::code_tables::STROKE);
+        // 只在别的平台显示的行这个平台上建不出来；短语卡片里的行只在卡片打开时建
         for (page, row, ..) in LINKS {
             if crate::support::elsewhere(*page, row)
                 || (*page == PageId::Phrases && *row == "phrases.weight")
-                || (*row == "笔画" && !stroke)
             {
                 continue;
             }

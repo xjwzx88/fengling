@@ -1,11 +1,8 @@
 mod appearance;
 mod apps;
-mod auto_phrase;
-mod aux_code;
 mod blocked;
 mod candidate_renderer;
 mod clipboard;
-mod code_rules;
 mod commit_key;
 mod dictionaries;
 mod emoji_count;
@@ -52,8 +49,6 @@ pub use apps::{
     AppsConfig, DEFAULT_ENGLISH_CANDIDATES_ON, DEFAULT_ENGLISH_CANDIDATES_ON_LINUX,
     DEFAULT_ENGLISH_CANDIDATES_ON_MACOS, DEFAULT_ENGLISH_CANDIDATES_ON_WINDOWS,
 };
-pub use auto_phrase::AutoPhraseConfig;
-pub use aux_code::AuxCodeConfig;
 pub use blocked::{
     BLOCKED_WORDS_FILE, blocked_words_path, format_blocked_words, load_blocked_words,
     parse_blocked_words,
@@ -62,7 +57,6 @@ pub use candidate_renderer::CandidateRenderer;
 pub use clipboard::{
     CLIPBOARD_HISTORY_LIMITS, ClipboardConfig, ClipboardEdge, DEFAULT_CLIPBOARD_EXCLUDED_APPS,
 };
-pub use code_rules::CodeRules;
 pub use commit_key::{CommitKey, CommitKeys, CommitRoute};
 pub use dictionaries::{DEFAULT_DOMAINS, DictionariesConfig};
 pub use emoji_count::EmojiCount;
@@ -104,8 +98,6 @@ pub use update::{UpdateChannel, UpdateConfig};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    /// 五笔连续组词的开关与最大词长，不改变拼音、双拼的学习规则。
-    pub auto_phrase: AutoPhraseConfig,
     /// 常规：学习语言、每页候选数、翻页键、外观。
     pub general: GeneralConfig,
 
@@ -126,9 +118,6 @@ pub struct Config {
     /// 附加词库开关。
     pub dictionaries: DictionariesConfig,
 
-    /// 辅码码表开关。
-    pub aux_code: AuxCodeConfig,
-
     /// 按应用改行为（哪些应用里英文模式不给候选）。
     pub apps: AppsConfig,
 
@@ -144,9 +133,6 @@ pub struct Config {
     /// 检查更新。
     pub update: UpdateConfig,
 
-    /// 各形码方案的按键规则（`[code.<id>]`），按方案 id；没写的方案按它自己的 `scheme.toml`。
-    pub code: BTreeMap<String, CodeRules>,
-
     /// 按主题记住的自定义字体（`[theme_fonts]`，键为主题 id，值为字族名；空串或未写为「跟随主题」）。
     pub theme_fonts: BTreeMap<String, String>,
 
@@ -161,11 +147,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// 用户给形码方案 `id` 改的按键规则；没改过时全是 `None`。
-    pub fn code_rules(&self, id: &str) -> CodeRules {
-        self.code.get(id).copied().unwrap_or_default()
-    }
-
     /// 读配置。文件不存在按默认值（同时加载同目录的 `custom-phrases.tsv` 与 `blocked-words.tsv`）；存在但解析失败报错，不要静默吞掉用户的笔误。
     pub fn load(path: &Path) -> Result<Self, ConfigError> {
         let source = match std::fs::read_to_string(path) {

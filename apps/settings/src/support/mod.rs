@@ -12,12 +12,6 @@ use crate::page_id::PageId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Feature {
-    /// 输入页的辅码与码表。
-    AuxCode,
-    /// 形码，以及用户目录 `schemes/` 里的形码与双拼方案。
-    Schemes,
-    /// 五笔连续上屏的自动组词开关与最大词长。
-    AutoPhrase,
     /// 中英文切换键。
     SwitchKeys,
     /// 切换键里的单击 Ctrl 与 Ctrl + Alt + Space：macOS 只认单击 Shift。
@@ -85,10 +79,7 @@ pub enum Feature {
 
 impl Feature {
     #[cfg(test)]
-    pub const ALL: [Self; 39] = [
-        Self::AuxCode,
-        Self::Schemes,
-        Self::AutoPhrase,
+    pub const ALL: [Self; 36] = [
         Self::SwitchKeys,
         Self::SwitchKeyCombos,
         Self::SystemCtrlSpace,
@@ -145,9 +136,6 @@ impl Feature {
     fn table(self) -> [Status; 3] {
         use Status::{NotApplicable as No, Planned as Todo, Supported as Yes};
         match self {
-            Self::AuxCode => [Yes, Yes, Todo],
-            Self::Schemes => [Yes, Yes, Yes],
-            Self::AutoPhrase => [Yes, Yes, Yes],
             Self::SwitchKeys => [Yes, Yes, Yes],
             // macOS 只做了单击 Shift，Caps Lock 仍是系统那一套
             Self::SwitchKeyCombos => [No, Yes, Yes],
@@ -201,9 +189,6 @@ impl Feature {
     #[cfg(test)]
     pub fn label(self) -> &'static str {
         match self {
-            Self::AuxCode => "辅码",
-            Self::Schemes => "形码与自定义方案",
-            Self::AutoPhrase => "五笔自动组词",
             Self::SwitchKeys => "中英文切换键",
             Self::SwitchKeyCombos => "单击 Ctrl 与 Ctrl + Alt + Space 切换",
             Self::SystemCtrlSpace => "系统的 Ctrl + Space",
@@ -247,17 +232,6 @@ impl Feature {
     #[cfg(test)]
     pub fn rows(self) -> &'static [(PageId, &'static str)] {
         match self {
-            Self::AuxCode => &[
-                (PageId::Input, "input.aux_enabled"),
-                (PageId::Input, "input.aux_mode"),
-                (PageId::Input, "shortcut.aux_code_key"),
-                (PageId::Codes, "input.import_code_table"),
-            ],
-            Self::Schemes => &[(PageId::Input, "input.code")],
-            Self::AutoPhrase => &[
-                (PageId::Input, "input.auto_phrase"),
-                (PageId::Input, "input.auto_phrase_length"),
-            ],
             Self::SwitchKeys => &[(PageId::Language, "language.switch_keys")],
             Self::DefaultEnglish => &[(PageId::Language, "language.default_english")],
             Self::RememberModePerApp => &[(PageId::Language, "language.remember_per_app")],
@@ -332,23 +306,7 @@ mod tests {
     use super::{Feature, Platform, Status};
 
     #[test]
-    fn auto_phrase_support_follows_shape_schemes() {
-        assert_eq!(
-            Feature::AutoPhrase.status(Platform::Linux),
-            Status::Supported
-        );
-        for platform in Platform::ALL {
-            assert_eq!(
-                Feature::AutoPhrase.status(platform),
-                Feature::Schemes.status(platform)
-            );
-        }
-    }
-
-    #[test]
-    fn linux_supports_schemes_without_enabling_aux_codes_or_key_hints() {
-        assert_eq!(Feature::Schemes.status(Platform::Linux), Status::Supported);
-        assert_eq!(Feature::AuxCode.status(Platform::Linux), Status::Planned);
+    fn linux_does_not_yet_enable_key_hints() {
         assert_eq!(Feature::KeyHint.status(Platform::Linux), Status::Planned);
     }
 

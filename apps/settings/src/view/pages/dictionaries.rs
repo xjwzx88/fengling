@@ -89,19 +89,6 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
         )?);
     }
 
-    for (index, entry) in library.code_words.iter().enumerate() {
-        let toggle = toggle_disabled(Kind::CodeWords, &config.disabled, &entry.stem);
-        rows.push(user_row(
-            ui,
-            page,
-            Kind::CodeWords,
-            index,
-            entry,
-            config.is_enabled(&entry.stem),
-            toggle,
-        )?);
-    }
-
     let import = import_row(
         ui,
         page,
@@ -114,9 +101,7 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
         out.push(group(ui, theme, &rows)?);
     }
 
-    if let Some(confirm) = &page.settings.remove_confirm
-        && confirm.kind != Kind::CodeTable
-    {
+    if let Some(confirm) = &page.settings.remove_confirm {
         confirm_danger(
             ui,
             page,
@@ -300,13 +285,13 @@ mod tests {
             scheme: String::new(),
             broken: false,
         });
-        settings.library.code_words = vec![Entry {
-            stem: "custom-wb".to_owned(),
-            name: "custom-wb".to_owned(),
+        settings.library.dictionaries = vec![Entry {
+            stem: "custom-dict".to_owned(),
+            name: "custom-dict".to_owned(),
             entries: 9_840,
             license: String::new(),
             version: String::new(),
-            scheme: "五笔（86）".to_owned(),
+            scheme: String::new(),
             broken: false,
         }];
 
@@ -353,7 +338,7 @@ mod tests {
                 .rect(Key::ROOT.child(("domain", "base")))
                 .unwrap();
             let (user_x, ..) = interaction
-                .rect(Key::ROOT.child(("entry", Kind::CodeWords, 0_usize)))
+                .rect(Key::ROOT.child(("entry", Kind::Dictionary, 0_usize)))
                 .unwrap();
             assert!(
                 (builtin_x - user_x).abs() <= 0.5,

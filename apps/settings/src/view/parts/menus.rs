@@ -1,20 +1,17 @@
 //! 下拉框弹出的菜单：贴在下拉框下面（下面放不下就往上），选中即写配置。
 
 use bamboo_slip::taffy::NodeId;
-use bamboo_slip::{Look, Menu, RenderError, Ui};
+use bamboo_slip::{Menu, RenderError, Ui};
 use qingjian_core::TraditionalVariant;
 use qingjian_platform::{
     EmojiCount, GeneralConfig, KeyHintMode, Scheme, UI_LANGUAGE_DEFAULT, UI_LANGUAGE_SYSTEM,
 };
 
-use crate::i18n::{CATALOG, tr, tr_args};
+use crate::i18n::{CATALOG, tr};
 use crate::library::Kind;
 use crate::message::{Message, Popup, ThemeMessage};
-use crate::support::Feature;
 use crate::view::Page;
 use crate::view::pages::appearance::text::follow_label;
-
-const CODE_OFF_KEY: &str = "off";
 
 /// 下拉框（或「…」按钮）的本地名，菜单靠它找位置。
 pub fn anchor(popup: Popup) -> (&'static str, usize) {
@@ -22,8 +19,6 @@ pub fn anchor(popup: Popup) -> (&'static str, usize) {
         Popup::Entry(kind, index) => {
             let name = match kind {
                 Kind::Dictionary => "more-dictionary",
-                Kind::CodeWords => "more-code-words",
-                Kind::CodeTable => "more-code-table",
             };
             return (name, index);
         }
@@ -37,23 +32,18 @@ pub fn anchor(popup: Popup) -> (&'static str, usize) {
         Popup::ThemeCard { index, .. } => return ("theme-card", index),
         Popup::Font(slot) => return ("font", slot as usize),
         Popup::Scheme => "scheme",
-        Popup::Code => "code",
-        Popup::AutoPhraseLength => "auto-phrase-length",
         Popup::Traditional => "traditional",
         Popup::Emoji => "emoji",
         Popup::Kaomoji => "kaomoji",
         Popup::Symbols => "symbols",
         Popup::KeyHint => "key-hint",
-        Popup::AuxMode => "aux-mode",
-        Popup::AuxScheme => "aux-scheme",
         Popup::UiLanguage => "ui-language",
     };
     (name, 0)
 }
 
 /// 下拉框还没画过（拿不到位置）时不出。
-/// 拼音下拉的选项（名字，配置写法）：内置的按 [`Scheme::ALL`]，用户双拼方案插在内置双拼后面
-/// （输入法还不读方案目录的平台不列）。
+/// 拼音下拉的选项（名字，配置写法）：内置的按 [`Scheme::ALL`]，用户双拼方案插在内置双拼后面。
 pub fn scheme_options(page: &Page) -> Vec<(String, String)> {
     let builtin = |scheme: &Scheme| (scheme.label().to_owned(), scheme.key().to_owned());
     let custom = page
@@ -61,7 +51,6 @@ pub fn scheme_options(page: &Page) -> Vec<(String, String)> {
         .library
         .shuangpin_schemes
         .iter()
-        .filter(|_| Feature::Schemes.here())
         .map(|entry| (entry.label.clone(), entry.id.clone()));
     let split = Scheme::ALL
         .iter()
@@ -72,19 +61,6 @@ pub fn scheme_options(page: &Page) -> Vec<(String, String)> {
         .map(builtin)
         .chain(custom)
         .chain(Scheme::ALL[split..].iter().map(builtin))
-        .collect()
-}
-
-/// 形码下拉的选项（名字，配置写法）：「关」在最前，后面是各套方案。
-pub fn code_options(page: &Page) -> Vec<(String, String)> {
-    std::iter::once((tr("common.off").to_owned(), CODE_OFF_KEY.to_owned()))
-        .chain(
-            page.settings
-                .library
-                .code_schemes
-                .iter()
-                .map(|entry| (entry.label.clone(), entry.id.clone())),
-        )
         .collect()
 }
 
@@ -190,17 +166,6 @@ pub fn menu(
     };
     let (key, labels, values, selected): (&str, Vec<String>, Vec<toml_edit::Value>, Option<usize>) =
         match popup {
-            Popup::AutoPhraseLength => {
-                let count = page.settings.config.auto_phrase.max_chars.clamp(2, 10);
-                (
-                    "max_chars",
-                    (2..=10)
-                        .map(|n| tr_args("input.phrase_chars", &[("n", &n)]))
-                        .collect(),
-                    (2..=10).map(toml_edit::Value::from).collect(),
-                    Some(count - 2),
-                )
-            }
             Popup::Font(slot) => {
                 let families = page.settings.fonts.as_deref().unwrap_or_default();
                 let labels = std::iter::once(follow_label(&page.settings.config, slot).to_owned())
@@ -226,13 +191,6 @@ pub fn menu(
                 let (labels, values) = options.into_iter().unzip();
                 ("scheme", labels, strings(values), selected)
             }
-            Popup::Code => {
-                let current = general.code().unwrap_or_else(|| CODE_OFF_KEY.to_owned());
-                let (labels, values): (Vec<String>, Vec<String>) =
-                    code_options(page).into_iter().unzip();
-                let selected = values.iter().position(|value| *value == current);
-                ("code", labels, strings(values), selected)
-            }
             Popup::Traditional => {
                 let current = general.traditional();
                 (
@@ -250,35 +208,6 @@ pub fn menu(
                     TraditionalVariant::ALL
                         .iter()
                         .position(|variant| *variant == current),
-                )
-            }
-            Popup::AuxMode => {
-                let selected = match general.aux_code_mode() {
-                    qingjian_core::AuxCodeMode::Trigger => 0,
-                    qingjian_core::AuxCodeMode::Direct => 1,
-                };
-                (
-                    "aux_code_mode",
-                    vec![
-                        tr("input.aux_mode_trigger").to_owned(),
-                        tr("input.aux_mode_direct").to_owned(),
-                    ],
-                    strings(vec!["trigger".to_owned(), "direct".to_owned()]),
-                    Some(selected),
-                )
-            }
-            Popup::AuxScheme => {
-                let aux = &page.settings.config.aux_code;
-                let options = page.settings.library.aux_options();
-                let ids: Vec<String> = options.iter().map(|entry| entry.stem.clone()).collect();
-                let selected = aux
-                    .pick(ids.iter().map(String::as_str))
-                    .and_then(|id| ids.iter().position(|option| option == id));
-                (
-                    "scheme",
-                    options.iter().map(|entry| entry.name.clone()).collect(),
-                    strings(ids),
-                    selected,
                 )
             }
             Popup::KeyHint => (
@@ -333,24 +262,9 @@ pub fn menu(
                 )
             }
         };
-    let section = match popup {
-        Popup::AutoPhraseLength => "auto_phrase",
-        Popup::AuxScheme => "aux_code",
-        _ => "general",
-    };
-    // 拼音与形码不能都关（关了就什么也打不了）：一边关着时，另一边的「关」变灰
-    let off = match popup {
-        Popup::Scheme if general.code().is_none() => Some(Scheme::Off.key()),
-        Popup::Code if !general.scheme().is_on() => Some(CODE_OFF_KEY),
-        _ => None,
-    };
-    let disabled: Vec<usize> = off
-        .and_then(|off| values.iter().position(|value| value.as_str() == Some(off)))
-        .into_iter()
-        .collect();
+    let section = "general";
     let items: Vec<&str> = labels.iter().map(String::as_str).collect();
     Menu::new(&items, selected, rect, window)
-        .disabled(&disabled)
         .build(
             ui,
             &page.theme,
@@ -370,8 +284,7 @@ pub fn menu(
         .map(Some)
 }
 
-/// 导入的词库、码表那一行「…」的菜单：词库能导出，都能移除。
-/// Windows / Linux 的「…」菜单至少两项：形码词库不支持导出时把「导出…」灰掉，不隐藏。
+/// 导入的词库那一行「…」的菜单：导出、移除。
 fn entry_menu(
     ui: &mut Ui<Message>,
     page: &Page,
@@ -384,19 +297,13 @@ fn entry_menu(
     };
     let mut items = Vec::new();
     let mut messages = Vec::new();
-    let mut disabled = Vec::new();
     if kind == Kind::Dictionary {
         items.push(tr("lists.export"));
         messages.push(Message::ExportDict(entry.stem.clone()));
-    } else if kind == Kind::CodeWords && page.theme.look != Look::Mac {
-        items.push(tr("lists.export"));
-        messages.push(Message::CloseMenu);
-        disabled.push(0);
     }
     items.push(tr("lists.remove"));
     messages.push(Message::RequestRemove(kind, entry.stem.clone()));
     Menu::new(&items, None, rect, window)
-        .disabled(&disabled)
         .build(
             ui,
             &page.theme,

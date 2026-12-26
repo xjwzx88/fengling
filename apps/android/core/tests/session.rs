@@ -14,10 +14,8 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 fn session() -> Session {
     let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap());
-    let code_table =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/sample/wubi86.tsv");
     let user_dir = std::env::temp_dir().join(format!("qingjian-session-{}", std::process::id()));
-    Session::new(engine, code_table, sample(""), user_dir)
+    Session::new(engine, sample(""), user_dir)
 }
 
 fn type_keys(session: &mut Session, keys: &str) {
@@ -132,33 +130,6 @@ fn shuangpin_keys_decode_with_the_chosen_scheme() {
     session.set_shuangpin("", false);
     type_keys(&mut session, "nihao");
     assert_eq!(session.select(0).commit, "你好");
-}
-
-#[test]
-fn wubi_codes_look_up_the_code_table() {
-    let mut session = session();
-    session.set_wubi(true, false, false);
-    type_keys(&mut session, "wqvb");
-    assert_eq!(session.select(0).commit, "你好");
-    session.set_wubi(true, true, false);
-    type_keys(&mut session, "nihao");
-    assert_eq!(session.select(0).commit, "你好");
-    session.set_wubi(false, false, false);
-    type_keys(&mut session, "nihao");
-    assert_eq!(session.select(0).commit, "你好");
-}
-
-#[test]
-fn wubi_clear_on_empty_restarts_from_next_letter() {
-    let mut off = session();
-    off.set_wubi(true, false, false);
-    type_keys(&mut off, "xxxxw");
-    assert_eq!(off.select(0).commit, "", "关着时错码后的字母接着累加");
-
-    let mut on = session();
-    on.set_wubi(true, false, true);
-    type_keys(&mut on, "xxxxwqvb");
-    assert_eq!(on.select(0).commit, "你好");
 }
 
 fn select_text(session: &mut Session, frame: &Frame, text: &str) -> Frame {

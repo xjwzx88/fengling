@@ -104,10 +104,6 @@ impl Engine {
         // 新一轮组句作废旧组句联想；翻译不依赖拼音，允许它继续返回。
         self.pending_predictions
             .retain(|_, pending| is_translation(pending.kind));
-        // 辅码态在按码筛词，云端词没有码、进来只会打乱；不发请求，槽位自然收起
-        if self.aux_filter().is_some() {
-            return None;
-        }
         let policy = self.predictor.policy();
         let (before, after) = match surrounding {
             Some(text) => (
@@ -128,13 +124,7 @@ impl Engine {
         if self.english_mode
             || self.modes().is_expression(scope)
             || (nine_key_pinyin.is_none()
-                && is_raw(
-                    scope,
-                    self.modes(),
-                    self.shuangpin.as_deref(),
-                    &self.fuzzy,
-                    self.direct_aux_active().then_some(self.aux_gather_key),
-                ))
+                && is_raw(scope, self.modes(), self.shuangpin.as_deref()))
         {
             return None;
         }
@@ -524,7 +514,6 @@ impl Engine {
     /// 总字数不超限，issue #604），以整句读音为键走 `finish_buffer` 学成用户词，
     /// 记进这次上屏的 `phrase`，退格撤销时一并退回；对不齐就只记 n-gram。
     pub fn accept_prediction(&mut self, text: &str) -> String {
-        self.chain.clear_code_words();
         // 壳送回来的是繁体那份：先换回简体，下面的学习、日志、n-gram 一律看简体
         let traditional_text = text.to_owned();
         let restored = self.traditional.restore(text);

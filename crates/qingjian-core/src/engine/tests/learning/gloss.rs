@@ -170,7 +170,6 @@ fn committing_the_translation_learns_the_word_and_returns_the_gloss() {
         syllables: vec!["zhe".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

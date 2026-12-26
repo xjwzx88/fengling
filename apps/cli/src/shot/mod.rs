@@ -153,7 +153,6 @@ fn frame(engine: &mut Engine, options: &Options) -> (Frame, String, usize) {
                 MarkedKind::Typed => PreeditStyle::Typed,
                 MarkedKind::Rest => PreeditStyle::Rest,
                 MarkedKind::Corrected => PreeditStyle::Struck,
-                MarkedKind::AuxCode => PreeditStyle::AuxCode,
             },
         })
         .collect();

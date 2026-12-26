@@ -4,23 +4,17 @@
 use qingjian_core::{Candidate, CandidateKind};
 use qingjian_render::{Row, Tone};
 
-/// `position` 是页内下标（从 0 起）。`show_code` 是 `[general] aux_code_show`：
-/// 打开且候选带码时，码用方括号括起来紧跟在候选词后面（`鹤[rbm]`），不进 annotation。
+/// `position` 是页内下标（从 0 起）。
 /// `show_pos` 是 `[general] translation_pos`：关掉时译词保留、词性段（v. / n. / adj.）不画。
 /// `english_reading_ipa` 是 `[general] show_english_pronunciation`：英文候选的 `reading` 是音标
 /// （`/ˈkɑrɡoʊ/`）而不是问字模式的带调拼音，用淡色画，免得跟后面同色的译文混在一起。
 pub(crate) fn from_candidate(
     position: usize,
     candidate: &Candidate,
-    show_code: bool,
     show_pos: bool,
     english_reading_ipa: bool,
 ) -> Row {
-    let code = candidate
-        .aux_code
-        .as_ref()
-        .filter(|_| show_code)
-        .map(|code| format!("[{code}]"));
+    let code = None;
     let mut annotation = Vec::new();
     // 英文候选的 reading 是音标（辅助信息，排到译文之后、淡色）；其余候选的 reading 是问字模式
     // 答案的带调拼音，那是候选本身的内容，留在最前面、用译词色。
@@ -100,7 +94,6 @@ mod tests {
                     fresh: false,
                 }],
             )),
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -108,7 +101,7 @@ mod tests {
 
     #[test]
     fn part_of_speech_follows_the_frame_switch() {
-        let on = from_candidate(0, &candidate_with_gloss(), false, true, false);
+        let on = from_candidate(0, &candidate_with_gloss(), true, false);
         let joined: String = on
             .annotation
             .iter()
@@ -118,7 +111,7 @@ mod tests {
         assert!(joined.contains("develop"), "{joined}");
 
         // 关掉后词性段消失，译词与分隔结构原样保留
-        let off = from_candidate(0, &candidate_with_gloss(), false, false, false);
+        let off = from_candidate(0, &candidate_with_gloss(), false, false);
         let joined: String = off
             .annotation
             .iter()
@@ -134,7 +127,7 @@ mod tests {
         let mut candidate = candidate_with_gloss();
         candidate.translation.as_mut().unwrap().senses_mut()[0].part_of_speech = None;
         for show_pos in [true, false] {
-            let row = from_candidate(0, &candidate, false, show_pos, false);
+            let row = from_candidate(0, &candidate, show_pos, false);
             let joined: String = row
                 .annotation
                 .iter()
@@ -151,7 +144,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -170,7 +163,7 @@ mod tests {
         candidate.kind = CandidateKind::English;
         candidate.translation = None;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -186,7 +179,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         let joined: String = row
             .annotation
             .iter()
@@ -201,7 +194,7 @@ mod tests {
         let mut candidate = candidate_with_gloss();
         candidate.kind = CandidateKind::Chinese;
         candidate.reading = Some("kāi".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -218,7 +211,7 @@ mod tests {
             index: 1,
             reading: "wàn".to_owned(),
         }];
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         let joined: String = row
             .annotation
             .iter()

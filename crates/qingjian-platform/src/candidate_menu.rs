@@ -475,7 +475,6 @@ mod tests {
             syllables: syllables.iter().map(|s| (*s).to_owned()).collect(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

@@ -47,7 +47,6 @@ impl Engine {
             syllables: conversion.syllables,
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

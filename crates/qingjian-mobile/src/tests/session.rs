@@ -361,34 +361,3 @@ fn session_swipe_space_fallback_and_key_choice() {
         "关闭浮层输入码模式后应恢复底层密码框 direct_input=true"
     );
 }
-
-#[test]
-fn wubi_mode_loads_bundled_table_and_ranks_exact_code() {
-    let dir = std::env::temp_dir().join(format!("qj-mobile-wubi-test-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("dict.tsv"),
-        "刚刚\tgang gang\t500\n哥哥\tge ge\t400\n",
-    )
-    .unwrap();
-    std::fs::write(dir.join("wubi86.qj"), "一\tg\t1000\n五\tgg\t800\n").unwrap();
-
-    let mut kb = MobileKeyboard::open(&dir, None, SurfaceMetrics::default(), false).unwrap();
-    let _ = kb.set_wubi(true, true);
-    let _ = kb.set_mode(KeyboardMode::Wubi);
-    let _ = kb.session_mut().push_letter('g', false);
-    let _ = kb.session_mut().push_letter('g', false);
-    let words: Vec<&str> = kb
-        .session()
-        .candidates()
-        .iter()
-        .map(|c| c.word.as_str())
-        .collect();
-    let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(
-        words.first().copied(),
-        Some("五"),
-        "五笔 gg 首位应为「五」: {words:?}"
-    );
-}

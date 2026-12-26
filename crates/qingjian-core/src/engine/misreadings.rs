@@ -129,7 +129,6 @@ impl Engine {
                 syllables: entry.wrong_syllables.clone(),
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: entry.marks.clone(),
             })

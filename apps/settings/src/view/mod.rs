@@ -225,7 +225,6 @@ fn page_children(
         PageId::Blocked => pages::blocked::blocked(ui, page)?,
         PageId::Dictionaries => pages::dictionaries::dictionaries(ui, page)?,
         PageId::MoreDicts => pages::more_dicts::more_dicts(ui, page)?,
-        PageId::Codes => pages::codes::codes(ui, page)?,
         PageId::Advanced => pages::advanced::advanced(ui, page)?,
         PageId::Experimental => pages::experimental::experimental(ui, page)?,
         PageId::About => pages::about::about(ui, page)?,

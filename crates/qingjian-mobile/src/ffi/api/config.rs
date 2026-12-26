@@ -24,7 +24,7 @@ pub unsafe extern "C" fn qj_mobile_set_traditional(handle: *mut QjMobileHandle, 
     })
 }
 
-/// 切换键盘布局模式（`0` 全键盘 / `1` 九宫格 / `2` 数字 / `3` 十四键 / `4` 双拼 / `5` 五笔 / `6` 注音）。
+/// 切换键盘布局模式（`0` 全键盘 / `1` 九宫格 / `2` 数字 / `3` 十四键 / `4` 双拼 / `7` 符号）。
 ///
 /// # Safety
 /// `handle` 必须有效。
@@ -80,27 +80,6 @@ pub unsafe extern "C" fn qj_mobile_set_shuangpin(
         let commands = handle
             .keyboard
             .set_shuangpin(scheme, raw_preedit != 0, show_hints != 0);
-        let count = commands.len() as u32;
-        handle.pending_commands.extend(commands);
-        count
-    })
-}
-
-/// 配置五笔混输与空码清屏。
-///
-/// # Safety
-/// `handle` 必须有效。
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qj_mobile_set_wubi(
-    handle: *mut QjMobileHandle,
-    mixed: u8,
-    clear_on_empty: u8,
-) -> u32 {
-    ffi_guard("qj_mobile_set_wubi", || {
-        let Some(handle) = (unsafe { handle.as_mut() }) else {
-            return 0;
-        };
-        let commands = handle.keyboard.set_wubi(mixed != 0, clear_on_empty != 0);
         let count = commands.len() as u32;
         handle.pending_commands.extend(commands);
         count

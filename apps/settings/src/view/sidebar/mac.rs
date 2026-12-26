@@ -192,8 +192,7 @@ fn tint(id: PageId) -> Color {
         | PageId::Learned
         | PageId::Blocked
         | PageId::Dictionaries
-        | PageId::MoreDicts
-        | PageId::Codes => Color::rgb(0xA0, 0x52, 0x2D),
+        | PageId::MoreDicts => Color::rgb(0xA0, 0x52, 0x2D),
         PageId::Experimental => Color::rgb(0x12, 0xA5, 0x94),
         PageId::About => Color::rgb(0x33, 0x6F, 0x33),
     }

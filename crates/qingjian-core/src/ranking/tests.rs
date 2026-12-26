@@ -615,7 +615,6 @@ fn first_page_moves_the_second_emoji_before_the_seventh_word() {
             syllables: syllables.iter().map(|s| (*s).to_owned()).collect(),
             reading: reading.map(str::to_owned),
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         };

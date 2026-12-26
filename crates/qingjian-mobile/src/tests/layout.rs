@@ -231,11 +231,7 @@ fn user_layout_and_language_switches_emit_settings_without_polluting_programmati
 fn show_period_key_toggle_hides_period_and_expands_space() {
     let mut kb = sample_keyboard(SurfaceMetrics::default());
 
-    for mode in [
-        KeyboardMode::Qwerty,
-        KeyboardMode::Shuangpin,
-        KeyboardMode::Wubi,
-    ] {
+    for mode in [KeyboardMode::Qwerty, KeyboardMode::Shuangpin] {
         let _ = kb.set_mode(mode);
         kb.set_show_period_key(true);
         let period_shown = kb

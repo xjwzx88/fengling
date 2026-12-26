@@ -136,7 +136,6 @@ val stageData by tasks.registering(Sync::class) {
         // 其他释义表与领域词库在设置里下载
         from(generated) { include("dict.qj", "zhangju-lite.qjm", "english.qj", "dicts/idioms.qj", "dicts/general.qj", "reigns.tsv", "misreadings.tsv", "chars/*.tsv") }
         // 五笔码表（形码方案用，与 PC 随包的同一本），放在数据目录顶层
-        from(generated.resolve("schemes")) { include("wubi86.qj") }
     } else {
         from(repoRoot.resolve("assets/sample")) { include("dict.tsv", "english.tsv", "chars/*.tsv") }
     }

@@ -18,7 +18,6 @@ pub enum PageId {
     Blocked,
     Dictionaries,
     MoreDicts,
-    Codes,
     Advanced,
     Experimental,
     About,
@@ -39,7 +38,7 @@ impl PageId {
     ];
 
     /// 全部可访问的页（含下一级页），供搜索索引与文档校验遍历。
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 15] = [
         Self::Input,
         Self::Candidates,
         Self::Language,
@@ -52,7 +51,6 @@ impl PageId {
         Self::Blocked,
         Self::Dictionaries,
         Self::MoreDicts,
-        Self::Codes,
         Self::Advanced,
         Self::Experimental,
         Self::About,
@@ -65,8 +63,7 @@ impl PageId {
             | Self::Learned
             | Self::Blocked
             | Self::Dictionaries
-            | Self::MoreDicts
-            | Self::Codes => Some(Self::Words),
+            | Self::MoreDicts => Some(Self::Words),
             Self::MoreThemes => Some(Self::Appearance),
             _ => None,
         }
@@ -82,10 +79,9 @@ impl PageId {
         self.parent().unwrap_or(self)
     }
 
-    /// 这个平台显示这一页（实验功能与辅码码表只在做了的平台出现）。
+    /// 这个平台显示这一页（实验功能只在做了的平台出现）。
     pub fn shown(self) -> bool {
         match self {
-            Self::Codes => Feature::AuxCode.here(),
             _ if self.top_level() == Self::Experimental => {
                 Feature::ExperimentalModels.here() || Feature::Clipboard.here()
             }
@@ -107,7 +103,6 @@ impl PageId {
             Self::Blocked => tr("words.blocked"),
             Self::Dictionaries => tr("words.dicts"),
             Self::MoreDicts => tr("words.more"),
-            Self::Codes => tr("words.codes"),
             Self::Advanced => tr("page.advanced"),
             Self::Experimental => tr("page.experimental"),
             Self::About => tr("page.about"),
@@ -121,7 +116,6 @@ impl PageId {
             Self::Learned => Some(tr("words.learned_info")),
             Self::Blocked => Some(tr("words.blocked_info")),
             Self::Dictionaries => Some(tr("words.dicts_info")),
-            Self::Codes => Some(tr("words.codes_info")),
             _ => None,
         }
     }
@@ -141,8 +135,7 @@ impl PageId {
             | Self::Learned
             | Self::Blocked
             | Self::Dictionaries
-            | Self::MoreDicts
-            | Self::Codes => Glyph::Dictionary,
+            | Self::MoreDicts => Glyph::Dictionary,
         }
     }
 }

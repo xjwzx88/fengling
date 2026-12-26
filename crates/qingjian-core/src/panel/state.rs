@@ -289,7 +289,6 @@ fn ranked_common(uses: &[PanelUse]) -> Vec<PanelSection> {
                         syllables: Vec::new(),
                         reading: None,
                         translation: None,
-                        aux_code: None,
                         comment: None,
                         misreading: Vec::new(),
                     })
@@ -310,7 +309,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

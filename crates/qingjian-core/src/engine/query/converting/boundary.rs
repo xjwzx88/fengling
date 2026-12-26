@@ -22,10 +22,6 @@ impl Engine {
             || raw.word_count() <= 1
             || raw.altered()
             || raw.has_placeholder()
-            || self
-                .code
-                .as_ref()
-                .is_some_and(|code| !self.phonetic || scope.len() <= code.code_length)
             || !correction::eligible(scope)
         {
             return None;

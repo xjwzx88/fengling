@@ -84,9 +84,8 @@ impl Engine {
             None => false,
         };
         // 开头是英文词、后接完整拼音（`firefoxliulanqi` → Firefox浏览器、`githubvhhc` → GitHub账号）：
-        // 句末英文未胜出且不在辅码筛词态时尝试，胜出则走独立分支，避免把尾段拼音词裸放到头段导致上屏消费错位
+        // 句末英文未胜出时尝试，胜出则走独立分支，避免把尾段拼音词裸放到头段导致上屏消费错位
         if !head_wins
-            && self.aux_filter().is_none()
             && let Some(english_head) = self.split_english_head(keys)
             && (!english_head.competes || self.mixed_head_beats_plain(keys, &english_head))
             && let Some(query) = self.query_english_head(keys, &english_head, rest, start)
@@ -187,8 +186,6 @@ impl Engine {
                     typed_case: None,
                     pinyin_choices: Vec::new(),
                     correction: None,
-                    aux: None,
-                    syllable_aux: Vec::new(),
                     held: String::new(),
                     timings: Timings {
                         parse: start.elapsed(),

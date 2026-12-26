@@ -22,7 +22,6 @@ impl CloudWord {
             syllables: self.syllables,
             reading: self.reading,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

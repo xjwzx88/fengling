@@ -20,7 +20,6 @@ use crate::LearningError;
 const TAG_FREQ: [u8; 4] = *b"FREQ";
 const TAG_FDAY: [u8; 4] = *b"FDAY";
 const TAG_WORD: [u8; 4] = *b"WORD";
-const TAG_CODE: [u8; 4] = *b"CODE";
 const TAG_NGRM: [u8; 4] = *b"NGRM";
 const TAG_CHCE: [u8; 4] = *b"CHCE";
 const TAG_ENGL: [u8; 4] = *b"ENGL";
@@ -122,17 +121,7 @@ impl FrequencyLearner {
             self.rebuild_words();
         }
 
-        // 2. 形码自造词：缺失的加进来，已有保留本机编码
-        for (scheme, text, code) in incoming.code_words.iter() {
-            if self.code_words.get(scheme, text).is_some() {
-                existing += 1;
-            } else {
-                self.code_words.learn(scheme, text, code);
-                added += 1;
-            }
-        }
-
-        // 3. 词频与日期：次数取大、日期取晚；非用户词计入 added / existing
+        // 2. 词频与日期：次数取大、日期取晚；非用户词计入 added / existing
         for (text, inc) in &incoming.counts {
             let is_chosen_only = incoming.is_chosen_only(text);
             match self.counts.get_mut(text) {
@@ -274,8 +263,8 @@ impl FrequencyLearner {
 
     fn from_container(container: &Container) -> Result<Self, LearningError> {
         let tags = [
-            TAG_FREQ, TAG_FDAY, TAG_WORD, TAG_CODE, TAG_NGRM, TAG_CHCE, TAG_ENGL, TAG_EDAY,
-            TAG_TYPO, TAG_TDAY, TAG_DEMO, TAG_DDAY,
+            TAG_FREQ, TAG_FDAY, TAG_WORD, TAG_NGRM, TAG_CHCE, TAG_ENGL, TAG_EDAY, TAG_TYPO,
+            TAG_TDAY, TAG_DEMO, TAG_DDAY,
         ];
         let mut sections = Vec::new();
         for tag in tags {
@@ -304,9 +293,6 @@ impl FrequencyLearner {
         }
         if let Some(s) = get(TAG_WORD) {
             self.load_words(s);
-        }
-        if let Some(s) = get(TAG_CODE) {
-            self.code_words.load(s);
         }
         if let Some(s) = get(TAG_NGRM) {
             self.ngram = UserNgram::parse_lenient(s).0;
@@ -355,7 +341,6 @@ impl FrequencyLearner {
             }
         }
 
-        let code = self.code_words.render();
         let ngrm = self.ngram.to_tsv();
 
         let mut chce = String::new();
@@ -408,7 +393,6 @@ impl FrequencyLearner {
             (TAG_FREQ, freq),
             (TAG_FDAY, fday),
             (TAG_WORD, word),
-            (TAG_CODE, code),
             (TAG_NGRM, ngrm),
             (TAG_CHCE, chce),
             (TAG_ENGL, engl),

@@ -223,17 +223,3 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setShuangpin<'l
         session.set_shuangpin(&scheme, raw_preedit != 0)
     })
 }
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setWubi<'local>(
-    env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    handle: jlong,
-    on: jboolean,
-    mixed: jboolean,
-    clear_on_empty: jboolean,
-) -> jstring {
-    frame(env, handle, |session| {
-        session.set_wubi(on != 0, mixed != 0, clear_on_empty != 0)
-    })
-}

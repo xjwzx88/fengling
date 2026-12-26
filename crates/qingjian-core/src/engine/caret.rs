@@ -43,7 +43,7 @@ fn text_cursor(
     shuangpin: bool,
     nine_key: bool,
 ) -> Option<usize> {
-    if query.correction.is_some() || query.aux.is_some() {
+    if query.correction.is_some() {
         return None;
     }
     let marked: Vec<char> = query.marked_text().chars().collect();

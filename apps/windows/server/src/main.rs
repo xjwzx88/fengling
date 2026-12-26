@@ -177,7 +177,6 @@ fn main() -> ExitCode {
         user.prepare();
     }
     let bundled_dicts_dir = Some(root.join("data/generated/dicts")).filter(|dir| dir.is_dir());
-    let bundled_codes_dir = Some(root.join("data/generated/codes")).filter(|dir| dir.is_dir());
     let spec = AssemblySpec {
         english: generated(&root, "english.qj"),
         emoji: ["emoji-zh.tsv", "emoji-en.tsv"]
@@ -188,15 +187,12 @@ fn main() -> ExitCode {
         bundled_dicts_dir: bundled_dicts_dir.clone(),
         dictionaries: config.dictionaries.clone(),
         blocked_words: config.blocked_words.clone(),
-        bundled_codes_dir: bundled_codes_dir.clone(),
         bundled_reigns: generated(&root, "reigns.tsv"),
         bundled_misreadings: generated(&root, "misreadings.tsv"),
         bundled_chars_dir: ["data/generated/chars", "assets/sample/chars"]
             .into_iter()
             .map(|dir| root.join(dir))
             .find(|dir| dir.is_dir()),
-        bundled_schemes_dir: dispatch::find_bundled_schemes(&root),
-        aux_code: config.aux_code.clone(),
         user: user.clone(),
         input_log: config.general.input_log,
         ..AssemblySpec::new(&dict)
@@ -213,22 +209,10 @@ fn main() -> ExitCode {
     if let Err(error) = engine.set_custom_phrases(config.custom_phrases.clone()) {
         tracing::warn!(%error, "custom phrase config not applied");
     }
-    // 拼音侧与形码侧在 `configure_schemes` 里一起装配（双拼 / 注音 / 混输都在那）
     engine.set_traditional(config.general.traditional());
     engine.set_learning(config.general.learning);
     engine.set_vocabulary_enabled(config.general.vocabulary);
-    engine.set_auto_phrase(config.auto_phrase.enabled, config.auto_phrase.max_chars);
     engine.set_mode_keys(config.shortcut.mode);
-    engine.set_aux_mode(config.general.aux_code_mode());
-    engine.set_aux_code_key(config.general.aux_code_key(), config.general.page_keys());
-    engine.set_aux_gather_key(
-        config.general.aux_code_gather_key(),
-        config.general.page_keys(),
-    );
-    engine.set_aux_keep_empty(config.general.aux_code_keep_empty);
-    engine.set_aux_enabled(config.aux_code.enabled);
-    engine.set_aux_show(config.general.aux_code_show);
-    engine.set_aux_weighting(config.general.aux_code_weighting);
     engine.set_show_tones(config.general.show_tones);
     engine.set_u_mode_stroke_hint(config.general.u_mode_stroke_hint);
     // v 模式的 `cb` 读系统剪贴板；读不到文本时 `cb` 原样当普通参数
@@ -279,8 +263,6 @@ fn main() -> ExitCode {
             dispatch::DataDirs {
                 user: user.clone(),
                 bundled_dicts: bundled_dicts_dir,
-                bundled_codes: bundled_codes_dir,
-                bundled_schemes: dispatch::find_bundled_schemes(&root),
             },
         );
     }

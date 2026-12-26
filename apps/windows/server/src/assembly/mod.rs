@@ -10,7 +10,6 @@ use std::time::Instant;
 use qingjian_core::{EmojiTable, Engine};
 use qingjian_dictionary::{Dictionary, WordList};
 use qingjian_learning::{FrequencyLearner, InputLog, PanelUsage};
-use qingjian_platform::code_tables::AuxCodeSources;
 use qingjian_platform::{UserDirs, extra_dictionaries};
 
 use crate::error::ServerError;
@@ -67,13 +66,6 @@ pub fn assemble(spec: &AssemblySpec) -> Result<Engine, ServerError> {
     }
     engine.set_blocked_words(spec.blocked_words.clone());
     engine.set_base_words(spec.dictionaries.base);
-    let aux_sources = AuxCodeSources {
-        bundled_codes: spec.bundled_codes_dir.clone(),
-        user_codes: spec.user.as_ref().map(UserDirs::code_tables),
-        bundled_schemes: spec.bundled_schemes_dir.clone(),
-        user_dir: spec.user.as_ref().map(UserDirs::custom),
-    };
-    engine.set_aux_codes(aux_sources.load(&spec.aux_code));
     if let Some(path) = &spec.english {
         let words = WordList::from_path(path)?;
         tracing::info!(words = words.len(), "english word list loaded");

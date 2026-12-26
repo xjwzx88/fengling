@@ -7,7 +7,6 @@ use crate::i18n::{tr, tr_args};
 use crate::message::Message;
 use crate::page_id::PageId;
 use crate::stats::group_digits;
-use crate::support::Feature;
 use crate::view::Page;
 
 pub fn words(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
@@ -64,23 +63,6 @@ pub fn words(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderErr
     out.push(section_title(ui, theme, tr("page.dictionaries"))?);
     out.push(group(ui, theme, &dicts)?);
 
-    // 码表
-    if Feature::AuxCode.here() {
-        let code_count = settings.library.aux_options().len();
-        let code_summary = tr_args(
-            "words.code_count",
-            &[("n", &group_digits(code_count as u64))],
-        );
-        let codes = vec![
-            SettingRow::new(tr("words.codes"))
-                .detail(tr("words.codes_info"))
-                .unsearchable()
-                .build_link(ui, theme, &code_summary, Message::Page(PageId::Codes))?,
-        ];
-        out.push(section_title(ui, theme, tr("words.section_glosses"))?);
-        out.push(group(ui, theme, &codes)?);
-    }
-
     Ok(out)
 }
 
@@ -96,8 +78,7 @@ fn installed_dicts_summary(page: &Page) -> String {
     let library = &page.settings.library;
     let installed = usize::from(library.base.is_some())
         + library.domains.len()
-        + library.dictionaries.len()
-        + library.code_words.len();
+        + library.dictionaries.len();
     let index = page.settings.dict_index.state();
     let updates = index
         .items

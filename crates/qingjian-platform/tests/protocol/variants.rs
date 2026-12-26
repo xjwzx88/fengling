@@ -248,7 +248,7 @@ fn an_old_dll_without_the_protocol_field_still_opens_a_session() {
 
 #[test]
 fn a_frame_without_the_translation_pos_field_still_parses() {
-    // 新增的随帧开关与 aux_code_show 同款：旧端不带这个字段的帧必须照常解出来，
+    // 新增的随帧开关：旧端不带这个字段的帧必须照常解出来，
     // 缺省走普通 bool 缺省（与 Frame::default 一致）；显式给值时以值为准。
     // 帧的渲染消费者只有 Server 自己的候选窗（DLL 不读该字段），所以缺省值不承担
     // 「跨版本保持显示」的职责，只要不破坏旧帧解析即可。

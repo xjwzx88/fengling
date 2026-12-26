@@ -353,9 +353,6 @@ impl Settings {
             Err(LearningError::Format(FormatError::WrongKind { found, .. })) => {
                 let msg = match FormatKind::from_code(found) {
                     Some(FormatKind::Dictionary) => tr("learned.wrong_kind_dict"),
-                    Some(FormatKind::AuxCodeTable | FormatKind::CodeTable) => {
-                        tr("learned.wrong_kind_code")
-                    }
                     _ => tr("learned.wrong_kind_other"),
                 };
                 self.learned_undo.set_notice(msg);
@@ -431,7 +428,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

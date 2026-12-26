@@ -41,9 +41,6 @@ pub struct Session {
     /// 不在组句时候选条上的补全（邮箱后缀、算式结果）：上屏前删掉光标前几个字符、要上屏的文字，下标同帧里的候选；空即没在补全。
     completions: Vec<(usize, String)>,
 
-    /// 五笔码表的位置（随包数据里的 `wubi86.qj`）；切到五笔时才读。
-    code_table: PathBuf,
-
     /// 随包数据目录。
     data_dir: PathBuf,
 
@@ -88,9 +85,8 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn new(engine: Engine, code_table: PathBuf, data_dir: PathBuf, user_dir: PathBuf) -> Self {
+    pub fn new(engine: Engine, data_dir: PathBuf, user_dir: PathBuf) -> Self {
         Self {
-            code_table,
             data_dir,
             user_dir,
             engine,

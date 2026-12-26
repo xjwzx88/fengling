@@ -76,12 +76,6 @@ pub const EXPLICIT_TRANSITION_WEIGHT: u32 = 2;
 /// 拼音短于这个字母数不联想：一两个字母的意图太模糊，白花一次请求。
 pub(super) const MIN_PREDICTION_LETTERS: usize = 2;
 
-/// 辅码触发键的缺省值（`[general] aux_code_key`）。
-pub const DEFAULT_AUX_CODE_KEY: char = ';';
-
-/// 双拼直接辅码聚拢键的缺省值（`[general] aux_code_gather_key`）。
-pub const DEFAULT_AUX_GATHER_KEY: char = '/';
-
 /// 随联想请求附带的本地候选条数。
 pub(super) const PREDICTION_CANDIDATE_HINTS: usize = 5;
 

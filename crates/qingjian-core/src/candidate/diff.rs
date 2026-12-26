@@ -62,7 +62,6 @@ mod tests {
             syllables: syllables.split(' ').map(str::to_owned).collect(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

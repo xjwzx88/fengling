@@ -11,7 +11,6 @@ pub mod calculation;
 pub mod candidate;
 pub mod chaizi;
 pub mod chinese_glossary;
-pub mod code_scheme;
 pub mod composition;
 pub mod contacts;
 pub mod correction;
@@ -30,7 +29,6 @@ pub mod panel;
 pub mod parser;
 pub mod punctuation;
 pub mod ranking;
-pub mod root_chart;
 pub mod sentence;
 pub mod shortcut;
 pub mod shuangpin;
@@ -49,20 +47,18 @@ pub use custom_phrase::CustomPhrase;
 pub use blocked_word::BlockedWord;
 pub use calculation::{CalculationCompletion, calculation_completions, may_end_calculation};
 pub use candidate::{
-    Candidate, CandidateKind, CandidateLayout, CandidateList, Cell, CharReading, GRID_ROWS, Grid,
+    Candidate, CandidateKind, CandidateList, CandidateLayout, Cell, CharReading, GRID_ROWS, Grid,
     LEARNING_LANGUAGE_OFF, Language, MAX_CELL_EMS, PartOfSpeech, Sense, Translation, blockable,
     differs_from_lead, learning_languages,
 };
-pub use code_scheme::CodeScheme;
 pub use composition::Composition;
 pub use contacts::{Contact, ContactBook};
 pub use correction::Correction;
 pub use email::{EmailCompletion, email_completions};
 pub use emoji::{EmojiTable, skin_tone_variants};
 pub use engine::{
-    AnnotationReport, AuxCodeMode, AuxSegment, BOOKS, Backspace, Book, CharTable, ChoiceModel,
-    ChoiceNote, ChoiceProfile, ChoiceScore, ChoiceTier, CloudWord, CommitEntry,
-    DEFAULT_AUX_CODE_KEY, DEFAULT_AUX_GATHER_KEY, ENGLISH_CANDIDATES_MAX, Encounter, Engine,
+    AnnotationReport, BOOKS, Backspace, Book, CharTable, ChoiceModel, ChoiceNote, ChoiceProfile,
+    ChoiceScore, ChoiceTier, CloudWord, CommitEntry, ENGLISH_CANDIDATES_MAX, Encounter, Engine,
     EngineSession, FRESH_UNTIL, FilledGloss, Forgotten, GlossFiller, INPUT_LOG_VERSION,
     InputLogEntry, InputLogger, InputSource, Learner, LevelCount, MarkedKind, MarkedSegment,
     ModeKeys, NEURAL_MARGIN, NEURAL_WEIGHT, NoGlossFiller, NoInputLogger, NoLearner, NoPredictor,
@@ -70,7 +66,7 @@ pub use engine::{
     PredictionRequest, Predictor, QUESTION_PREFIX, Query, RESCORE_CONTEXT_CHARS, RESCORE_DEBOUNCE,
     RESCORE_MAX_WAIT, RESCORE_POLL_INTERVAL, RawPreedit, SkippedDelta, SurroundingText, Timings,
     Translator, Usage, UsageMeter, UsageSummary, VocabularySummary, VocabularyTracker, Wake,
-    book_scale, is_valid_aux_code_key,
+    book_scale,
 };
 pub use fuzzy::{CustomRule, FuzzyRules};
 pub use history::{DEFAULT_FRESH_SECONDS, InputHistory};

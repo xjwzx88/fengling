@@ -11,7 +11,6 @@ mod automatic {
             syllables: vec!["zhang".into(), "tao".into()],
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -154,7 +153,6 @@ mod manual {
             syllables: vec!["zhang".into(), "tao".into()],
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

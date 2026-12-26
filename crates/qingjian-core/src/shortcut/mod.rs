@@ -211,7 +211,6 @@ pub(crate) fn as_candidates_with(texts: Vec<(String, Option<String>)>) -> Vec<Ca
             syllables: Vec::new(),
             reading: label,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         })

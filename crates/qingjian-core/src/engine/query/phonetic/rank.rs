@@ -1,6 +1,5 @@
-//! 拼音查词第三阶段：候选预选与排序、辅码过滤、附加候选拼装与 Query 收尾。
+//! 拼音查词第三阶段：候选预选与排序、附加候选拼装与 Query 收尾。
 
-use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::time::Instant;
@@ -23,7 +22,6 @@ impl Engine {
         lookup_out: LookupOutput<'_>,
         keys: &str,
         rest: String,
-        aux_code: Option<&str>,
     ) -> Query {
         let LookupOutput {
             mut scored,
@@ -218,21 +216,8 @@ impl Engine {
                 ranking::rank_keeping(items, limit, whole_char, context);
             }
         };
-        let rank_keeping_chosen = |items: &mut Vec<Scored<'_>>, limit: usize| match aux_code {
-            Some(code) if !self.aux_weighting => {
-                items.retain(|item| self.matching_code(item.hit.text, code).is_some());
-                rank_group(items, limit);
-            }
-            Some(code) => {
-                let (mut matched, mut unmatched): (Vec<_>, Vec<_>) = std::mem::take(items)
-                    .into_iter()
-                    .partition(|item| self.matching_code(item.hit.text, code).is_some());
-                rank_group(&mut matched, limit);
-                rank_group(&mut unmatched, limit);
-                matched.extend(unmatched);
-                *items = matched;
-            }
-            None => rank_group(items, limit),
+        let rank_keeping_chosen = |items: &mut Vec<Scored<'_>>, limit: usize| {
+            rank_group(items, limit);
         };
         rank_keeping_chosen(&mut scored, MAX_CANDIDATES);
         rank_keeping_chosen(&mut singles, ranking::FIRST_SYLLABLE_CHARS_KEPT);
@@ -291,83 +276,24 @@ impl Engine {
         if self.shuangpin.is_some() && self.shuangpin_abbreviation && whole == first {
             ranking::interleave_shuangpin_abbr_words(&mut scored, |item| choice(item) > 0);
         }
-        // 辅码态：词库候选逐个问「有没有以码段开头的码」，命中的按「完全匹配码 > 码长降序 >
-        // 原词频序」排到前面（stable sort 保住 rank 排好的原序），无码的词与码段一个都没命中时
-        // 的原候选在 `aux_code_weighting` 开启时一条不少地接在后面。
-        // 码段为空（刚敲下触发键）时不过滤，候选与纯拼音态一模一样。
-        let mut items: Vec<Candidate> = Vec::with_capacity(scored.len());
-        match aux_code {
-            // 码段空着：首条码只在显示开关开着或已在辅码态时挂，否则不逐候选查码
-            None => items.extend(scored.into_iter().map(|item| {
-                let first = if self.aux_show || self.aux_code.is_some() {
-                    self.matching_code(item.hit.text, "")
-                } else {
-                    None
-                };
-                chinese_candidate(&item, first.as_deref())
-            })),
-            Some(code) => {
-                let mut kept: Vec<(usize, Cow<'_, str>)> = scored
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, item)| {
-                        self.matching_code(item.hit.text, code)
-                            .map(|hit| (index, hit))
-                    })
-                    .collect();
-                kept.sort_by(|a, b| {
-                    (b.1.len() == code.len())
-                        .cmp(&(a.1.len() == code.len()))
-                        .then_with(|| b.1.len().cmp(&a.1.len()))
-                });
-                if kept.is_empty() {
-                    // 码段一个码都对不上。缺省到此为止（码段是过滤器）；打开
-                    // `[general] aux_code_weighting` 才按音节拼提示 —— `fuma;fuzhu` 是「辅」
-                    // 也在 辅助 里，`fuma;chefu` 是「辅」＝车＋甫。
-                    if self.aux_weighting {
-                        let best = &parsed.segmentations[0];
-                        items.extend(self.hinted_candidates(&scored, best, code));
-                    }
-                } else {
-                    items.extend(
-                        kept.into_iter()
-                            .map(|(index, hit)| chinese_candidate(&scored[index], Some(&hit))),
-                    );
-                }
-                // 打开 `[general] aux_code_weighting` 时码段只「加一列」，不筛候选：
-                // 对不上码的原候选一个都不少，排到后面去 —— 码段的解释猜错（`zhenge;zhenye`）
-                // 时整列空掉比给错更糟。缺省不补尾，与筛选一致。
-                if self.aux_weighting {
-                    tracing::debug!(code = %code, scored = scored.len(), items = items.len(), "辅码态候选");
-                    let rest: Vec<Candidate> = scored
-                        .iter()
-                        .filter(|item| !items.iter().any(|shown| shown.text == item.hit.text))
-                        .map(|item| chinese_candidate(item, None))
-                        .collect();
-                    items.extend(rest);
-                }
-            }
-        }
-        // 附加候选（英文尾段与补全、快捷、整句、emoji）都没有码：码段非空时排不进码那一列，一律不出
-        if aux_code.is_none() {
-            self.insert_phonetic_extras(
-                &mut items,
-                &Extras {
-                    segmentations: &parsed.segmentations,
-                    raw_segmentations: &parsed.raw_segmentations,
-                    raw_tail_empty: parsed.raw_tail_empty,
-                    keys,
-                    decoded: parsed.decoded().is_some(),
-                    inner_unlikely: parsed.inner_unlikely,
-                    trailing_single: parsed.trailing_single,
-                    unlikely: parsed.unlikely,
-                    clean: parsed.correction.is_none(),
-                    tail_empty: parsed.tail.is_empty(),
-                    english_tail: parsed.english_tail.as_ref(),
-                    head_wins: parsed.head_wins,
-                },
-            );
-        }
+        let mut items: Vec<Candidate> = scored.into_iter().map(|item| chinese_candidate(&item)).collect();
+        self.insert_phonetic_extras(
+            &mut items,
+            &Extras {
+                segmentations: &parsed.segmentations,
+                raw_segmentations: &parsed.raw_segmentations,
+                raw_tail_empty: parsed.raw_tail_empty,
+                keys,
+                decoded: parsed.decoded().is_some(),
+                inner_unlikely: parsed.inner_unlikely,
+                trailing_single: parsed.trailing_single,
+                unlikely: parsed.unlikely,
+                clean: parsed.correction.is_none(),
+                tail_empty: parsed.tail.is_empty(),
+                english_tail: parsed.english_tail.as_ref(),
+                head_wins: parsed.head_wins,
+            },
+        );
         let rank = start.elapsed();
 
         let ParsedPhonetic {
@@ -417,8 +343,6 @@ impl Engine {
             typed_case,
             pinyin_choices: Vec::new(),
             correction,
-            aux: self.aux_segment(),
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse,

@@ -104,7 +104,7 @@ impl KeyboardLayout {
                 build_symbols(width_px as f32, kb_top, kb_height, scale, metrics, spec),
                 None,
             ),
-            KeyboardMode::Qwerty | KeyboardMode::Wubi => (
+            KeyboardMode::Qwerty => (
                 build_qwerty(width_px as f32, kb_top, kb_height, scale, metrics, spec),
                 None,
             ),
@@ -246,7 +246,6 @@ impl KeyboardLayout {
             KeyboardMode::Qwerty
             | KeyboardMode::FourteenKey
             | KeyboardMode::Shuangpin
-            | KeyboardMode::Wubi
             | KeyboardMode::Symbols => return (Vec::new(), 0.0),
         };
         if items.is_empty() {

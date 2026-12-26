@@ -12,7 +12,6 @@ import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_FOURTEE
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_NINE_KEY
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_QWERTY
 import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_SHUANGPIN
-import app.qingjian.inputmethod.keyboard.RustKeyboardView.Companion.MODE_WUBI
 import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.ToolbarTool
 import java.io.File
@@ -98,7 +97,6 @@ internal fun RustKeyboardView.layoutToMode(layout: Settings.Layout): Int = when 
     Settings.Layout.NINE_KEY -> MODE_NINE_KEY
     Settings.Layout.FOURTEEN_KEY -> MODE_FOURTEEN_KEY
     Settings.Layout.SHUANGPIN -> MODE_SHUANGPIN
-    Settings.Layout.WUBI -> MODE_WUBI
 }
 
 internal fun RustKeyboardView.applySettingsToHandle(h: Long, current: Settings, currentDark: Boolean) {
@@ -109,7 +107,6 @@ internal fun RustKeyboardView.applySettingsToHandle(h: Long, current: Settings, 
         current.shuangpinRawPreedit,
         current.shuangpinHints,
     )
-    Native.mobileSetWubi(h, current.wubiMixed, current.wubiClearOnEmpty)
     Native.mobileSetEnglishCandidates(h, current.englishCandidates)
     Native.mobileSetGestureConfig(
         h,

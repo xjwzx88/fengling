@@ -30,8 +30,6 @@ pub fn candidate_scenes() -> Vec<(&'static str, Frame, Layout)> {
         ("probe", probe(), Layout::Vertical),
         ("preedit-only", preedit_only(), Layout::Vertical),
         ("short-vertical", short(), Layout::Vertical),
-        ("aux-code-vertical", aux_code(), Layout::Vertical),
-        ("aux-code-horizontal", aux_code(), Layout::Horizontal),
     ]
 }
 
@@ -40,58 +38,7 @@ pub fn keyboard_scenes() -> Vec<(&'static str, Keyboard)> {
     vec![
         ("keyboard-idle", xiaohe_idle()),
         ("keyboard-zh", xiaohe_after_zh()),
-        ("keyboard-wubi", wubi()),
     ]
-}
-
-/// 86 版五笔字根图，读随包的字形表（`crates/qingjian-core/data/roots86-glyphs.tsv`）。
-fn wubi() -> Keyboard {
-    const TABLE: &str = include_str!("../../../qingjian-core/data/roots86-glyphs.tsv");
-    let mut keys: Vec<(char, Keycap)> = Vec::new();
-    for line in TABLE.lines().filter(|line| !line.starts_with('#')) {
-        let fields: Vec<&str> = line.split('\t').collect();
-        let key = fields[0].chars().next().unwrap();
-        let frame: Vec<f32> = fields[5]
-            .split(' ')
-            .filter_map(|v| v.parse().ok())
-            .collect();
-        let frame = match frame[..] {
-            [left, top, right, bottom] => Some([left, top, right, bottom]),
-            _ => None,
-        };
-        let root = Root::from_svg(fields[6], frame).unwrap();
-        match keys.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, cap)) => cap.roots.push(root),
-            None => keys.push((
-                key,
-                Keycap {
-                    label: key.to_string(),
-                    corner: Some(fields[1].to_owned()),
-                    roots: vec![root],
-                    ..Keycap::default()
-                },
-            )),
-        }
-    }
-    let rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
-        .iter()
-        .map(|row| {
-            row.chars()
-                .map(|key| match keys.iter().find(|(k, _)| *k == key) {
-                    Some((_, cap)) => cap.clone(),
-                    None => Keycap {
-                        label: key.to_string(),
-                        lines: vec!["万能键".to_owned()],
-                        ..Keycap::default()
-                    },
-                })
-                .collect()
-        })
-        .collect();
-    Keyboard {
-        rows,
-        locale: String::new(),
-    }
 }
 
 /// 带云联想的一页：整句补全与云端词各带云朵。
@@ -175,58 +122,6 @@ pub fn probe() -> Frame {
         rows: vec![Row::plain(0, "青简 hello 🙂 日本語 骨直曜")],
         highlighted: None,
         footer: None,
-        previous_page: false,
-        next_page: false,
-        sentence: None,
-        status: None,
-        mode: Mode {
-            input: "中".to_owned(),
-            ..Mode::default()
-        },
-        columns: 0,
-        column_ems: Vec::new(),
-        reversed: false,
-        keep_annotation_line: false,
-    }
-}
-
-/// 辅码态：拼音行末尾是触发键与带下划线的码段，候选词后面跟着命中的码。
-pub fn aux_code() -> Frame {
-    let mut rows = vec![
-        annotated(
-            0,
-            "开发",
-            &[("v. ", Tone::Pos), ("develop", Tone::Gloss)],
-            false,
-        ),
-        annotated(
-            1,
-            "开饭",
-            &[("v. ", Tone::Pos), ("serve meal", Tone::Gloss)],
-            false,
-        ),
-        annotated(2, "咖啡", &[], false),
-    ];
-    for (row, code) in rows.iter_mut().zip(["[kf]", "[kfu]", "[kfe]"]) {
-        row.code = Some(code.to_owned());
-    }
-    Frame {
-        preedit: Some(Preedit {
-            segments: vec![
-                PreeditSegment {
-                    text: "kai'fa;".into(),
-                    style: PreeditStyle::Typed,
-                },
-                PreeditSegment {
-                    text: "kf".into(),
-                    style: PreeditStyle::AuxCode,
-                },
-            ],
-            cursor: 9,
-        }),
-        rows,
-        highlighted: Some(0),
-        footer: Some("1/1".into()),
         previous_page: false,
         next_page: false,
         sentence: None,

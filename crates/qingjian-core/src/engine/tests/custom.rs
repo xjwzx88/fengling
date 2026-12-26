@@ -25,7 +25,6 @@ fn custom_positions_survive_normal_candidates_and_cloud() {
             syllables: vec![],
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }]);
@@ -307,7 +306,6 @@ fn pinned_custom_phrase_prevents_duplicate_user_word() {
         syllables: vec!["qing".to_owned(), "jian".to_owned()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

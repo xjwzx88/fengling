@@ -81,25 +81,6 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetShuang
     if has_commands { JNI_TRUE } else { JNI_FALSE }
 }
 
-/// 配置五笔混输与空码清屏。
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetWubi<'local>(
-    _env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    handle: jlong,
-    mixed: jboolean,
-    clear_on_empty: jboolean,
-) -> jboolean {
-    let has_commands = with_handle(handle, |h| {
-        let commands = h
-            .keyboard
-            .set_wubi(mixed == JNI_TRUE, clear_on_empty == JNI_TRUE);
-        h.push_commands(commands)
-    })
-    .unwrap_or(false);
-    if has_commands { JNI_TRUE } else { JNI_FALSE }
-}
-
 /// 配置英文模式下是否启用英文组句候选。
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetEnglishCandidates<

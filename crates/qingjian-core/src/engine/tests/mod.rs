@@ -1,16 +1,13 @@
 //! Engine 的测试：共用的样例词库、辅助函数与 mock 在这里，用例按主题分文件。
 
 mod abbreviation;
-mod auto_phrase;
 mod auto_word;
-mod aux_code;
 mod base_words;
 mod blocked;
 mod candidate_menu;
 mod caret;
 mod chaizi;
 mod cloud;
-mod code;
 mod contacts;
 mod context_order;
 mod correction;
@@ -18,7 +15,6 @@ mod cross_boundary_transpose;
 mod cursor;
 mod custom;
 mod digit_unit;
-mod direct_aux;
 mod email;
 mod emoji;
 mod english;

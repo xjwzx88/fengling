@@ -9,9 +9,6 @@ pub enum Popup {
     /// 一处字体。
     Font(FontSlot),
     Scheme,
-    /// 形码方案：关、内置五笔、用户目录里的方案。
-    Code,
-    AutoPhraseLength,
     /// 输出字形：简体与三档繁体。
     Traditional,
     /// 候选后面一次最多几个 emoji。
@@ -20,13 +17,9 @@ pub enum Popup {
     Symbols,
     /// 双拼键位提示什么时候弹出。
     KeyHint,
-    /// 辅码输入模式（引导键 / 直接辅码）。
-    AuxMode,
-    /// 用哪一套辅码。
-    AuxScheme,
     /// 设置程序与候选窗的界面语言。
     UiLanguage,
-    /// 导入的词库、码表那一行的「…」：第几本（[`crate::library::Library::imported`] 里的序号）的导出、移除。
+    /// 导入的词库那一行的「…」：第几本（[`crate::library::Library::imported`] 里的序号）的导出、移除。
     Entry(Kind, usize),
     /// 自定义短语页「…」菜单：导入、导出。
     PhrasesTransfer,

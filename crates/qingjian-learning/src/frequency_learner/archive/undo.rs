@@ -48,12 +48,9 @@ impl CountGain {
 /// 导入新加的一个自造词；`count_before` 是导入前这个词的次数，撤销时比它多就是导入之后又用过。
 #[derive(Debug, Clone)]
 struct AddedWord {
-    /// 形码自造词的方案；拼音自造词为 `None`。
-    scheme: Option<String>,
-
     text: String,
 
-    /// 读音或编码。
+    /// 读音。
     keys: String,
 
     count_before: u32,
@@ -119,23 +116,12 @@ impl FrequencyLearner {
         for (text, pinyin) in &incoming.words {
             if !self.words.contains_key(text) {
                 delta.added_words.push(AddedWord {
-                    scheme: None,
                     text: text.clone(),
                     keys: pinyin.clone(),
                     count_before: count_before(text),
                 });
             } else if self.auto_words.contains(text) && !incoming.auto_words.contains(text) {
                 delta.promoted.push(text.clone());
-            }
-        }
-        for (scheme, text, code) in incoming.code_words.iter() {
-            if self.code_words.get(scheme, text).is_none() {
-                delta.added_words.push(AddedWord {
-                    scheme: Some(scheme.to_owned()),
-                    text: text.to_owned(),
-                    keys: code.to_owned(),
-                    count_before: count_before(text),
-                });
             }
         }
         for (input, texts) in &incoming.choices {
@@ -211,19 +197,10 @@ impl FrequencyLearner {
             if used {
                 continue;
             }
-            match &added.scheme {
-                Some(scheme) => {
-                    if self.code_words.get(scheme, &added.text) == Some(added.keys.as_str()) {
-                        self.code_words.remove(scheme, &added.text);
-                    }
-                }
-                None => {
-                    if self.words.get(&added.text) == Some(&added.keys) {
-                        self.words.remove(&added.text);
-                        self.auto_words.remove(&added.text);
-                        self.words_dirty = true;
-                    }
-                }
+            if self.words.get(&added.text) == Some(&added.keys) {
+                self.words.remove(&added.text);
+                self.auto_words.remove(&added.text);
+                self.words_dirty = true;
             }
         }
         for text in &delta.promoted {

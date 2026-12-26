@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use qingjian_platform::{AuxCodeConfig, DictionariesConfig, UserDirs};
+use qingjian_platform::{DictionariesConfig, UserDirs};
 
 use super::LanguageModelFiles;
 
@@ -27,9 +27,6 @@ pub struct AssemblySpec {
     /// 屏蔽词。
     pub blocked_words: Vec<qingjian_core::BlockedWord>,
 
-    /// 随包辅码码表目录（随包根 `data/generated/codes/`，与 `dicts/` 并列）。
-    pub bundled_codes_dir: Option<PathBuf>,
-
     /// 随包年号表（随包根 `data/generated/reigns.tsv`）。
     pub bundled_reigns: Option<PathBuf>,
 
@@ -38,12 +35,6 @@ pub struct AssemblySpec {
 
     /// 随包拆字表与笔顺表的目录（随包根 `data/generated/chars/`，没有就用样例）。
     pub bundled_chars_dir: Option<PathBuf>,
-
-    /// 随包方案目录（辅码方案也在这里找）。
-    pub bundled_schemes_dir: Option<PathBuf>,
-
-    /// `[aux_code]` 配置。
-    pub aux_code: AuxCodeConfig,
 
     /// 用户数据（`%APPDATA%\Qingjian` 与 `%LOCALAPPDATA%\Qingjian`，分类见 `UserDirs`）；没有就都只在内存。
     pub user: Option<UserDirs>,
@@ -62,12 +53,9 @@ impl AssemblySpec {
             bundled_dicts_dir: None,
             dictionaries: DictionariesConfig::default(),
             blocked_words: Vec::new(),
-            bundled_codes_dir: None,
             bundled_reigns: None,
             bundled_misreadings: None,
             bundled_chars_dir: None,
-            bundled_schemes_dir: None,
-            aux_code: AuxCodeConfig::default(),
             user: None,
             input_log: false,
         }

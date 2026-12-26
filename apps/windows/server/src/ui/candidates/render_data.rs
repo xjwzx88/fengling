@@ -50,9 +50,6 @@ pub(crate) struct RenderData {
     /// 外观；`System` 由窗口按系统深浅色解析。
     pub(super) appearance: Appearance,
 
-    /// 候选上是否显示辅码（随帧下发的 `[general] aux_code_show`）。
-    pub(super) show_code: bool,
-
     /// 译词旁是否显示词性标注（随帧下发的 `[general] translation_pos`）。
     pub(super) show_pos: bool,
 
@@ -82,7 +79,6 @@ impl RenderData {
             columns: 0,
             column_ems: Vec::new(),
             appearance: Appearance::default(),
-            show_code: false,
             show_pos: true,
             english_reading_ipa: false,
             mode: Mode::default(),
@@ -94,7 +90,6 @@ impl RenderData {
         self.mode = mode;
         self.layout = frame.layout;
         self.appearance = frame.appearance;
-        self.show_code = frame.aux_code_show;
         self.show_pos = frame.translation_pos;
         self.english_reading_ipa = frame.english_reading_ipa;
         self.preedit = window_preedit(frame);
@@ -116,7 +111,6 @@ impl RenderData {
                 let mut row = row::from_candidate(
                     if grid { i % frame.columns } else { i },
                     candidate,
-                    self.show_code,
                     self.show_pos,
                     self.english_reading_ipa,
                 );
@@ -151,7 +145,6 @@ impl RenderData {
                         PreeditKind::Typed => PreeditStyle::Typed,
                         PreeditKind::Rest => PreeditStyle::Rest,
                         PreeditKind::Corrected => PreeditStyle::Struck,
-                        PreeditKind::AuxCode => PreeditStyle::AuxCode,
                     },
                 })
                 .collect(),

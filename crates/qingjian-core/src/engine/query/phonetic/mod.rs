@@ -43,17 +43,13 @@ pub(super) fn phonetic_span(
 }
 
 impl Engine {
-    /// 拼音侧（全拼 / 双拼 / 注音）的候选生成：整段作用域是一串读音。
-    /// 双拼直接辅码生效且按键数 ≥ 3 时先走字节偏移音节-辅码 DAG，最优路径未用到辅码边时回落到标准管线。
+    /// 拼音侧（全拼 / 双拼）的候选生成：整段作用域是一串读音。
     pub(super) fn query_phonetic(
         &self,
         keys: &str,
         rest: String,
         start: Instant,
     ) -> Result<Query, ParseError> {
-        if self.should_use_direct_aux(keys) {
-            return self.query_direct_aux(keys, rest, start);
-        }
         self.query_phonetic_standard(keys, rest, start)
     }
 
@@ -67,8 +63,7 @@ impl Engine {
             ParseOutcome::Early(query) => return Ok(query),
             ParseOutcome::Ready(parsed) => parsed,
         };
-        let aux_code = self.aux_filter();
-        let lookup_out = self.lookup_phonetic(&parsed, keys, aux_code);
-        Ok(self.rank_and_finish_phonetic(parsed, lookup_out, keys, rest, aux_code))
+        let lookup_out = self.lookup_phonetic(&parsed, keys);
+        Ok(self.rank_and_finish_phonetic(parsed, lookup_out, keys, rest))
     }
 }

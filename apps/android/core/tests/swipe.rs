@@ -14,7 +14,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 fn session() -> Session {
     let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap());
     let user_dir = std::env::temp_dir().join(format!("qingjian-swipe-{}", std::process::id()));
-    Session::new(engine, sample("wubi86.tsv"), sample(""), user_dir)
+    Session::new(engine, sample(""), user_dir)
 }
 
 /// 手机全键盘的三排，键 100 × 140。

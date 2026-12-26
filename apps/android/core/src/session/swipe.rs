@@ -68,7 +68,7 @@ mod tests {
         let english =
             WordList::parse("the\tthe\t7730\nhello\thello\t4720\nhell\thell\t5100\n").unwrap();
         let engine = Engine::new(dictionary).with_english(english);
-        Session::new(engine, PathBuf::new(), PathBuf::new(), PathBuf::new())
+        Session::new(engine, PathBuf::new(), PathBuf::new())
     }
 
     fn keys() -> Vec<SwipeKey> {

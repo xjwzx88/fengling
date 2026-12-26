@@ -222,65 +222,23 @@ fn mode_keys_disable_and_calendar_shortcuts_roundtrip() {
 }
 
 #[test]
-fn per_scheme_code_rules_go_into_nested_sections() {
-    let path = std::env::temp_dir().join("qingjian-config-code-rules-test.toml");
-    std::fs::write(&path, "[general]\ncode = \"wubi86\"\n").unwrap();
-    Config::set_value(&path, "code.wubi86", "top", false).unwrap();
-    Config::set_value(&path, "code.wubi86", "auto_commit", true).unwrap();
-    Config::set_value(&path, "code.wubi86", "mixed_auto_commit", true).unwrap();
-    Config::set_value(&path, "code.wubi86", "mixed_top", false).unwrap();
-    Config::set_value(&path, "code.wubi86", "show_code", true).unwrap();
-    Config::set_value(&path, "code.wubi86", "clear_on_empty", true).unwrap();
-    Config::set_value(&path, "code.huma", "top", true).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains("[code.wubi86]") && !text.contains("[code]\n"));
-    let config = Config::load(&path).unwrap();
-    assert_eq!(
-        config.code_rules("wubi86"),
-        CodeRules {
-            auto_commit: Some(true),
-            top: Some(false),
-            mixed_auto_commit: Some(true),
-            mixed_top: Some(false),
-            show_code: Some(true),
-            clear_on_empty: Some(true),
-        }
-    );
-    assert_eq!(config.code_rules("huma").top, Some(true));
-    assert_eq!(config.code_rules("zhengma"), CodeRules::default());
-    let _ = std::fs::remove_file(&path);
-}
-
-#[test]
 fn setters_keep_the_rest_of_an_inline_table_section() {
     // 手写的配置可以把分节写成行内表，加载时照样认；改其中一个键不能把同节其余的键清掉。
     let path = std::env::temp_dir().join("qingjian-config-inline-section-test.toml");
     std::fs::write(
         &path,
-        "general = { page_size = 7 }\nfuzzy = { z_zh = true, n_l = true }\ncode = { wubi86 = { auto_commit = true } }\n",
+        "general = { page_size = 7 }\nfuzzy = { z_zh = true, n_l = true }\n",
     )
     .unwrap();
     Config::set_bool(&path, "fuzzy", "an_ang", true).unwrap();
     Config::set_value(&path, "general", "appearance", "dark").unwrap();
-    Config::set_value(&path, "code.wubi86", "top", true).unwrap();
     let config = Config::load(&path).unwrap();
     assert_eq!(config.general.page_size, 7);
     assert_eq!(config.general.appearance(), Appearance::Dark);
     assert!(config.fuzzy.z_zh && config.fuzzy.n_l && config.fuzzy.an_ang);
-    assert_eq!(
-        config.code_rules("wubi86"),
-        CodeRules {
-            auto_commit: Some(true),
-            top: Some(true),
-            ..CodeRules::default()
-        }
-    );
     // 改过的分节照旧写成标准表。
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(
-        text.contains("[fuzzy]") && text.contains("[code.wubi86]"),
-        "{text}"
-    );
+    assert!(text.contains("[fuzzy]"), "{text}");
     let _ = std::fs::remove_file(&path);
 }
 

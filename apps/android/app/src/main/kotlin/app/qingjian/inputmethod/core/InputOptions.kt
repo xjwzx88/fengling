@@ -28,8 +28,6 @@ data class InputOptions(
     val learning: Boolean = true,
     /** 记录生词本：关了候选旁仍显示译词，不再记新词与例句。 */
     val vocabulary: Boolean = true,
-    val autoPhrase: Boolean = true,
-    val autoPhraseMaxChars: Int = 4,
     /** 打开的随包领域词库（文件名不含扩展名）。 */
     val domains: Set<String> = SettingChoices.defaultDomains,
     /** 关掉的导入词库。 */
@@ -67,8 +65,6 @@ data class InputOptions(
         .put("traditional_variant", traditionalVariant)
         .put("learning", learning)
         .put("vocabulary", vocabulary)
-        .put("auto_phrase", autoPhrase)
-        .put("auto_phrase_max_chars", autoPhraseMaxChars.coerceIn(2, 10))
         .put("domains", JSONArray(domains.sorted()))
         .put("disabled_dictionaries", JSONArray(disabledDictionaries.sorted()))
         .put("hold_selections", holdSelections)

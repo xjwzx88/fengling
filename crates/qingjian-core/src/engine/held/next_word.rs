@@ -39,7 +39,6 @@ impl Engine {
             syllables: first.syllables.clone(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         };

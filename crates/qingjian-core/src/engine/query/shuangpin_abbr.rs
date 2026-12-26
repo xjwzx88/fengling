@@ -223,7 +223,6 @@ impl Engine {
                     to: g_to,
                     patterns,
                     penalty: *penalty,
-                    aux: None,
                 });
                 graph_to_raw[g_from].push(raw_idx);
             }

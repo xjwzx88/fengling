@@ -2,10 +2,9 @@
 //! 另有 [`import_word_list`] 收「只有词、没有拼音」的词表，读音从参考词库取（见 `word_list` 模块）。
 //!
 //! 导入时只做格式转换，不做拼音校验：不合法的音节查不到而已，不影响别的词。
-//! 第二列是形码编码的（五笔词库）不进拼音词库，报 [`DictionaryError::CodeWords`]，由调用方改走 [`import_code_words`]。
+//! 第二列是形码编码的（五笔词库）不进拼音词库，报 [`DictionaryError::CodeWords`]。
 //! 目标文件名取源文件的主干（`law.dict.yaml` → `law.qj`），已存在就覆盖（重新导入即更新）。
 
-mod code_words;
 mod format;
 mod imported;
 mod rime;
@@ -19,10 +18,8 @@ use qingjian_format::{Container, Kind, Metadata, qjz};
 use crate::dictionary::Dictionary;
 use crate::error::DictionaryError;
 
-pub use code_words::{code_words_scheme, import_code_words};
 pub use format::is_code_table;
 pub use imported::Imported;
-// `dict-convert wubi` 也读 Rime `.dict.yaml`（形码码表的第二列是编码，转换方式一样），共用这一个解析器
 pub use rime::{Parsed, looks_like_rime, to_tsv};
 // CLI 的 `--import-words` 预览直接用这两个：解析词表、派生读音
 pub use word_list::{Derived, Report, Word, derive, parse_words};

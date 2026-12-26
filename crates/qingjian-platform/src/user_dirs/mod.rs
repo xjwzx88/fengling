@@ -88,11 +88,6 @@ impl UserDirs {
         [self.custom_dicts(), self.downloaded_dicts()]
     }
 
-    /// 导入的辅码码表。
-    pub fn code_tables(&self) -> PathBuf {
-        self.custom().join("codes")
-    }
-
     /// 自定义主题，一个主题一个子目录。
     pub fn themes(&self) -> PathBuf {
         self.custom().join("themes")

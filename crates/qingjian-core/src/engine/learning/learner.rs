@@ -1,4 +1,4 @@
-use qingjian_dictionary::{CodeTable, Dictionary, WordList};
+use qingjian_dictionary::{Dictionary, WordList};
 
 use super::Forgotten;
 use crate::candidate::Candidate;
@@ -102,14 +102,6 @@ pub trait Learner: Send {
 
     /// 撤销一次 [`Self::penalize_skipped`]，精确补回被扣掉的选择记忆、词频与原最后使用日期。
     fn restore_skipped(&mut self, _input: &str, _text: &str, _delta: SkippedDelta) {}
-
-    /// 形码组词按方案键保存，编码不冒充拼音音节。
-    fn learn_code_word(&mut self, _scheme: &str, _text: &str, _code: &str) {}
-
-    /// 指定方案的用户编码词，与该方案静态码表共同查询。
-    fn user_code_words(&self, _scheme: &str) -> Option<&CodeTable> {
-        None
-    }
 
     /// 用户词组成的小词库，与主词库一起查；没有就返回 `None`。
     fn user_words(&self) -> Option<&Dictionary> {

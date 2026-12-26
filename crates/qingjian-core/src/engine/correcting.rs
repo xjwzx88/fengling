@@ -17,12 +17,6 @@ impl Engine {
         if self.nine_key {
             return None;
         }
-        // 形码敲的是字根编码，不是拼音；混输下码长以内可能是编码，超过码长才只剩拼音
-        if let Some(code) = &self.code
-            && (!self.phonetic || scope.len() <= code.code_length)
-        {
-            return None;
-        }
         let has_hints = self.composition.has_touch_hints();
         if !has_hints
             && let Some((cached_scope, cached)) = self.correction_cache.borrow().as_ref()

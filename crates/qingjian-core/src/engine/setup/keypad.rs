@@ -6,9 +6,6 @@ use crate::nine_key::{CodeTable, Keypad};
 impl Engine {
     /// 九宫格方案开关（手机 9 键或 14 键，见 [`Self::set_keypad`]）。与双拼、注音一样是输入方案，不是模式。
     pub fn set_nine_key(&mut self, on: bool) {
-        if self.nine_key != on {
-            self.chain.clear_code_words();
-        }
         self.nine_key = on;
         self.forget_span_cache();
     }
@@ -21,7 +18,6 @@ impl Engine {
     /// 换键盘时缓冲区里的码对不上，壳先清掉组句再换。
     pub fn set_keypad(&mut self, keypad: Keypad) {
         if self.keypad != keypad {
-            self.chain.clear_code_words();
             self.keypad = keypad;
             self.rebuild_nine_key_fuzzy_table();
         }

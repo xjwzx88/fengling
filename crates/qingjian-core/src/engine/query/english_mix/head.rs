@@ -226,7 +226,6 @@ impl Engine {
             syllables,
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         })
@@ -271,7 +270,6 @@ impl Engine {
                 syllables: plain.syllables,
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             });
@@ -315,8 +313,6 @@ impl Engine {
             typed_case: None,
             pinyin_choices: Vec::new(),
             correction: None,
-            aux: self.aux_segment(),
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse,

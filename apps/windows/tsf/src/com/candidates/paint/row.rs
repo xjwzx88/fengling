@@ -42,7 +42,7 @@ pub(crate) struct Row {
 
     pub(crate) text: String,
 
-    /// 辅码，`[general] aux_code_show` 打开且候选带码时是 `[rbm]` 这种形状。
+    /// 候选附带的提示码（已停用辅码，保留排版位）。
     pub(crate) code: Option<String>,
 
     /// 候选词右侧的注记（读音、词性 + 译文、音标）。
@@ -52,21 +52,16 @@ pub(crate) struct Row {
     pub(crate) cloud: bool,
 }
 
-/// `position` 是页内下标（从 0 起）。`show_code` 是 `[general] aux_code_show`；
+/// `position` 是页内下标（从 0 起）。
 /// `show_pos` 是 `[general] translation_pos`；`english_reading_ipa` 是 `[general] show_english_pronunciation`。
 /// 规则与 Server 侧 [`from_candidate`](../../../../server/src/ui/candidates/row.rs) 一致。
 pub(crate) fn from_candidate(
     position: usize,
     candidate: &Candidate,
-    show_code: bool,
     show_pos: bool,
     english_reading_ipa: bool,
 ) -> Row {
-    let code = candidate
-        .aux_code
-        .as_ref()
-        .filter(|_| show_code)
-        .map(|code| format!("[{code}]"));
+    let code = None;
     let mut annotation = Vec::new();
     let english_ipa = candidate
         .reading
@@ -178,7 +173,6 @@ mod tests {
                     fresh: false,
                 }],
             )),
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -192,8 +186,8 @@ mod tests {
     #[test]
     fn part_of_speech_follows_the_frame_switch() {
         let candidate = candidate_with_gloss();
-        let on = joined(&from_candidate(0, &candidate, false, true, false));
-        let off = joined(&from_candidate(0, &candidate, false, false, false));
+        let on = joined(&from_candidate(0, &candidate, true, false));
+        let off = joined(&from_candidate(0, &candidate, false, false));
         assert!(on.contains("v. "), "{on}");
         assert!(off.contains("develop"), "{off}");
         assert!(!off.contains("v. "), "{off}");
@@ -202,7 +196,7 @@ mod tests {
     /// 译词片段带上它属于第几条译词，点译文上屏靠它。
     #[test]
     fn gloss_segments_carry_their_sense() {
-        let row = from_candidate(0, &candidate_with_gloss(), false, true, false);
+        let row = from_candidate(0, &candidate_with_gloss(), true, false);
         let sense = row
             .annotation
             .iter()
@@ -225,7 +219,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         assert_eq!(joined(&row), "v. develop /ˈkɑrˌɡoʊ/");
         assert_eq!(row.annotation.last().map(|seg| seg.tone), Some(Tone::Faint));
     }
@@ -237,7 +231,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         assert_eq!(joined(&row), "v. develop");
     }
 
@@ -246,7 +240,7 @@ mod tests {
     fn chinese_reading_stays_first() {
         let mut candidate = candidate_with_gloss();
         candidate.reading = Some("kāi".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         assert_eq!(joined(&row), "kāi · v. develop");
     }
 
@@ -258,7 +252,7 @@ mod tests {
             index: 1,
             reading: "wàn".to_owned(),
         }];
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         assert_eq!(row.text, "藤蔓(wàn)");
         assert_eq!(joined(&row), "v. develop");
     }

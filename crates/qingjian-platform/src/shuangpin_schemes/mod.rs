@@ -14,10 +14,25 @@ use qingjian_core::{ShuangpinLayout, ShuangpinScheme};
 
 use self::descriptor::Descriptor;
 pub use self::entry::ShuangpinSchemeEntry;
-use crate::code_schemes::{DESCRIPTOR, DIR, WUBI86, is_valid_id};
 
 /// `scheme.toml` 里 `type` 写这个就是双拼方案。
 pub const KIND: &str = "shuangpin";
+
+/// 方案目录名，随包与用户数据目录下都叫这个。
+pub const DIR: &str = "schemes";
+
+pub(crate) const DESCRIPTOR: &str = "scheme.toml";
+
+/// 能当自定义双拼方案 id 的写法：小写字母、数字、`-` `_`，且不与内置方案名或 `wubi`/`wubi86` 撞上。
+pub fn is_valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_'))
+        && id != "wubi"
+        && id != "wubi86"
+        && id.parse::<crate::Scheme>().is_err()
+}
 
 /// 全部可用的双拼方案：随包的在前，用户的在后，各自按 id 排；同 id 时用户的占随包那个位置。
 pub fn list(user_dir: Option<&Path>, bundled: Option<&Path>) -> Vec<ShuangpinSchemeEntry> {
@@ -69,15 +84,13 @@ fn read(dir: &Path) -> Option<ShuangpinSchemeEntry> {
     let text = std::fs::read_to_string(&path).ok()?;
     let descriptor: Descriptor = match toml::from_str(&text) {
         Ok(descriptor) => descriptor,
-        // 形码方案的 scheme.toml 也会走到这里，解析不了的交给形码那边报
         Err(_) => return None,
     };
     if descriptor.kind != KIND {
         return None;
     }
     let id = dir.file_name()?.to_str()?.to_owned();
-    // `wubi86` 在 `scheme` 里是老配置「拼音关」的写法，不能当双拼方案的 id
-    if !is_valid_id(&id) || id == WUBI86 {
+    if !is_valid_id(&id) {
         tracing::warn!(dir = %dir.display(), "双拼方案的目录名不能当 id，跳过");
         return None;
     }

@@ -6,9 +6,6 @@ pub enum CandidateKind {
     /// 中文词库里的词。
     Chinese,
 
-    /// 形码码表里的字词（五笔）。编码平铺，没有音节：`syllables` 为空，上屏吃掉整段编码。
-    Code,
-
     /// 英文词表里的词（中英混输），上屏时吃掉整段输入。
     English,
 
@@ -44,16 +41,11 @@ impl CandidateKind {
         matches!(self, Self::Emoji | Self::Kaomoji | Self::Symbol)
     }
 
-    /// 删得掉的（[`crate::Engine::forget`]）：中文词、码表词、云端词、整句删用户词与学习记录，英文词删个人英文词；
+    /// 删得掉的（[`crate::Engine::forget`]）：中文词、云端词、整句删用户词与学习记录，英文词删个人英文词；
     /// 快捷候选、自定义短语、emoji 这些没什么可删，壳不必给删除入口。
     pub fn forgettable(self) -> bool {
         match self {
-            Self::Chinese
-            | Self::Code
-            | Self::Cloud
-            | Self::English
-            | Self::Sentence
-            | Self::Generated => true,
+            Self::Chinese | Self::Cloud | Self::English | Self::Sentence | Self::Generated => true,
             Self::Shortcut | Self::Custom(_) | Self::Emoji | Self::Kaomoji | Self::Symbol => false,
         }
     }
@@ -82,7 +74,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

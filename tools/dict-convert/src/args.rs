@@ -107,38 +107,6 @@ pub enum Command {
     /// 数据在词库仓库 `official/chars/chaizi`（`--out-dir ../qingjian-dicts/official/chars/chaizi`）
     Chaizi(ChaiziOptions),
 
-    /// 形码码表（五笔）：Rime `.dict.yaml` → `词\t编码\t词频`。词频由青简词库按词面回填，不用码表自带的权重
-    Wubi {
-        /// 输入的 Rime 码表（`.dict.yaml`，如极点 86 五笔）
-        input: PathBuf,
-
-        /// 词频来源：青简词库 TSV（`词\t拼音\t词频`）。可给多个（基础词库 + 随包领域词库），同一个词取词频最大的那份
-        #[arg(long, default_value = "../qingjian-dicts/official/lexicon/zh/base/words.tsv", num_args = 1..)]
-        frequency: Vec<PathBuf>,
-
-        /// 输出文件名（写在 --out-dir 下）；缺省是形码方案目录里码表的缺省名
-        #[arg(long, default_value = "table.tsv")]
-        name: String,
-    },
-
-    /// 五笔字根图的字形：字根表（`crates/qingjian-core/data/roots86.tsv`）+ 思源黑体 → SVG 路径表（写在 --out-dir 下）
-    WubiRoots {
-        /// 思源黑体 SC Regular（`SourceHanSansSC-Regular.otf`，不进仓库）
-        font: PathBuf,
-
-        /// 字根表
-        #[arg(long, default_value = "crates/qingjian-core/data/roots86.tsv")]
-        spec: PathBuf,
-
-        /// 输出文件名
-        #[arg(long, default_value = "roots86-glyphs.tsv")]
-        name: String,
-
-        /// 把还没挑笔画（`?`）的部件画成一张笔画编号图（PNG）
-        #[arg(long)]
-        sheet: Option<PathBuf>,
-    },
-
     /// CC-CEDICT `cedict_ts.u8` → glossary-en.tsv
     Cedict {
         /// 输入文件
@@ -279,30 +247,21 @@ pub enum Command {
     },
 
     /// 把 TSV 打包成 `.qj` 容器（mmap 直接用，启动近零耗时）：`dict` 读 dict.tsv 写 dict.qj，
-    /// `glossary --language en` 读 glossary-en.tsv 写 glossary-en.qj，`wordlist --input english.tsv` 写 english.qj，`pronunciations --input english-ipa.tsv` 写 english-ipa.qj，`codetable --input table.tsv` 写 table.qj；`model` 把导出的三件套目录（缺省 data/models/hanzhang-zhiwei）
-    /// 打成一个 .qjm（`--out-dir data/models/hanzhang-zhiwei` 就写回原目录，随包只带这一个文件）；`trigram` 把 `ZYNGRAM1`（`.ngram`）封装成带元数据的 `.qjm`；
-    /// `codes` 是唯一不「原样落盘」的一种：读笔画表与词库，按取码规则算成本地码表 codes/stroke.qj（见 codes 模块）
+    /// `wordlist --input english.tsv` 写 english.qj，`pronunciations --input english-ipa.tsv` 写 english-ipa.qj；`model` 把导出的三件套目录（缺省 data/models/hanzhang-zhiwei）
+    /// 打成一个 .qjm（`--out-dir data/models/hanzhang-zhiwei` 就写回原目录，随包只带这一个文件）；`trigram` 把 `ZYNGRAM1`（`.ngram`）封装成带元数据的 `.qjm`
     Pack {
         /// 打包哪种数据
         kind: PackKind,
 
-        /// 输入文件；`dict` 一个或几个 TSV（几个合成一本；缺省 dict.tsv，有 dict-cleaned.tsv 就一起），`wordlist` / `pronunciations` / `codetable` / `trigram` 一个（必给），`model` 一个目录。缺省从输出目录里找同名 TSV（`model` 缺省 data/models/hanzhang-zhiwei）
+        /// 输入文件；`dict` 一个或几个 TSV（几个合成一本；缺省 dict.tsv，有 dict-cleaned.tsv 就一起），`wordlist` / `pronunciations` / `trigram` 一个（必给），`model` 一个目录。缺省从输出目录里找同名 TSV（`model` 缺省 data/models/hanzhang-zhiwei）
         #[arg(long, num_args = 1..)]
         input: Vec<PathBuf>,
 
-        /// `codes` 用：笔画表（`stroke` 子命令的产物，`字\t序列`）；缺省 <输出目录>/chars/stroke-order.tsv
-        #[arg(long)]
-        stroke: Option<PathBuf>,
-
-        /// `codes` 用：取码用的词库（`.qj` 或 TSV）；缺省 <输出目录>/dict.qj
-        #[arg(long)]
-        dict: Option<PathBuf>,
-
-        /// `codes`、`model`、`trigram`、`wordlist`、`pronunciations` 或 `codetable` 用：输出文件；`model` 缺省 <输出目录>/model.qjm，`trigram` 缺省 <输出目录>/<输入主干>.qjm，词表、音标表与码表缺省 <输出目录>/<输入主干>.qj
+        /// `model`、`trigram`、`wordlist` 或 `pronunciations` 用：输出文件；`model` 缺省 <输出目录>/model.qjm，`trigram` 缺省 <输出目录>/<输入主干>.qjm，词表与音标表缺省 <输出目录>/<输入主干>.qj
         #[arg(long)]
         output: Option<PathBuf>,
 
-        /// 元数据：名称（`codes` 缺省「笔画」，别的种类必填）
+        /// 元数据：名称（必填）
         #[arg(long, default_value = "")]
         name: String,
 
@@ -344,17 +303,12 @@ pub enum PackKind {
     /// 词级三元语言模型（`.ngram` → `.qjm`）
     Trigram,
 
-    /// 笔画码表（笔画表 + 词库 → codes/stroke.qj，随包原生码表）
-    Codes,
-
     /// 词表（英文、越南语等，`词\t编码[\t词频]` → <主干>.qj）
     Wordlist,
 
     /// 音标表（`词\t/音标/` → <主干>.qj，与词表同一种容器）
     Pronunciations,
 
-    /// 形码方案的码表（`词\t编码\t词频` → <主干>.qj，随包五笔）
-    Codetable,
 }
 
 impl PackKind {
@@ -364,10 +318,8 @@ impl PackKind {
             Self::Dict => "dict",
             Self::Model => "model",
             Self::Trigram => "trigram",
-            Self::Codes => "codes",
             Self::Wordlist => "wordlist",
             Self::Pronunciations => "pronunciations",
-            Self::Codetable => "codetable",
         }
     }
 }

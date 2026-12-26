@@ -6,8 +6,7 @@ use crate::candidate::{Candidate, CandidateKind};
 /// 一个单字都没有时（表达式、问字、英文直输段）不动，免得候选窗变空。
 pub fn keep_only_single_chars(items: &mut Vec<Candidate>) {
     let is_single = |c: &Candidate| {
-        matches!(c.kind, CandidateKind::Chinese | CandidateKind::Code)
-            && c.text.chars().count() == 1
+        matches!(c.kind, CandidateKind::Chinese) && c.text.chars().count() == 1
     };
     if items.iter().any(is_single) {
         items.retain(is_single);
@@ -25,7 +24,6 @@ mod tests {
             syllables: Vec::new(),
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }

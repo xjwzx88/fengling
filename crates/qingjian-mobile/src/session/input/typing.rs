@@ -44,7 +44,7 @@ impl InputSession {
             self.refresh();
             return None;
         }
-        // 中文模式下按住 Shift 直接输入大写字母；但双拼/五笔空缓冲区的 Shift+U / Shift+V 是问字/算式模式入口
+        // 中文模式下按住 Shift 直接输入大写字母；但双拼空缓冲区的 Shift+U / Shift+V 是问字/算式模式入口
         if upper {
             let upper_ch = ch.to_ascii_uppercase();
             if !self.is_composing() && self.engine.takes_mode_letter(upper_ch) {
@@ -58,9 +58,6 @@ impl InputSession {
             return Some(ShellCommand::CommitText(commit));
         }
         let lower = ch.to_ascii_lowercase();
-        if self.engine.code_clears_empty(lower) {
-            self.engine.clear();
-        }
         self.engine.push_with_hint(lower, hint);
         self.refresh();
         None

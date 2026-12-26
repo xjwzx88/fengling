@@ -78,7 +78,6 @@ fn readings_that_do_not_fit_the_input_are_not_shown() {
         syllables: vec!["gang".into(), "hao".into()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

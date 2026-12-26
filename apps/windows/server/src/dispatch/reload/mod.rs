@@ -46,9 +46,8 @@ impl Router {
             .map(|reload| reload.config_path.as_path())
     }
 
-    /// 开启热加载：记下路径与当前已应用的 predict / dictionaries / aux_code / 学习语言，
-    /// 以及启动用的那批数据目录。目录必须与启动同款语义（`dicts/` / `codes/`），
-    /// 热加载才找得到文件。
+    /// 开启热加载：记下路径与当前已应用的字典与更新配置，
+    /// 以及启动用的那批数据目录。
     pub fn watch_config(
         &mut self,
         config: &Config,
@@ -59,8 +58,6 @@ impl Router {
         let last_mtime = mtime(&config_path);
         let phrases_mtime = mtime(&qingjian_platform::phrases_path(&config_path));
         let blocked_mtime = mtime(&qingjian_platform::blocked_words_path(&config_path));
-        let code_files = dirs.code_snapshot();
-        let code_word_files = dirs.code_word_snapshot();
         let dictionary_files = dirs.dict_snapshot();
         let updates = dirs.user.as_ref().map(|user| {
             qingjian_update::Checker::new(
@@ -72,20 +69,17 @@ impl Router {
             config_path,
             last_check: Instant::now(),
             dirs,
-            code_files,
-            code_word_files,
             last_mtime,
             phrases_mtime,
             blocked_mtime,
             applied_dictionaries: config.dictionaries.clone(),
-            applied_aux_code: config.aux_code.clone(),
             dictionary_files,
             update: config.update.clone(),
             updates,
         });
     }
 
-    /// 空闲时调；一秒内只真正看一次。配置文件或用户 `codes/` 下的文件变了就重装；
+    /// 空闲时调；一秒内只真正看一次。配置文件或词库目录变了就重装；
     /// 解析失败保持原配置，mtime 照记（不每秒重试同一个坏文件）。
     pub fn poll_config_reload(&mut self) {
         let Some(reload) = &mut self.reload else {
@@ -137,23 +131,7 @@ impl Router {
             reload.blocked_mtime = current;
             changed
         };
-        // 用户 `codes/` 或 `schemes/` 下的文件增删或更新（设置页刚导入 / 移除一张码表、改了辅码方案）：不必等配置改动，下一拍就生效
-        let codes_changed = {
-            let current = reload.dirs.code_snapshot();
-            let changed = current != reload.code_files;
-            reload.code_files = current;
-            changed
-        };
-        let words_changed = {
-            let current = reload.dirs.code_word_snapshot();
-            let changed = current != reload.code_word_files;
-            reload.code_word_files = current;
-            changed
-        };
         let path = reload.config_path.clone();
-        if codes_changed {
-            self.reload_aux_codes();
-        }
         if blocked_changed {
             self.engine
                 .set_blocked_words(qingjian_platform::load_blocked_words(&path));
@@ -168,9 +146,6 @@ impl Router {
                 } else {
                     tracing::info!("custom phrases reloaded");
                 }
-            }
-            if words_changed && let Ok(config) = Config::load(&path) {
-                self.reload_schemes(&config);
             }
             return;
         }
@@ -195,28 +170,13 @@ impl Router {
         {
             tracing::warn!(%error, "自定义短语配置未应用，保持原短语");
         }
-        // 拼音侧与形码侧一起装配（双拼 / 注音 / 混输都在里面）
+        // 拼音侧方案装配（全拼 / 双拼 / 自定义双拼）
         self.reload_schemes(config);
         self.engine.set_traditional(config.general.traditional());
         self.engine.set_learning(config.general.learning);
         self.engine
             .set_vocabulary_enabled(config.general.vocabulary);
-        self.engine
-            .set_auto_phrase(config.auto_phrase.enabled, config.auto_phrase.max_chars);
         self.engine.set_mode_keys(config.shortcut.mode);
-        self.engine.set_aux_mode(config.general.aux_code_mode());
-        self.engine
-            .set_aux_code_key(config.general.aux_code_key(), config.general.page_keys());
-        self.engine.set_aux_gather_key(
-            config.general.aux_code_gather_key(),
-            config.general.page_keys(),
-        );
-        self.engine
-            .set_aux_keep_empty(config.general.aux_code_keep_empty);
-        self.engine.set_aux_enabled(config.aux_code.enabled);
-        self.engine.set_aux_show(config.general.aux_code_show);
-        self.engine
-            .set_aux_weighting(config.general.aux_code_weighting);
         self.engine.set_show_tones(config.general.show_tones);
         self.engine
             .set_u_mode_stroke_hint(config.general.u_mode_stroke_hint);
@@ -297,23 +257,6 @@ impl Router {
                 .set_extra_dictionaries(reload.load_dictionaries());
             self.engine.set_base_words(config.dictionaries.base);
         }
-        if config.aux_code != reload.applied_aux_code {
-            reload.applied_aux_code = config.aux_code.clone();
-            self.reload_aux_codes();
-        }
-    }
-
-    /// 按当前配置重装辅码码表：`codes/` 目录变了或 `[aux_code]` 变了都走这里。
-    fn reload_aux_codes(&mut self) {
-        let Some(reload) = &self.reload else {
-            return;
-        };
-        let tables = reload.dirs.aux_sources().load(&reload.applied_aux_code);
-        if let Some(reload) = &mut self.reload {
-            reload.code_files = reload.dirs.code_snapshot();
-        }
-        tracing::info!(count = tables.len(), "辅码码表已重装");
-        self.engine.set_aux_codes(tables);
     }
 }
 

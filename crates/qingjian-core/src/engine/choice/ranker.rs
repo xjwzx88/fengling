@@ -16,7 +16,6 @@ pub(crate) struct SnapshotGuard {
     pub single_chars: bool,
     pub english_mode: bool,
     pub held: String,
-    pub aux_active: bool,
     pub choice_tier: ChoiceTier,
     pub context: String,
     pub blocked_len: usize,

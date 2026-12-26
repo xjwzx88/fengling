@@ -20,10 +20,10 @@ pub enum Kind {
     /// 本地整句模型（`qingjian-neural::CharScorer`，扩展名 `.qjm`）。
     Model = 6,
 
-    /// 辅码码表（`qingjian-dictionary::AuxCodeTable`）：词 → 码的映射，辅码态逐键即筛用。
+    /// 辅码码表（已停用；编号保留，不给别的种类复用）。
     AuxCodeTable = 7,
 
-    /// 形码方案的码表（`qingjian-dictionary::CodeTable`）：编码 → 字词，随包方案（五笔）用它分发。
+    /// 形码方案码表（已停用；编号保留，不给别的种类复用）。
     CodeTable = 8,
 
     /// 词级三元语言模型（`qingjian-lm::TrigramModel`，扩展名 `.qjm`）。

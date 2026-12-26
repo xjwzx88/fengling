@@ -44,7 +44,7 @@ pub struct InputSession {
     /// 核心输入引擎。
     engine: Engine,
 
-    /// 随包只读数据目录（按需加载 `wubi86.qj` 与各语种释义表）。
+    /// 随包只读数据目录（按需加载各语种释义表与本地模型）。
     data_dir: Option<PathBuf>,
 
     /// 用户学习目录（加载下载的释义表与个人学习文件）。
@@ -97,12 +97,6 @@ pub struct InputSession {
 
     /// 双拼 preedit 是否显示原始敲入键。
     shuangpin_raw_preedit: bool,
-
-    /// 五笔是否与拼音混输。
-    wubi_mixed: bool,
-
-    /// 单用五笔满码空码时是否清屏重起。
-    wubi_clear_on_empty: bool,
 
     /// 英文模式是否组句给英文词候选（关闭时字母直接上屏）。
     english_candidates: bool,
@@ -206,8 +200,6 @@ impl InputSession {
             traditional_variant: TraditionalVariant::Taiwan,
             shuangpin_scheme: ShuangpinScheme::Xiaohe,
             shuangpin_raw_preedit: false,
-            wubi_mixed: false,
-            wubi_clear_on_empty: false,
             english_candidates: false,
             direct_input: false,
             plain_punctuation: false,
@@ -313,7 +305,7 @@ impl InputSession {
         self.engine.unicode_entry()
     }
 
-    /// 双拼 / 五笔下空缓冲区是否接受大写模式引导键（如 `U` / `V`）。
+    /// 双拼下空缓冲区是否接受大写模式引导键（如 `U` / `V`）。
     pub fn takes_mode_letter(&self, ch: char) -> bool {
         self.chinese_mode() && self.engine.takes_mode_letter(ch)
     }

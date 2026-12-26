@@ -57,12 +57,6 @@ pub struct InputOptions {
     /// 记录生词本（PC 的 `[general] vocabulary`）：关了候选旁仍显示译词，不再记生词与例句。
     #[serde(default = "default_true")]
     pub vocabulary: bool,
-    /// 是否学习连续上屏的五笔新词，不改变拼音、双拼学习规则。
-    #[serde(default = "default_true")]
-    pub auto_phrase: bool,
-    /// 五笔连续组词的最大汉字数，默认 4，应用时限制在 2～10。
-    #[serde(default = "default_phrase_chars")]
-    pub auto_phrase_max_chars: usize,
 
     /// 打开的随包领域词库（文件名不含扩展名），同 PC 的 `[dictionaries] domains`；缺省只开成语。
     #[serde(default = "default_domains")]
@@ -163,10 +157,6 @@ fn default_traditional_variant() -> TraditionalVariant {
 
 fn default_true() -> bool {
     true
-}
-
-fn default_phrase_chars() -> usize {
-    4
 }
 
 fn default_domains() -> Vec<String> {

@@ -89,7 +89,7 @@ pub(crate) fn join_marked_typed(typed: &str, segmentations: &[Segmentation], tai
 }
 
 use crate::engine::timings::Timings;
-use crate::engine::{AuxSegment, MarkedKind, MarkedSegment};
+use crate::engine::{MarkedKind, MarkedSegment};
 
 /// 不带译文的候选查询结果。
 #[derive(Debug, Clone, Default)]
@@ -121,7 +121,7 @@ pub struct Query {
     /// 生效的拼写纠正：`segmentations` 与候选都来自纠正后的拼音，`text` 仍是用户敲的。
     pub correction: Option<Correction>,
 
-    /// 双拼 / 注音开着：`segmentations` 是解出来的拼音，`text` 是敲的键，两者长度对不上。
+    /// 双拼开着：`segmentations` 是解出来的拼音，`text` 是敲的键，两者长度对不上。
     pub decoded_keys: bool,
 
     /// 双拼模式下是否在 preedit（应用输入框内 marked text）保留原始输入按键。
@@ -130,7 +130,7 @@ pub struct Query {
     /// 双拼模式下候选窗口的拼音行是否显示原始输入按键（[`Self::window_segments`]）。
     pub shuangpin_raw_window: bool,
 
-    /// 开启双拼或注音时的显示字串（如 "ㄅㄨˋ"）。如果有此值，preedit 就优先显示它，而不是拼音。
+    /// 开启双拼时的显示字串。如果有此值，preedit 就优先显示它，而不是拼音。
     pub typed_display: Option<String>,
 
     /// 中文模式下 Shift 敲了大写时敲的原样（`Cpan`）：匹配按小写算，拼音行按它的大小写画。
@@ -138,14 +138,6 @@ pub struct Query {
 
     /// 九宫格的拼音列：第一个没定下来的位置上的全部写法，最可能的在前；壳点了其中一个就调 `Engine::pin_nine_key`。
     pub pinyin_choices: Vec<String>,
-
-    /// 辅码态：触发键与码段（码段可为空——刚触发）。`Some` 时 preedit 在拼音段之后多出
-    /// [触发键 `Typed`][码段 `AuxCode`] 两段，候选也已经按码段筛过。
-    pub aux: Option<AuxSegment>,
-
-    /// 双拼直接辅码下主切分各音节对应的辅码（与 `segmentations[0]` 音节逐一对齐，`None` 表示无辅码）。
-    /// 非空且 `spelled == 0` 时，preedit 与候选窗拼音行在对应音节后插入 `[aux]`（`MarkedKind::AuxCode`）。
-    pub syllable_aux: Vec<Option<String>>,
 
     /// 同一段拼音里前面选好、还没上屏的词（见 [`crate::Engine::take_held`]），显示在拼音前面。
     pub held: String,
@@ -275,35 +267,20 @@ impl Query {
         (segments, cursor)
     }
 
-    /// 敲的键原样分段：前面留着的词、光标前的键、光标后的键（`Rest`），辅码态的触发键与码段固定留在整串末尾。
-    /// 光标在末尾时落在码段后；挪到拼音中间时落在 `before` 与 `after` 之间，码段始终留在整串末尾。
+    /// 敲的键原样分段：前面留着的词、光标前的键、光标后的键（`Rest`）。
     fn raw_segments(&self) -> (Vec<MarkedSegment>, usize) {
         let (before, after) = self.text.split_at(self.cursor.min(self.text.len()));
-        let mut segments = Vec::with_capacity(5);
+        let mut segments = Vec::with_capacity(3);
         if !self.held.is_empty() {
             segments.push(MarkedSegment::new(self.held.clone(), MarkedKind::Typed));
         }
         if !before.is_empty() {
             segments.push(MarkedSegment::new(before.to_owned(), MarkedKind::Typed));
         }
-        let cursor_before_after = segments.iter().map(|s| s.text.chars().count()).sum();
+        let cursor = segments.iter().map(|s| s.text.chars().count()).sum();
         if !after.is_empty() {
             segments.push(MarkedSegment::new(after.to_owned(), MarkedKind::Rest));
         }
-        if let Some(aux) = &self.aux {
-            segments.push(MarkedSegment::new(
-                aux.trigger.to_string(),
-                MarkedKind::Typed,
-            ));
-            if !aux.code.is_empty() {
-                segments.push(MarkedSegment::new(aux.code.clone(), MarkedKind::AuxCode));
-            }
-        }
-        let cursor = if after.is_empty() {
-            segments.iter().map(|s| s.text.chars().count()).sum()
-        } else {
-            cursor_before_after
-        };
         (segments, cursor)
     }
 
@@ -319,77 +296,24 @@ impl Query {
             None => Vec::with_capacity(2),
         };
         if self.correction.is_none() {
-            if self.spelled == 0
-                && !self.syllable_aux.is_empty()
-                && self.syllable_aux.iter().any(Option::is_some)
-            {
-                let syllables: Vec<String> = if let Some(typed) = typed {
-                    typed.split('\'').map(str::to_owned).collect()
-                } else {
-                    let mut parts: Vec<String> = self
-                        .segmentations
-                        .first()
-                        .map(|seg| {
-                            seg.syllables
-                                .iter()
-                                .map(|s| umlaut_spelling(&s.text).into_owned())
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    if !self.tail.is_empty() {
-                        parts.push(self.tail.clone());
-                    }
-                    parts
-                };
-                let mut typed_buf = String::new();
-                for (index, part) in syllables.iter().enumerate() {
-                    if index > 0 {
-                        typed_buf.push('\'');
-                    }
-                    typed_buf.push_str(part);
-                    if let Some(Some(code)) = self.syllable_aux.get(index) {
-                        if !typed_buf.is_empty() {
-                            segments.push(MarkedSegment::new(
-                                std::mem::take(&mut typed_buf),
-                                MarkedKind::Typed,
-                            ));
-                        }
-                        segments.push(MarkedSegment::new(format!("[{code}]"), MarkedKind::AuxCode));
-                    }
-                }
-                if !typed_buf.is_empty() {
-                    segments.push(MarkedSegment::new(typed_buf, MarkedKind::Typed));
-                }
+            let typed = if let Some(typed) = typed {
+                typed
+            } else if let Some(display) = &self.typed_display {
+                // 九宫格的拼音行同时是输入日志里的拼音，构造时照词库写法（`lv`），到这里才换成显示写法
+                display
+                    .split('\'')
+                    .map(umlaut_spelling)
+                    .collect::<Vec<_>>()
+                    .join("'")
             } else {
-                let typed = if let Some(typed) = typed {
-                    typed
-                } else if let Some(display) = &self.typed_display {
-                    // 九宫格的拼音行同时是输入日志里的拼音，构造时照词库写法（`lv`），到这里才换成显示写法
-                    display
-                        .split('\'')
-                        .map(umlaut_spelling)
-                        .collect::<Vec<_>>()
-                        .join("'")
-                } else {
-                    let spelled = self.segmentations.get(self.spelled..).unwrap_or_default();
-                    match &self.typed_case {
-                        Some(typed) => join_marked_typed(typed, spelled, &self.tail),
-                        None => join_spelled(spelled, &self.tail),
-                    }
-                };
-                if !typed.is_empty() {
-                    segments.push(MarkedSegment::new(typed, MarkedKind::Typed));
+                let spelled = self.segmentations.get(self.spelled..).unwrap_or_default();
+                match &self.typed_case {
+                    Some(typed) => join_marked_typed(typed, spelled, &self.tail),
+                    None => join_spelled(spelled, &self.tail),
                 }
-            }
-        }
-        if let Some(aux) = &self.aux {
-            // 触发键按 Typed 画（不突出），码段是新段类型；码段为空时只多这一段触发键
-            segments.push(MarkedSegment::new(
-                aux.trigger.to_string(),
-                MarkedKind::Typed,
-            ));
-            if !aux.code.is_empty() {
-                segments.push(MarkedSegment::new(aux.code.clone(), MarkedKind::AuxCode));
+            };
+            if !typed.is_empty() {
+                segments.push(MarkedSegment::new(typed, MarkedKind::Typed));
             }
         }
         if !self.rest.is_empty() {
@@ -415,9 +339,7 @@ impl Query {
         if self.decoded_keys && self.cursor == 0 {
             return 0;
         }
-        // 辅码态光标在末尾时落在码段后；挪到拼音中间改字时，全拼按字母数精确定位到拼音段内
-        let aux_at_end = self.aux.is_some() && self.cursor >= self.text.len();
-        if self.correction.is_some() || self.decoded_keys || aux_at_end {
+        if self.correction.is_some() || self.decoded_keys {
             return self
                 .pinyin_segments(None)
                 .iter()

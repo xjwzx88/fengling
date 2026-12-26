@@ -30,8 +30,6 @@ pub enum Message {
     Set(&'static str, &'static str, toml_edit::Value),
     /// 同上，值是字符串数组。
     SetList(&'static str, &'static str, Vec<String>),
-    /// 改当前形码方案的一条按键规则（`[code.<id>] 键 = 值`，id 是 `[general] code` 选的那套）。
-    SetCodeRule(&'static str, bool),
     /// 改当前主题一处的自定义字体（`[<FontSlot::section>] <theme_id> = "<font>"`，空串为跟随）。
     SetThemeFont(FontSlot, String),
     OpenMenu(Popup),

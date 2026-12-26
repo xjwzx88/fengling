@@ -114,7 +114,6 @@ impl Engine {
             single_chars: self.composition.single_chars(),
             english_mode: self.english_mode,
             held: self.held_text(),
-            aux_active: self.aux_segment().is_some(),
             choice_tier: self.choice_tier,
             context,
             blocked_len: self.blocked.len(),
@@ -180,28 +179,12 @@ impl Engine {
         // （如 `buxuya` 的「不需要」、`yaobuya` 的「要不要」）挤出重排窗口，这里先预留紧随整句块后的可对齐词级候选。
         let window = self.choice_tier.window();
         let corrected = self.corrected_alternates.borrow();
-        let direct_aux = self.direct_aux_consumptions.borrow();
-        let direct_aux_active = direct_aux.scope == scope && !direct_aux.consumptions.is_empty();
         let align_candidate = |candidate: &Candidate| -> Option<Vec<u32>> {
             if candidate.is_misreading()
                 || corrected.contains(&candidate.text)
                 || self.learner.demotion(scope, &candidate.text) > 0
             {
                 return None;
-            }
-            if direct_aux_active {
-                let recorded = direct_aux.consumptions.iter().find(|(t, k, s, _)| {
-                    t == &candidate.text && *k == candidate.kind && s == &candidate.syllables
-                });
-                if direct_aux.strict_choice_filter {
-                    // 直接辅码主路径下只比吃满整段作用域的辅码命中候选，避免 3 键单字后的 2 键普通单字反超辅码命中
-                    if !recorded.is_some_and(|(_, _, _, consumed)| *consumed == scope.len()) {
-                        return None;
-                    }
-                } else if recorded.is_some() {
-                    // 标准双拼里顺带插入的第 2 位直接辅码备选词不参与音码重排
-                    return None;
-                }
             }
             match candidate.kind {
                 CandidateKind::English
@@ -484,8 +467,7 @@ impl Engine {
 
     /// 给选词模型对齐（`ChoiceModel::align`）与长期选词保护用的全拼键串：
     /// - 英文模式或全拼直接去掉 `'`；
-    /// - 双拼直接辅码命中整段时，用首条全覆盖候选的音节串；
-    /// - 双拼 / 注音用整段解干净后的全拼串（混输多读法时取能与主候选对齐的那条）；
+    /// - 双拼用整段解干净后的全拼串（混输多读法时取能与主候选对齐的那条）；
     /// - 解不完（含未解尾巴或英文尾段）返回 `None`，不拿半截读法错比。
     fn choice_alignment_keys(
         &self,
@@ -497,30 +479,6 @@ impl Engine {
         let literal = || scope.chars().filter(|c| *c != '\'').collect();
         if english || self.shuangpin.is_none() {
             return Some(literal());
-        }
-        if self.direct_aux_active() {
-            let snapshot = self.direct_aux_consumptions.borrow();
-            if snapshot.strict_choice_filter
-                && snapshot.scope == scope
-                && !snapshot.consumptions.is_empty()
-            {
-                return items.iter().find_map(|candidate| {
-                    if !matches!(
-                        candidate.kind,
-                        CandidateKind::Chinese | CandidateKind::Sentence
-                    ) || candidate.syllables.is_empty()
-                    {
-                        return None;
-                    }
-                    let covers_all = snapshot.consumptions.iter().any(|(t, k, s, consumed)| {
-                        *consumed == scope.len()
-                            && t == &candidate.text
-                            && *k == candidate.kind
-                            && s == &candidate.syllables
-                    });
-                    covers_all.then(|| candidate.syllables.concat())
-                });
-            }
         }
         let complete: Vec<String> = self
             .decode_readings(scope)

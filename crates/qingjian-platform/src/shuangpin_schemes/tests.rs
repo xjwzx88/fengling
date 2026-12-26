@@ -46,11 +46,6 @@ fn only_folders_marked_shuangpin_are_listed() {
     let ids: Vec<&str> = entries.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["mine"]);
     assert_eq!(entries[0].label, "我的小鹤");
-    let codes: Vec<String> = crate::code_schemes::list(Some(&user), None)
-        .into_iter()
-        .map(|e| e.id)
-        .collect();
-    assert_eq!(codes, ["huma"]);
 }
 
 #[test]

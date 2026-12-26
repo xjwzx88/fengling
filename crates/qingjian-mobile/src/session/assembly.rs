@@ -13,12 +13,6 @@ use crate::error::MobileError;
 /// 已挂载的附加词库文件签名（路径、修改时间、字节长度）。
 pub(in crate::session) type MountedFile = (PathBuf, Option<SystemTime>, u64);
 
-/// 五笔码表文件名（随包数据目录顶层，与 Android / PC 一致）。
-pub(in crate::session) const WUBI_TABLE_FILE: &str = "wubi86.qj";
-
-/// 输入日志里五笔的方案键。
-pub(in crate::session) const WUBI_LOG_KEY: &str = "wubi";
-
 /// 装配移动端轻量 `Engine`：
 /// - `data_dir` 放随包只读数据（`dict.qj`、`zhangju-lite.qjm`、`english.qj`、`emoji-zh.tsv`、`reigns.tsv`、`chars/`），
 ///   `.qj` / `.qjm` 均走只读 mmap，不计入匿名内存。

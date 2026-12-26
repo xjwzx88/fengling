@@ -200,7 +200,6 @@ impl App for Settings {
             Message::Import(kind) => {
                 match self.import.start(
                     kind,
-                    self.code_target(),
                     self.window.as_ref(),
                     self.waker.clone(),
                 ) {
@@ -344,11 +343,6 @@ impl App for Settings {
                 self.write(section, key, value);
             }
             Message::SetList(section, key, values) => self.write_list(section, key, &values),
-            Message::SetCodeRule(key, value) => {
-                if let Some(id) = self.config.general.code() {
-                    self.write(&format!("code.{id}"), key, value);
-                }
-            }
             Message::SetThemeFont(slot, font) => {
                 self.menu = None;
                 self.set_theme_font(slot, font);

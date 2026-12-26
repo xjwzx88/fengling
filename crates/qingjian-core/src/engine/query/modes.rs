@@ -68,8 +68,6 @@ impl Engine {
             typed_case: None,
             pinyin_choices: Vec::new(),
             correction: None,
-            aux: None,
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse: Duration::ZERO,
@@ -93,7 +91,6 @@ impl Engine {
                     syllables: Vec::new(),
                     reading: None,
                     translation: None,
-                    aux_code: None,
                     comment: None,
                     misreading: Vec::new(),
                 }),
@@ -113,8 +110,6 @@ impl Engine {
             typed_case: None,
             pinyin_choices: Vec::new(),
             correction: None,
-            aux: None,
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse: Duration::ZERO,
@@ -158,8 +153,6 @@ impl Engine {
             typed_case: None,
             pinyin_choices: Vec::new(),
             correction: None,
-            aux: None,
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse: Duration::ZERO,
@@ -189,7 +182,6 @@ impl Engine {
                         syllables: Vec::new(),
                         reading: None,
                         translation: None,
-                        aux_code: None,
                         comment: None,
                         misreading: Vec::new(),
                     }],
@@ -259,8 +251,6 @@ impl Engine {
             typed_case: None,
             pinyin_choices: Vec::new(),
             correction: None,
-            aux: None,
-            syllable_aux: Vec::new(),
             held: String::new(),
             timings: Timings {
                 parse: start.elapsed(),
@@ -293,7 +283,6 @@ impl Engine {
             syllables: Vec::new(),
             reading: self.english_pronunciation(word),
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -403,7 +392,6 @@ impl Engine {
                         ))
                     },
                     translation: None,
-                    aux_code: None,
                     comment: None,
                     misreading: Vec::new(),
                 }

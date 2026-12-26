@@ -34,7 +34,6 @@ impl Engine {
         &'a self,
         parsed: &ParsedPhonetic,
         keys: &str,
-        aux_code: Option<&str>,
     ) -> LookupOutput<'a> {
         let start = Instant::now();
         let decoded = parsed.decoded();
@@ -107,7 +106,7 @@ impl Engine {
         // 上屏记的是解码全拼，这里按每条读法的全拼前缀查好选择权重，避免拿双拼原键去查全拼记录而查不到。
         let mut mixed_choices: HashMap<(&'a str, &'a str), u32> = HashMap::new();
         let mut mixed_abbr_choices: HashMap<(&'a str, &'a str), u32> = HashMap::new();
-        let allow_stream_compact = !parsed.mixed_readings && aux_code.is_none();
+        let allow_stream_compact = !parsed.mixed_readings;
 
         for (index, segmentation) in parsed.segmentations.iter().enumerate() {
             let reading = parsed

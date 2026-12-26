@@ -20,8 +20,6 @@ internal fun QingjianInputMethodService.createPanelInputView(
     composer.keepChinese = settings.keepChinese
     composer.shuangpinScheme = settings.shuangpinScheme
     composer.shuangpinRawPreedit = settings.shuangpinRawPreedit
-    composer.wubiMixed = settings.wubiMixed
-    composer.wubiClearOnEmpty = settings.wubiClearOnEmpty
     composer.options = settings.inputOptions.let { options ->
         if (gameSettings?.glosses == false) options.copy(learningLanguage = InputOptions.LEARNING_OFF) else options
     }
@@ -30,7 +28,6 @@ internal fun QingjianInputMethodService.createPanelInputView(
     composer.deleteByCharChinese = settings.flickDeleteByCharChinese
     composer.deleteByCharEnglish = settings.flickDeleteByCharEnglish
     engine.setAppearance(settings.theme, settings.textSize.scale)
-    cloud.sync(settings)
     // 布局没变时 layout 的 setter 不会重设方案，双拼方案、混输这些改了也得补上
     composer.applyScheme()
     val panel = InputPanel(

@@ -2,15 +2,13 @@
 
 use qingjian_core::nine_key::Keypad;
 use qingjian_core::{
-    CodeScheme, GlossFiller, Predictor, ShuangpinScheme, SurroundingText, TraditionalVariant,
+    GlossFiller, Predictor, ShuangpinScheme, SurroundingText, TraditionalVariant,
 };
-use qingjian_dictionary::{CodeTable, Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
+use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
 use qingjian_learning::PhraseBook;
 
 use crate::layout::KeyboardMode;
 use crate::session::assembly::MountedFile;
-use crate::session::assembly::WUBI_LOG_KEY;
-use crate::session::assembly::WUBI_TABLE_FILE;
 use crate::session::assembly::list_qj_files;
 use crate::session::assembly::mounted_sig;
 use crate::session::input::InputSession;
@@ -59,7 +57,7 @@ impl InputSession {
         }
     }
 
-    /// 切换输入布局对应的底层引擎方案（全键盘 / 九宫格 / 十四键 / 双拼 / 五笔 / 注音）；
+    /// 切换输入布局对应的底层引擎方案（全键盘 / 九宫格 / 十四键 / 双拼）；
     /// 组句中的输入先原样上屏。
     pub fn apply_mode(&mut self, mode: KeyboardMode) -> Option<ShellCommand> {
         if mode.is_temporary() || self.active_mode == mode {
@@ -92,22 +90,6 @@ impl InputSession {
         (!raw.is_empty()).then_some(ShellCommand::CommitText(raw))
     }
 
-    /// 配置五笔混输与空码清屏；若当前正处于五笔模式则立即刷新码表配置。
-    pub fn set_wubi(&mut self, mixed: bool, clear_on_empty: bool) -> Option<ShellCommand> {
-        if self.wubi_mixed == mixed && self.wubi_clear_on_empty == clear_on_empty {
-            return None;
-        }
-        self.wubi_mixed = mixed;
-        self.wubi_clear_on_empty = clear_on_empty;
-        if self.active_mode != KeyboardMode::Wubi {
-            return None;
-        }
-        let raw = self.engine.take_raw();
-        self.sync_scheme_to_engine();
-        self.refresh();
-        (!raw.is_empty()).then_some(ShellCommand::CommitText(raw))
-    }
-
     /// 设置英文模式下是否启用英文组句候选。
     pub fn set_english_candidates(&mut self, enabled: bool) {
         self.english_candidates = enabled;
@@ -131,8 +113,6 @@ impl InputSession {
         self.engine.set_chinese_first(options.chinese_first);
         self.engine.set_learning(options.learning);
         self.engine.set_vocabulary_enabled(options.vocabulary);
-        self.engine
-            .set_auto_phrase(options.auto_phrase, options.auto_phrase_max_chars);
         self.engine.set_hold_selections(options.hold_selections);
         self.engine.set_emoji_limit(usize::from(options.emoji));
         self.engine.set_kaomoji_limit(usize::from(options.kaomoji));
@@ -170,8 +150,6 @@ impl InputSession {
     pub(in crate::session::input) fn sync_scheme_to_engine(&mut self) {
         self.engine.set_nine_key(false);
         self.engine.set_shuangpin(None);
-        self.engine.set_code_scheme(None);
-        self.engine.set_phonetic(true);
 
         match self.active_mode {
             KeyboardMode::Qwerty | KeyboardMode::Numeric | KeyboardMode::Symbols => {}
@@ -187,25 +165,6 @@ impl InputSession {
                 self.engine.set_shuangpin(Some(self.shuangpin_scheme));
                 self.engine
                     .set_shuangpin_raw_preedit(self.shuangpin_raw_preedit);
-            }
-            KeyboardMode::Wubi => {
-                let table_path = self.data_dir.as_ref().map(|d| d.join(WUBI_TABLE_FILE));
-                let scheme = table_path.filter(|p| p.is_file()).and_then(|path| {
-                    CodeTable::from_path(&path)
-                        .inspect_err(|error| {
-                            tracing::error!(%error, path = %path.display(), "wubi table failed to load, falling back to pinyin");
-                        })
-                        .ok()
-                        .map(|table| {
-                            let mut code = CodeScheme::new(WUBI_LOG_KEY, table);
-                            code.wubi_phrases = true;
-                            code.clear_on_empty = self.wubi_clear_on_empty;
-                            code
-                        })
-                });
-                self.engine
-                    .set_phonetic(scheme.is_none() || self.wubi_mixed);
-                self.engine.set_code_scheme(scheme);
             }
         }
     }

@@ -35,7 +35,7 @@ impl Settings {
             PageId::Phrases => self.refresh_phrases(),
             PageId::Learned => self.refresh_learned(),
             PageId::Blocked => self.refresh_blocked(),
-            PageId::Dictionaries | PageId::MoreDicts | PageId::Codes => {
+            PageId::Dictionaries | PageId::MoreDicts => {
                 self.library.refresh();
             }
             PageId::MoreThemes => self.enter_theme_gallery(),

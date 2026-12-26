@@ -27,13 +27,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use clap::Parser;
-use qingjian_core::{CodeScheme, EmojiTable, Engine, FuzzyRules, Language, ShuangpinLayout};
-use qingjian_dictionary::{
-    AuxCodeLookup, AuxCodeTable, CodeTable, Dictionary, GENERAL_DICTIONARY, WordList,
-};
+use qingjian_core::{EmojiTable, Engine, FuzzyRules, Language, ShuangpinLayout};
+use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY, WordList};
 use qingjian_learning::FrequencyLearner;
 use qingjian_lm::{LanguageModelFiles, TrigramModel};
-use qingjian_platform::{Config, Scheme, code_schemes, shuangpin_schemes};
+use qingjian_platform::{Config, Scheme, shuangpin_schemes};
 
 use crate::args::Args;
 use crate::error::CliError;
@@ -69,22 +67,6 @@ fn run() -> Result<(), CliError> {
         )?;
         return Ok(());
     }
-    // 查码：只看码表，不查词、不进交互
-    if !args.aux_query.is_empty() {
-        for word in &args.aux_query {
-            let codes: Vec<_> = engine
-                .aux_codes()
-                .iter()
-                .flat_map(|table| table.codes_of(word))
-                .collect();
-            if codes.is_empty() {
-                println!("{word}\t（没有码）");
-            } else {
-                println!("{word}\t{}", codes.join(" "));
-            }
-        }
-        return Ok(());
-    }
     if let Some(path) = &args.mine_log {
         mine::run(&args, path)?;
         return Ok(());
@@ -102,9 +84,6 @@ fn run() -> Result<(), CliError> {
         return Ok(());
     }
     if let Some(path) = &args.replay {
-        // 日志里形码那些行也要能重放：回放按每条的方案切引擎，所以它自己得留一份码表
-        // （`build_engine` 那份的所有权已经交给引擎了）
-        let code = args.code.as_deref().map(load_code_scheme).transpose()?;
         let shuangpin = load_shuangpin_scheme(&args)?;
         let mut reranker = args
             .zhiyi
@@ -121,7 +100,6 @@ fn run() -> Result<(), CliError> {
             &mut engine,
             path,
             args.misses,
-            code,
             shuangpin,
             reranker.as_mut(),
         )?;
@@ -214,16 +192,6 @@ fn run() -> Result<(), CliError> {
 }
 
 /// 组装 Engine：这是 Core 之外唯一知道具体 Translator / Learner 类型的地方。
-/// `--code` 给的形码：目录按方案读（`scheme.toml` 的规则照用），文件当 86 五笔的码表、规则全关。
-fn load_code_scheme(path: &Path) -> Result<CodeScheme, CliError> {
-    if path.is_dir() {
-        let entry =
-            code_schemes::from_dir(path).ok_or_else(|| CliError::CodeScheme(path.to_owned()))?;
-        return Ok(entry.load()?);
-    }
-    Ok(CodeScheme::new("wubi", CodeTable::from_path(path)?))
-}
-
 /// `--shuangpin` 给的是目录时按用户双拼方案读；给的是方案写法（`xiaohe`）时为 `None`。
 fn load_shuangpin_scheme(args: &Args) -> Result<Option<Arc<ShuangpinLayout>>, CliError> {
     let Some(path) = args
@@ -461,15 +429,12 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
             scheme.clone()
         };
     }
-    // 两条轴：拼音侧看 `[general] scheme`，形码侧看 `[general] code`；`--code` 给了码表就算开着形码。
-    // 两边都开就是混输，见 docs/user/input/wubi.md
     let scheme = if custom.is_some() {
         Scheme::Custom
     } else {
         config.general.scheme()
     };
-    let code = config.general.code().is_some() || args.code.is_some();
-    tracing::info!(pinyin = scheme.key(), code, "input scheme enabled");
+    tracing::info!(pinyin = scheme.key(), "input scheme enabled");
     match custom {
         Some(layout) => engine.set_shuangpin_layout(Some(layout)),
         None => engine.set_shuangpin(scheme.shuangpin()),
@@ -483,48 +448,6 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     engine.set_nine_key(args.nine_key || args.fourteen_key);
     if args.fourteen_key {
         engine.set_keypad(qingjian_core::nine_key::Keypad::Fourteen);
-    }
-    // 拼音侧关掉且形码开着才是「只用形码」；两边都关着时留拼音兜底
-    engine.set_phonetic(scheme.is_on() || !code);
-    // 形码的码表由 `--code` 显式给（配置只说「用哪套」，码表文件在哪由壳决定）
-    if let Some(path) = &args.code {
-        engine.set_code_scheme(Some(load_code_scheme(path)?));
-        tracing::info!(table = %path.display(), "code scheme loaded");
-    }
-    let aux_mode = match args.aux_mode.as_deref().map(str::trim) {
-        Some("direct") => qingjian_core::AuxCodeMode::Direct,
-        Some("trigger") => qingjian_core::AuxCodeMode::Trigger,
-        _ => config.general.aux_code_mode(),
-    };
-    engine.set_aux_mode(aux_mode);
-    engine.set_aux_code_key(config.general.aux_code_key(), config.general.page_keys());
-    engine.set_aux_gather_key(
-        args.aux_gather_key
-            .unwrap_or_else(|| config.general.aux_code_gather_key()),
-        config.general.page_keys(),
-    );
-    engine.set_aux_keep_empty(config.general.aux_code_keep_empty);
-    if !args.aux_table.is_empty() {
-        let mut tables: Vec<Arc<dyn AuxCodeLookup>> = Vec::new();
-        for path in &args.aux_table {
-            let table = if path.is_dir() {
-                let scheme = qingjian_platform::aux_schemes::from_dir(path)
-                    .ok_or_else(|| CliError::AuxScheme(path.to_owned()))?;
-                AuxCodeTable::from_path(&scheme.table)?.with_word_rules(scheme.words)
-            } else {
-                AuxCodeTable::from_path(path)?
-            };
-            tracing::info!(
-                path = %path.display(),
-                entries = table.len(),
-                words = table.word_count(),
-                "aux code table loaded"
-            );
-            tables.push(Arc::new(table));
-        }
-        engine.set_aux_codes(tables);
-        // CLI 没有配置开关：给了码表即开辅码（缺省关），replay 统计不哑
-        engine.set_aux_enabled(true);
     }
     Ok(engine)
 }

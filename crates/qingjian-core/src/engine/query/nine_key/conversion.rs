@@ -37,7 +37,6 @@ impl Engine {
             syllables: conversion.syllables,
             reading: None,
             translation: None,
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         })
@@ -103,7 +102,6 @@ impl Engine {
                                 to: edge.next,
                                 patterns,
                                 penalty: 0.0,
-                                aux: None,
                             }
                         })
                         .collect()
@@ -173,7 +171,6 @@ impl Engine {
                             })
                             .collect(),
                         penalty: edge.penalty,
-                        aux: None,
                     })
                     .collect()
             })

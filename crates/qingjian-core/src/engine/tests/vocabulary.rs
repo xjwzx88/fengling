@@ -149,7 +149,6 @@ fn commits_with_a_translation_become_encounters_and_sentences_go_to_the_cloud() 
         syllables: vec!["xian".to_owned(), "kai".to_owned(), "fa".to_owned()],
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };
@@ -279,7 +278,6 @@ fn unannotated_commit_records_vocab_example_and_encounter() {
         syllables: Vec::new(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     };

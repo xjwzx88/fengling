@@ -47,7 +47,6 @@ impl Catalog {
                 syllables: Vec::new(),
                 reading: name_field.filter(|n| !n.is_empty()).map(str::to_owned),
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             };

@@ -56,23 +56,6 @@ pub struct Args {
     #[arg(long)]
     pub general_dict: Option<PathBuf>,
 
-    /// 辅码码表（.qj，或 `词<TAB>码` 的 TSV；也可以是写了 `type = "aux"` 的方案目录，带上它的词码规则），可给多个一起筛。给了之后 `kaifa;kf` 这样的输入
-    /// 按辅码态走：触发键进辅码态、之后的字母按码缩小候选
-    #[arg(long)]
-    pub aux_table: Vec<PathBuf>,
-
-    /// 辅码输入模式：trigger（引导键，缺省）或 direct（双拼万象式直接辅码）
-    #[arg(long)]
-    pub aux_mode: Option<String>,
-
-    /// 双拼直接辅码聚拢键（缺省 `/`）
-    #[arg(long)]
-    pub aux_gather_key: Option<char>,
-
-    /// 查码：打印这些词在已装码表里的全部码（配 --aux-table 用），逗号分隔或多次给；查完即退出
-    #[arg(long, value_delimiter = ',')]
-    pub aux_query: Vec<String>,
-
     /// 英文词表路径（中英混输）。缺省：data/generated/english.qj（或同名 TSV）存在就用它，否则不启用
     #[arg(long)]
     pub english: Option<PathBuf>,
@@ -145,11 +128,6 @@ pub struct Args {
     /// 十四键方案：输入写十四键的码（全键盘两两并键，码是键上第一个字母的大写，`BUGAO` → 你好）；与 `--nine-key` 同给时也按十四键
     #[arg(long)]
     pub fourteen_key: bool,
-
-    /// 形码：码表 TSV（`词\t编码\t词频`，按 86 五笔记日志、按键规则全关）或方案目录（`scheme.toml` + 码表）。
-    /// 给了就开着形码；`--wubi` 是旧写法
-    #[arg(long, alias = "wubi", value_name = "码表或方案目录")]
-    pub code: Option<PathBuf>,
 
     /// 神经重打分：字级 Transformer 的 .qjm 文件或导出目录（model.safetensors / config.json / vocab.json），整句前几条路径用它重排
     #[arg(long)]
@@ -268,7 +246,7 @@ pub struct Args {
 
     /// 导入无读音词表（每行 `词`、`词<Tab>词频` 或 `词<Tab>读音[<Tab>词频]`）：读音按 --dict、--extra-dict 与随包领域词库取，一个词一条；
     /// 只读、不写文件，配 --import-to 才落盘
-    #[arg(long, value_name = "词表", conflicts_with_all = ["mine_log", "replay", "eval_text", "eval_cold", "check_user_words", "aux_query"])]
+    #[arg(long, value_name = "词表", conflicts_with_all = ["mine_log", "replay", "eval_text", "eval_cold", "check_user_words"])]
     pub import_words: Option<PathBuf>,
 
     /// 落盘目录（配 --import-words）：写 `<词表主干>.qj`，与设置页导入同一套命名
@@ -307,11 +285,11 @@ pub struct Args {
     pub eval_details: Option<PathBuf>,
 
     /// 按全拼检查已加载词库里每个音节的单字是否都在候选里，缺字或重复就报错退出
-    #[arg(long, conflicts_with_all = ["shuangpin", "nine_key", "fourteen_key", "code", "english_mode"])]
+    #[arg(long, conflicts_with_all = ["shuangpin", "nine_key", "fourteen_key", "english_mode"])]
     pub check_char_coverage: bool,
 
     /// 冷启动字词评测：读取 JSONL，不加载个人配置或个人学习文件
-    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "replay", "eval_text", "english_mode", "shuangpin", "code", "aux_table", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
+    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "replay", "eval_text", "english_mode", "shuangpin", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
     pub eval_cold: Option<PathBuf>,
 
     /// 冷启动逐词结果 JSONL（拒绝覆盖）

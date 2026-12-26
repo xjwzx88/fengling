@@ -124,7 +124,6 @@ impl Engine {
                         syllables: Vec::new(),
                         reading: Some(word.text.clone()),
                         translation: None,
-                        aux_code: None,
                         comment: None,
                         misreading: Vec::new(),
                     }));

@@ -84,7 +84,7 @@ impl Engine {
                         .map(String::as_str)
                         .eq(item.hit.syllables())
             }) {
-                items.push(chinese_candidate(item, None));
+                items.push(chinese_candidate(item));
             }
         }
         if let Some(sentence) = self.nine_key_sentence(keys, &lattice, &items) {
@@ -158,8 +158,6 @@ impl Engine {
             pinyin_choices,
             correction: None,
             held: String::new(),
-            aux: None,
-            syllable_aux: Vec::new(),
             timings: Timings {
                 parse,
                 lookup,

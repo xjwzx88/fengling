@@ -47,7 +47,6 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
         crate::assemble(Path::new(&data_dir), Path::new(&user_dir)).map(|engine| {
             Handle::new(Session::new(
                 engine,
-                Path::new(&data_dir).join("wubi86.qj"),
                 PathBuf::from(&data_dir),
                 PathBuf::from(&user_dir),
             ))

@@ -6,7 +6,6 @@ use super::{
     Appearance, CandidateRenderer, EmojiCount, FontSize, KeyHintMode, LayoutMode,
     LegacyTraditional, LogLevel, NumpadDigit, PreeditMode, ShiftLetter,
 };
-use crate::code_schemes::{self, WUBI86};
 
 /// 每页最多几个候选：数字键 1–9 之外，`0` 代表第 10 个。
 pub const MAX_PAGE_SIZE: usize = 10;
@@ -212,32 +211,8 @@ pub struct GeneralConfig {
     ///（`nihao,` 一气打完「你好，」）。缺省关：标点进英文直输段整段原样上屏，与以前一致。
     pub punct_commits: bool,
 
-    /// 辅码输入模式：`trigger`（引导键，缺省）或 `direct`（双拼下免引导键直接辅码，全拼自动回退引导键）。
-    /// 用字符串不用枚举：退回旧版本或写错时仅该项回缺省，不让整份配置解析失败。
-    pub aux_code_mode: String,
-
-    /// 辅码触发键：引导键模式下拼音打完之后敲它进辅码态，缺省 `;`。校验 = 单字符、ASCII 可打印、
-    /// 非字母数字、非翻页键（见 [`qingjian_core::is_valid_aux_code_key`]）。
-    pub aux_code_key: String,
-
-    /// 双拼直接辅码聚拢键：4 码后敲它将前 4 码锁定为「2 码双拼 + 2 码辅码」单字，缺省 `/`。
-    /// 校验规则同 [`Self::aux_code_key`]。
-    pub aux_code_gather_key: String,
-
-    /// 候选上是否显示码（与译文拼成一条注记）。缺省关：竖排会挤、横排更难放下。
-    pub aux_code_show: bool,
-
-    /// 辅码态下码段只调顺序、不筛候选：对不上码的词留到后面，一个都对不上时按音节拼出提示词
-    /// （`fuma;chefu` 是「辅」＝车＋甫）。缺省关，此时码段是过滤器，与辅码一直以来的行为一致。
-    pub aux_code_weighting: bool,
-
-    /// 码段删空后是否留在辅码态：开（缺省）时 `;` 仍在、候选全部回来，空码段再按一次退格才退出；
-    /// 关则删空即回纯拼音态。
-    pub aux_code_keep_empty: bool,
-
     /// 拼音侧方案：`pinyin`（全拼，缺省）/ `xiaohe` / `ziranma` / `microsoft` / `sogou` / `abc` / `xiaolang` / `shoudao`
-    /// / `jiajia` / `ziguang` / `zhuyin`
-    /// / `none`（关，只用形码），见 [`Scheme`]。用不认识的写法时按全拼并警告。
+    /// / `jiajia` / `ziguang`，见 [`Scheme`]。用不认识的写法时按全拼并警告。
     /// 缺省是空串：文件里没写这一项时要去看旧键，见 [`Self::scheme`]。
     pub scheme: String,
 
@@ -267,13 +242,6 @@ pub struct GeneralConfig {
 
     /// 键位提示键盘的大小（百分比，60–150，在候选字号的比例之上再缩放），见 [`Self::key_hint_size`]。
     pub key_hint_size: u8,
-
-    /// 形码侧方案：`off` 为关，`wubi86` 为内置五笔，其他是用户目录 `schemes/<id>/` 下的方案（见 [`crate::code_schemes`]）。
-    /// **与拼音同时开着就是混输**，见 [`Self::mixed`]。缺省是空串：文件里没写这一项时要去看旧键，见 [`Self::code`]。
-    pub code: String,
-
-    /// 旧键（2026-10-20 之前的 `[general] wubi`，空串为关、`wubi86` 为开）：只在 [`Self::code`] 里用，不再写出去。
-    pub wubi: Option<String>,
 
     /// 旧键（2026-09-16 之前是 `[general] shuangpin`，空串为全拼）：只在 [`Self::scheme`] 里用来推断方案，
     /// 不再写出去；`scheme` 写了值就不看它。当时 `shuangpin` 与 `zhuyin` 是两个字段表达同一个维度。
@@ -380,12 +348,6 @@ impl Default for GeneralConfig {
             half_width_symbols: String::new(),
             half_width_period_after_digit: true,
             punct_commits: false,
-            aux_code_mode: "trigger".to_owned(),
-            aux_code_key: qingjian_core::DEFAULT_AUX_CODE_KEY.to_string(),
-            aux_code_gather_key: qingjian_core::DEFAULT_AUX_GATHER_KEY.to_string(),
-            aux_code_show: false,
-            aux_code_weighting: false,
-            aux_code_keep_empty: true,
             scheme: String::new(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,
@@ -395,8 +357,6 @@ impl Default for GeneralConfig {
             key_hint: KeyHintMode::default(),
             key_hint_opacity: DEFAULT_KEY_HINT_OPACITY,
             key_hint_size: 100,
-            code: String::new(),
-            wubi: None,
             shuangpin: None,
             zhuyin: None,
             traditional_variant: TraditionalVariant::Off.key().to_owned(),
@@ -478,7 +438,7 @@ impl GeneralConfig {
         if !key.is_empty() {
             return match key.parse() {
                 Ok(scheme) => scheme,
-                Err(_) if code_schemes::is_valid_id(key) => Scheme::Custom,
+                Err(_) if crate::shuangpin_schemes::is_valid_id(key) => Scheme::Custom,
                 Err(_) => {
                     tracing::warn!(key, "不认识的拼音方案，按全拼");
                     Scheme::Pinyin
@@ -536,61 +496,6 @@ impl GeneralConfig {
     /// 拼音侧选的用户双拼方案（id）；不是 [`Scheme::Custom`] 时为 `None`。这里只读配置，方案在不在由壳去找。
     pub fn custom_shuangpin(&self) -> Option<String> {
         (self.scheme() == Scheme::Custom).then(|| self.scheme.trim().to_owned())
-    }
-
-    /// 形码侧选了哪套方案（id），关着为 `None`。这里只读配置，id 对应的方案在不在由壳去找。
-    ///
-    /// `code` 没写时看旧键：`wubi = "wubi86"` 是开；更早的配置把五笔写在 `scheme` 里（`wubi86`），
-    /// 那时等价于「拼音关 + 五笔开」，[`Self::scheme`] 会解成 [`Scheme::Off`]，这里跟着认下来，
-    /// 免得老配置升级后两个轴都关着、一个候选都不出。
-    pub fn code(&self) -> Option<String> {
-        let key = match self.code.trim() {
-            "" => match self.wubi.as_deref().map(str::trim) {
-                Some(key) if !key.is_empty() => key,
-                _ if matches!(self.scheme.trim(), "wubi" | "wubi86") => WUBI86,
-                _ => return None,
-            },
-            key => key,
-        };
-        (!matches!(key, "off" | "none")).then(|| key.to_owned())
-    }
-
-    /// 拼音与形码同时开着 = 混输：两边都出候选，编码打全的形码词在前。
-    pub fn mixed(&self) -> bool {
-        self.scheme().is_on() && self.code().is_some()
-    }
-
-    /// 辅码输入模式：`"direct"` 为双拼直接辅码，其余（含空串与 `"trigger"`）为引导键模式。
-    pub fn aux_code_mode(&self) -> qingjian_core::AuxCodeMode {
-        match self.aux_code_mode.trim() {
-            "direct" => qingjian_core::AuxCodeMode::Direct,
-            "" | "trigger" => qingjian_core::AuxCodeMode::Trigger,
-            other => {
-                tracing::warn!(
-                    mode = other,
-                    "unknown aux_code_mode, falling back to trigger"
-                );
-                qingjian_core::AuxCodeMode::Trigger
-            }
-        }
-    }
-
-    /// 辅码触发键；写得不对（不是单个合法字符，或撞上当前翻页键 / 拼音隔音符 `'`）时退回缺省 `;`。
-    pub fn aux_code_key(&self) -> char {
-        let mut chars = self.aux_code_key.chars();
-        match (chars.next(), chars.next()) {
-            (Some(key), None) if qingjian_core::is_valid_aux_code_key(key, self.page_keys()) => key,
-            _ => qingjian_core::DEFAULT_AUX_CODE_KEY,
-        }
-    }
-
-    /// 双拼直接辅码聚拢键；写得不对时退回缺省 `/`。
-    pub fn aux_code_gather_key(&self) -> char {
-        let mut chars = self.aux_code_gather_key.chars();
-        match (chars.next(), chars.next()) {
-            (Some(key), None) if qingjian_core::is_valid_aux_code_key(key, self.page_keys()) => key,
-            _ => qingjian_core::DEFAULT_AUX_GATHER_KEY,
-        }
     }
 
     /// 设置里的候选字字重：100–900 取最近的整百，0 和范围外的为 `None`（用主题的）。

@@ -18,8 +18,6 @@ const MAX_PENDING_PASSTHROUGH: usize = 200;
 impl Engine {
     /// 中文模式下把半角字符转成全角标点；不需要转换返回 `None`。
     pub fn punctuate(&mut self, c: char) -> Option<&'static str> {
-        // 组句外敲的标点：辅码态到此结束（壳已经把高亮候选上屏了）
-        self.aux_code = None;
         let converted = self.full_width_punctuation_of(c);
         if let Some(text) = converted {
             self.digit_context.clear();
@@ -127,34 +125,15 @@ impl Engine {
         });
     }
 
-    /// 键盘方案的键，输入日志用。全拼为空串（老日志里没有这个字段就是全拼），双拼是 `xiaohe` 这类，
-    /// 注音是 `zhuyin`，只用形码是形码方案的键（86 五笔是 `wubi`），
-    /// **混输是 `<拼音侧>+<形码>`**（`pinyin+wubi` / `xiaohe+wubi`）。
-    ///
-    /// 日志里必须能分辨这几种：形码那些行的「拼音」列其实是编码，回放要照着它装配引擎，
-    /// 混输的行两边都要装配。形码键单独出现是「只用形码」，不是「全拼 + 形码」。
+    /// 键盘方案的键，输入日志用。全拼为空串（老日志里没有这个字段就是全拼），双拼是 `xiaohe` 这类。
     pub(super) fn scheme_key(&self) -> String {
-        let phonetic = self
-            .shuangpin
+        self.shuangpin
             .as_deref()
-            .map_or_else(String::new, |layout| layout.key().to_owned());
-        let Some(code) = &self.code else {
-            return phonetic;
-        };
-        if !self.phonetic {
-            return code.key.clone();
-        }
-        let base = if phonetic.is_empty() {
-            "pinyin"
-        } else {
-            &phonetic
-        };
-        format!("{base}+{}", code.key)
+            .map_or_else(String::new, |layout| layout.key().to_owned())
     }
 
     /// 组句里要删东西了：第一次删之前把缓冲区留个快照，上屏时对比最终键串，不同就是一次重打（`retype`）。
     fn note_edit(&mut self) {
-        self.chain.clear_code_words();
         self.typing.edit(Instant::now());
         if self.retype_snapshot.is_none() && !self.composition.is_empty() {
             self.retype_snapshot = Some(self.composition.text().to_owned());
@@ -165,7 +144,6 @@ impl Engine {
     /// 接着重打那段拼音选了别的词，那次记的学习就退回去（见 `apply_retraction`）。
     /// 删得比记着的几次上屏加起来还多说明在改别处，全忘掉。
     pub fn note_backspace(&mut self) {
-        self.chain.clear_code_words();
         self.punctuation.note_backspace();
         self.digit_context.note_backspace();
         self.history.pop_char();
@@ -278,17 +256,6 @@ impl Engine {
 
     /// 退格真正删东西的那部分，与长按保护无关。
     fn backspace_inner(&mut self) -> bool {
-        // 码段只在光标停在拼音段末尾时才轮得到删：光标挪到中间以后，退格该删光标前那个字母
-        // （码段原样留着，候选按改过的拼音重算），一直删到光标前没有字母才回头删码段。
-        let at_end = self.composition.cursor() >= self.composition.text().len();
-        if at_end && let Some(code) = self.aux_code.take() {
-            if code.len() > 1 {
-                self.aux_code = Some(code[..code.len() - 1].to_owned());
-            } else if code.len() == 1 && self.aux_keep_empty {
-                self.aux_code = Some(String::new());
-            }
-            return true;
-        }
         // 选过词的时候（`你hao` 在界面上是「已选的词 + 剩下的拼音」）按光标位置分派：
         // 两头（贴着已选词、或停在剩余拼音末尾）撤选词 —— `你hao|` → `nihao|`、`你|hao` → `ni|hao`；
         // 中间删光标前那个字母、选过的词留着 —— `你h|ao` → `你|ao`。
@@ -327,7 +294,6 @@ impl Engine {
         self.composition.clear();
         self.held.clear();
         self.take_panel();
-        self.aux_code = None;
         self.chain.leave_buffer();
         // 壳给的光标前文只对这段组句有效，下一段第一键再读
         self.rescoring_before = None;
@@ -503,7 +469,6 @@ impl Engine {
             || self.raw_mode()
             || self.expression_mode()
             || self.question_mode()
-            || !self.phonetic
             || self.nine_key)
     }
 
@@ -618,7 +583,7 @@ impl Engine {
     /// 双拼的 `;` 是 ing 键、形码里字母都是字根 —— 那些方案把带
     /// 冒号的串当子模式解析，会把正常输入吃掉。
     pub(in crate::engine) fn expression_sub_modes(&self) -> bool {
-        self.shuangpin.is_none() && self.code.is_none()
+        self.shuangpin.is_none()
     }
     /// 表达式模式下这个字符进算式（数字与运算符），壳据此决定交给 [`Self::push`] 还是当选词键。
     /// `vuuid`、`vts` 不是算式：数字留给选词；但分号要收，`vts;2026-11-05` 得能接着敲参数。
@@ -643,8 +608,6 @@ impl Engine {
             self.composition.text(),
             self.modes(),
             self.shuangpin.as_deref(),
-            &self.fuzzy,
-            self.direct_aux_active().then_some(self.aux_gather_key),
         )
     }
 
@@ -704,8 +667,6 @@ impl Engine {
 
     /// 放弃当前拼音，原样返回给壳（通常是用户按回车要上屏字母本身）。
     pub fn take_raw(&mut self) -> String {
-        // 回车原样上屏拼音段：码段（没上屏的码）到此结束
-        self.aux_code = None;
         // 纠错生效时用户仍按了回车：这个串就是要原样打的，记下来以后不再纠它
         let scope = self.composition.scope().to_owned();
         if !self.english_mode && self.active_correction(&scope).is_some() {

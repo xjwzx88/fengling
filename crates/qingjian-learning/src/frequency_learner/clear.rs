@@ -6,7 +6,6 @@ impl FrequencyLearner {
     pub(super) fn clear_memory(&mut self) {
         self.clear_counts();
         self.clear_words();
-        self.code_words.clear();
         self.clear_ngram();
         self.clear_choices();
         self.clear_english();

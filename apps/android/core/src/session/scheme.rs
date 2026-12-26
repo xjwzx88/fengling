@@ -1,10 +1,9 @@
-//! 输入方案与语言的切换：九宫格与十四键、双拼、五笔、繁体、中英。
+//! 输入方案与语言的切换：九宫格与十四键、双拼、繁体、中英。
 
 use std::str::FromStr;
 
 use qingjian_core::nine_key::Keypad;
-use qingjian_core::{CodeScheme, ShuangpinScheme, TraditionalVariant};
-use qingjian_dictionary::CodeTable;
+use qingjian_core::{ShuangpinScheme, TraditionalVariant};
 
 use super::Session;
 use crate::frame::Frame;
@@ -30,31 +29,6 @@ impl Session {
         self.refresh(raw)
     }
 
-    /// 五笔（86 版）开关，与 PC 的 `[general] code = "wubi86"` 同一套：`mixed` 时拼音也开着（混输，编码打全的五笔候选在前），
-    /// 否则只用形码；`clear_on_empty` 同 PC 的 `[code.wubi86] clear_on_empty`（只对单用形码生效）。
-    /// 组句中的输入先原样上屏。码表读不了就留在拼音，原因写日志。
-    pub fn set_wubi(&mut self, on: bool, mixed: bool, clear_on_empty: bool) -> Frame {
-        let raw = self.engine.take_raw();
-        let scheme = if on {
-            CodeTable::from_path(&self.code_table)
-                .inspect_err(|error| {
-                    tracing::error!(%error, path = %self.code_table.display(), "五笔码表读取失败，仍用拼音");
-                })
-                .map(|table| {
-                    let mut scheme = CodeScheme::new(WUBI_LOG_KEY, table);
-                    scheme.wubi_phrases = true;
-                    scheme.clear_on_empty = clear_on_empty;
-                    scheme
-                })
-                .ok()
-        } else {
-            None
-        };
-        self.engine.set_phonetic(scheme.is_none() || mixed);
-        self.engine.set_code_scheme(scheme);
-        self.refresh(raw)
-    }
-
     /// 繁体输出开关（功能面板「繁体」）：开着按键盘设置里选的字形（台湾 / 香港 / 通用，缺省台湾）出候选。
     pub fn set_traditional(&mut self, on: bool) -> Frame {
         let variant = if on {
@@ -73,6 +47,3 @@ impl Session {
         self.refresh(raw)
     }
 }
-
-/// 输入日志里五笔的方案键，与 PC 的随包 86 五笔一致（回放靠它认出形码）。
-const WUBI_LOG_KEY: &str = "wubi";

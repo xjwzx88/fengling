@@ -45,12 +45,6 @@ pub struct Candidate {
     /// 学习语言下的译文；查不到或尚未就绪时为 `None`。
     pub translation: Option<Translation>,
 
-    /// 候选带的辅码：筛码时是命中当前码段的那条，没在筛码（纯拼音态、辅码态空码段）时是词的
-    /// 首条码（一词多码、多张码表取第一条）；没装码表或这个词没有码时为 `None`。
-    /// 壳按 `[general] aux_code_show` 决定要不要显示。
-    #[serde(default)]
-    pub aux_code: Option<String>,
-
     /// 候选附带的中文释义或自定义短语备注（如 `〔~ 土耳其的一个地方，特洛伊遗址所在地〕`）。
     /// 独立于外语学习译文 [`Self::translation`]：即使关闭外语学习也能展示，开启时两者并存。
     #[serde(default, skip_serializing_if = "Option::is_none")]

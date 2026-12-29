@@ -332,7 +332,7 @@ Windows 旧设置程序里「翻译选中文字」只能改修饰键，这里整
 | 下好了 | 「删除」（点两下）；版本不同再加「更新」；模型再加开关：开了写 `model.name`（知意再写 `model.zhiyi_model`，是清单里的 id）并打开 `model.enabled`，关了只关 `model.enabled`（不用模型）；下完自动打开 |
 
 开着的是知意（哪一版都一样）时多一行「档位」（分段：省电 / 均衡 / 准确，`model.zhiyi_tier`）。
-下载同时问 Gitee 与 GitHub 要清单、先答的那边先下，某块失败换另一边（模型仓库 `fengling-team/qingjian-models` 的 Release，清单里每个模型按运行方式给包：Windows 取 `onnx` 的，别的平台取 `candle` 的），
+下载同时问 Gitee 与 GitHub 要清单、先答的那边先下，某块失败换另一边（模型仓库 `qingjian-team/qingjian-models` 的 Release，清单里每个模型按运行方式给包：Windows 取 `onnx` 的，别的平台取 `candle` 的），
 逐块核对 SHA-256 再核对整个压缩包，解到临时目录后换进用户目录的 `models/<id>/`。老版本 Windows 装在 `models/zhiyi-onnx/` 的知意，用户目录准备时改名成 `models/zhiyi/`。关掉窗口下载就停，下次从头下。
 三个桌面平台均已接入本地模型下载与切换；知意性能模式的「自动」档在 Windows、Linux 上登记「待实现」，风铃剪贴板在 Linux 上登记「待实现」。
 

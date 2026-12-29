@@ -15,7 +15,7 @@
 #endif
 #define AppName "风铃剪贴板"
 #define Publisher "风铃"
-#define WebsiteUrl "https://github.com/qingjian-team/qingjian-clipboard"
+#define WebsiteUrl "https://github.com/xjwzx88/fengling"
 ; 脚本相对仓库根（ime/）：installer → clipboard → apps → ime
 #define Repo "..\..\.."
 

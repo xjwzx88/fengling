@@ -209,7 +209,7 @@ gh secret set FENGLING_ANDROID_KEY_PASSWORD
 
 ## 风铃剪贴板
 
-剪贴板单独发版，版本号与输入法无关（`apps/clipboard/Cargo.toml`，从 0.1.0 起），源码留在这个仓库，安装包与 issue 在 [fengling-team/fengling-clipboard](https://github.com/qingjian-team/qingjian-clipboard)。
+剪贴板单独发版，版本号与输入法无关（`apps/clipboard/Cargo.toml`，从 0.1.0 起），源码留在这个仓库，安装包与 issue 在 [qingjian-team/qingjian-clipboard](https://github.com/qingjian-team/qingjian-clipboard)。
 输入法的安装包照常内置一份（缺省关闭），独立安装包给只要剪贴板的人：
 - Windows：按用户装、不要管理员，见 `apps/clipboard/installer/clipboard.iss`。
 - macOS：`FenglingClipboard.app` 压成 zip，Apple Silicon 与 Intel 各一个，用户解压后拖进「应用程序」。和输入法包里那份是同一个 bundle id、同一套 `assemble.sh` 装出来的；两份不会同时跑（单实例锁），单独装的那份在菜单栏菜单里多一个「开机启动」（系统登录项）。

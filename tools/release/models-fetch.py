@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""随包模型从模型仓库（fengling-team/qingjian-models）取：按 tools/release/models.lock 下载分块、拼回压缩包核对 SHA-256，解出模型文件放到锁文件写的位置。
+"""随包模型从模型仓库（qingjian-team/qingjian-models）取：按 tools/release/models.lock 下载分块、拼回压缩包核对 SHA-256，解出模型文件放到锁文件写的位置。
 
     tools/release/models-fetch.py                       # 下载 + 核对 + 解开全部平台模型；缓存里已有且核对得上的不重下
     tools/release/models-fetch.py --verify              # 不联网，只核对缓存的压缩包与解开的文件

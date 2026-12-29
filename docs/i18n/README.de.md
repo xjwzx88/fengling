@@ -9,10 +9,10 @@
 <p align="center"><strong>Lokale Intelligenz. Präzise Sätze.</strong></p>
 
 <p align="center">
-  <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/fengling-team/fengling?label=stable" alt="stable release"></a>
-  <a href="https://github.com/qingjian-team/qingjian/releases"><img src="https://img.shields.io/github/downloads/fengling-team/fengling/total?label=downloads" alt="GitHub downloads"></a>
-  <a href="https://github.com/qingjian-team/qingjian/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/fengling-team/fengling/ci.yml?branch=main&amp;label=CI" alt="CI"></a>
-  <a href="https://github.com/qingjian-team/qingjian/stargazers"><img src="https://img.shields.io/github/stars/fengling-team/fengling?style=flat&amp;label=Stars" alt="GitHub Stars"></a>
+  <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/xjwzx88/fengling?label=stable" alt="stable release"></a>
+  <a href="https://github.com/xjwzx88/fengling/releases"><img src="https://img.shields.io/github/downloads/xjwzx88/fengling/total?label=downloads" alt="GitHub downloads"></a>
+  <a href="https://github.com/xjwzx88/fengling/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/xjwzx88/fengling/ci.yml?branch=main&amp;label=CI" alt="CI"></a>
+  <a href="https://github.com/xjwzx88/fengling/stargazers"><img src="https://img.shields.io/github/stars/xjwzx88/fengling?style=flat&amp;label=Stars" alt="GitHub Stars"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
   <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/macOS-13%2B-blue?logo=apple&amp;logoColor=white" alt="macOS 13+"></a>
   <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/Windows-10%2F11-blue?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==" alt="Windows 10/11"></a>
@@ -20,10 +20,6 @@
   <a href="https://qingjian.app/docs/platforms/android"><img src="https://img.shields.io/badge/Android-8.0%2B%20preview-lightgrey?logo=android&amp;logoColor=white" alt="Android 8.0+: Vorschau"></a>
 </p>
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily?language=Rust" alt="fengling-team/fengling | Trendshift" width="250" height="55"></a>
-  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily" alt="fengling-team/fengling | Trendshift" width="250" height="55"></a>
-</p>
 
 Fengling ist eine quelloffene, plattformübergreifende intelligente Pinyin-Eingabemethode. Sätze, Korrekturen und Lernen laufen auf Ihrem Gerät: kein Konto, und Ihre Eingaben werden nie hochgeladen.
 
@@ -46,14 +42,14 @@ Das Video zeigt, wie Fengling unter macOS lange Sätze mit einem lokalen Satzmod
 |---|---|
 | macOS 13+, Windows 10 / 11 | [Installationsprogramm herunterladen](https://qingjian.app/download); die Schritte stehen unter [Installation](https://qingjian.app/docs/getting-started/install) |
 | Linux | deb- / rpm-Pakete, AppImage oder Installation aus dem Quellcode; die Kandidaten nutzen das Kandidatenfenster von Fcitx5, IBus oder Fcitx4. Siehe [Linux](https://qingjian.app/docs/platforms/linux) |
-| Android 8.0+ | Vorschau. Die arm64-APK gibt es unter [GitHub Releases](https://github.com/qingjian-team/qingjian/releases/latest); zum Aktivieren siehe [Android](https://qingjian.app/docs/platforms/android), zum Bauen aus dem Quellcode [apps/android](../../apps/android/README.md) |
+| Android 8.0+ | Vorschau. Die arm64-APK gibt es unter [GitHub Releases](https://github.com/xjwzx88/fengling/releases/latest); zum Aktivieren siehe [Android](https://qingjian.app/docs/platforms/android), zum Bauen aus dem Quellcode [apps/android](../../apps/android/README.md) |
 
 Was jede Plattform unterstützt, steht unter [Unterschiede zwischen den Plattformen](https://qingjian.app/docs/platforms/differences). Wählen Sie nach der Installation Fengling in den Eingabequellen des Systems aus und tippen Sie los; für den Einstieg lesen Sie [Die erste Eingabe](https://qingjian.app/docs/getting-started/first-input).
 
 **Offizielle Veröffentlichungskanäle**: Derzeit gibt es nur diese; ein „Fengling“ von anderswo ist keine offizielle Veröffentlichung.
 
 - [Die Download-Seite der Website](https://qingjian.app/download)
-- [GitHub Releases](https://github.com/qingjian-team/qingjian/releases)
+- [GitHub Releases](https://github.com/xjwzx88/fengling/releases)
 - Der Quark-Drive-Link im Änderungsprotokoll jeder Version
 
 Fengling ist bisher in keinem Paketmanager veröffentlicht.
@@ -70,7 +66,7 @@ Was über das Netzwerk geht und was auf diesem Rechner gespeichert wird, steht u
 ## Dokumentation, Feedback und Mitwirken
 
 - [Benutzerdokumentation](https://qingjian.app/docs): Installation, Einstellungen, Eingabe, Deinstallation und häufige Fragen.
-- [Ein Problem melden oder einen Vorschlag machen](https://github.com/qingjian-team/qingjian/issues/new/choose); Sie können auch der [QQ-Testgruppe](https://qm.qq.com/q/jBvn2gGTxm) beitreten.
+- [Ein Problem melden oder einen Vorschlag machen](https://github.com/xjwzx88/fengling/issues/new/choose); Sie können auch der [QQ-Testgruppe](https://qm.qq.com/q/jBvn2gGTxm) beitreten.
 - Sie möchten mitwirken? Beginnen Sie mit der [Entwicklerdokumentation](../) und den [Beitragsregeln](../contributing.md).
 
 Fengling ist über den [offiziellen Kanal](https://qingjian.app/download) kostenlos erhältlich. Der Code steht unter der Lizenz [GPL-3.0-or-later](../../LICENSE); Projektname und Logo sind nicht von der Code-Lizenz umfasst. Mitgelieferte Daten haben eigene Quellen und Lizenzen – siehe die [Liste der Datenquellen](../design/landscape.md).
@@ -81,18 +77,18 @@ Werkzeuge und Ressourcen, die Entwickler aus der Community für Fengling gebaut 
 
 | Projekt | Beschreibung |
 | --- | --- |
-| [Fengling-Wörterbuch-Skill](https://skillhub.cn/skills/user_7ce48f6f/fengling-dict-skillhub) (SkillHub) | Lässt einen KI-Agenten Pinyin- und Wubi-Wörterbücher für Fengling erstellen, erweitern und prüfen. |
-| [Fengling-Wörterbuchsammlung](https://gitee.com/seaworld/fengling-vocabulary-bank) | Fachwörterbücher, die mit dem Skill oben erzeugt wurden (Mathematik, Physik, Maschinenbau, Werkstoffe, Internetslang und mehr); direkt über „Wörterbücher → Wörterbuch importieren“ in den Einstellungen importierbar. |
+| [Fengling-Wörterbuch-Skill](https://skillhub.cn/skills/user_7ce48f6f/qingjian-dict-skillhub) (SkillHub) | Lässt einen KI-Agenten Pinyin- und Wubi-Wörterbücher für Fengling erstellen, erweitern und prüfen. |
+| [Fengling-Wörterbuchsammlung](https://gitee.com/seaworld/qingjian-vocabulary-bank) | Fachwörterbücher, die mit dem Skill oben erzeugt wurden (Mathematik, Physik, Maschinenbau, Werkstoffe, Internetslang und mehr); direkt über „Wörterbücher → Wörterbuch importieren“ in den Einstellungen importierbar. |
 
-Du hast etwas auf Basis von Fengling gebaut? [Eröffne ein Issue](https://github.com/qingjian-team/qingjian/issues/new/choose) und erzähl uns davon.
+Du hast etwas auf Basis von Fengling gebaut? [Eröffne ein Issue](https://github.com/xjwzx88/fengling/issues/new/choose) und erzähl uns davon.
 
 ## Star History
 
 <p align="center">
-  <a href="https://www.star-history.com/#fengling-team/fengling&Date">
+  <a href="https://www.star-history.com/#xjwzx88/fengling&Date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=fengling-team/fengling&type=Date&theme=dark">
-      <img src="https://api.star-history.com/svg?repos=fengling-team/fengling&type=Date" alt="GitHub-Stern-Verlauf von Fengling" width="600">
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=xjwzx88/fengling&type=Date&theme=dark">
+      <img src="https://api.star-history.com/svg?repos=xjwzx88/fengling&type=Date" alt="GitHub-Stern-Verlauf von Fengling" width="600">
     </picture>
   </a>
 </p>

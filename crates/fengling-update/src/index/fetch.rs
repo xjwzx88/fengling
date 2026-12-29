@@ -5,7 +5,7 @@ use crate::UpdateError;
 
 /// 本仓库发布的版本索引与它的分离签名；`FENGLING_UPDATE_INDEX` 可以换成别的地址（测试用，签名照验）。
 const INDEX_URL: &str =
-    "https://github.com/xjwzx88/qingjian/releases/latest/download/releases.json";
+    "https://github.com/xjwzx88/fengling/releases/latest/download/releases.json";
 
 const MAX_INDEX_BYTES: usize = 2 * 1024 * 1024;
 

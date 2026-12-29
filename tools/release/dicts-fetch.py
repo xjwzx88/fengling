@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""随包词库从词库仓库（fengling-team/qingjian-dicts）取：按 tools/release/dicts.lock 下载 .qjz、核对 SHA-256、解成 .qj 放进 data/generated/。
+"""随包词库从词库仓库（qingjian-team/qingjian-dicts）取：按 tools/release/dicts.lock 下载 .qjz、核对 SHA-256、解成 .qj 放进 data/generated/。
 
     tools/release/dicts-fetch.py            # 下载 + 核对 + 解开；缓存里已有且核对得上的不重下
     tools/release/dicts-fetch.py --verify   # 不联网，只核对缓存的 .qjz 与 data/generated/ 里解开的 .qj

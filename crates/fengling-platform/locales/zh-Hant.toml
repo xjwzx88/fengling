@@ -37,7 +37,7 @@ light = "淺色"
 dark = "深色"
 
 [renderer]
-fengling = "青簡渲染器"
+fengling = "風鈴渲染器"
 system = "系統繪製"
 
 [key_hint]
@@ -112,7 +112,7 @@ is_config = "這是設定檔，不是短語檔案；設定在「進階」頁匯�
 no_tab = "文字與輸入碼之間要用 Tab 隔開"
 skipped_entry = "第 {entry} 條：{reason}"
 skipped_line = "第 {line} 行「{text}」：{reason}"
-unreadable = "讀不了這個檔案：既不是青簡匯出的短語檔案，也不是「文字<Tab>輸入碼」一行一條的文字"
+unreadable = "讀不了這個檔案：既不是風鈴匯出的短語檔案，也不是「文字<Tab>輸入碼」一行一條的文字"
 
 [settings_file]
 invalid = "這個檔案裡的設定有錯：{error}"

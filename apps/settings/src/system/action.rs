@@ -6,9 +6,9 @@ use std::process::Command;
 use crate::i18n::{tr, tr_args};
 use crate::system::{paths, system_info};
 
-pub const WEBSITE_URL: &str = "https://qingjian.app";
+pub const WEBSITE_URL: &str = "https://github.com/xjwzx88/fengling";
 
-pub const REPOSITORY_URL: &str = "https://github.com/fengling-team";
+pub const REPOSITORY_URL: &str = "https://github.com/xjwzx88/fengling";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {

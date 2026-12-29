@@ -26,7 +26,7 @@
 #endif
 #define AppName "风铃"
 #define Publisher "风铃"
-#define WebsiteUrl "https://fengling.im"
+#define WebsiteUrl "https://github.com/xjwzx88/fengling"
 ; 脚本相对仓库根（ime/）：installer → windows → apps → ime
 #define Repo "..\..\.."
 ; 按版本起名的 TSF DLL（见文件头「升级」）。

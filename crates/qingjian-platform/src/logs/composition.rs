@@ -7,7 +7,6 @@
 use std::time::{Duration, Instant};
 
 use crate::PreeditMode;
-use crate::protocol::linux::LinuxEvent;
 use crate::protocol::{ClientMessage, KeyEvent, KeyOutcome, ServerMessage};
 
 /// Windows 虚拟键码（`VK_*`），Linux Server 也用这套。
@@ -65,7 +64,7 @@ impl CompositionTrace {
     }
 
     /// 服务端（Windows / Linux）处理完一条消息后记账。`composing` 是处理前后在不在组句，`label` 来自
-    /// [`Self::message_label`] / [`Self::linux_label`]。组句在两条消息之间结束（Windows 点候选窗口上屏）时，
+    /// [`Self::message_label`]。组句在两条消息之间结束（Windows 点候选窗口上屏）时，
     /// 这条回话带走的字算它的，按 `elsewhere` 记。
     pub fn observe(
         slot: &mut Option<Self>,
@@ -120,21 +119,6 @@ impl CompositionTrace {
             | ClientMessage::CloseSession { .. } => (None, "focus-out"),
             // Windows 点候选窗口上屏的字随下一拍轮询带走
             ClientMessage::Poll { .. } => (None, "click"),
-            _ => (None, "other"),
-        }
-    }
-
-    /// Linux 插件事件的同一件事；松开键只在单击切换键时有动作（切中英、拼音原样上屏）。
-    pub fn linux_label(event: &LinuxEvent) -> (Option<bool>, &'static str) {
-        match event {
-            LinuxEvent::Key {
-                event,
-                release: false,
-                ..
-            } => (Some(event.virtual_key == VK_BACK), Self::key_label(event)),
-            LinuxEvent::Key { release: true, .. } => (None, "switch-mode"),
-            LinuxEvent::Candidate { .. } => (None, "click"),
-            LinuxEvent::Deactivate { .. } | LinuxEvent::Reset => (None, "focus-out"),
             _ => (None, "other"),
         }
     }

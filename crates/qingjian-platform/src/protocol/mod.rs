@@ -33,11 +33,6 @@ pub const SESSION_OPENED_SINCE: u32 = 6;
 pub mod frame;
 pub mod key;
 
-/// Linux 前端（Fcitx5 addon / IBus 前端）与 Server 之间多出来的那几种事件。
-///
-/// 线上类型不按平台裁掉：Linux Server 在 macOS 上也要编得过（Mac 上的提交钩子对整个 workspace 跑 clippy）。
-pub mod linux;
-
 pub use candidate_skin::{CandidatePalette, CandidateSkin};
 pub use client::{CandidateHit, ClientMessage};
 pub use codec::{CodecError, read_message, write_message};

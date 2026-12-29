@@ -1,4 +1,4 @@
-//! 移动端全自绘输入法共享核心（iOS / Android 共用）。
+//! Android 移动端全自绘输入法核心。
 //!
 //! 职责边界见 `docs/design/mobile-ui.md`：
 //! - 消费 `qingjian-core`（只读 mmap 词库与轻量语言模型）、`qingjian-render`（主题配色）与 `bamboo-slip`（画布/文字/脏矩形）；
@@ -9,8 +9,6 @@ mod accessibility;
 mod error;
 pub mod ffi;
 mod gesture;
-#[cfg(feature = "host-services")]
-pub mod host;
 mod keyboard;
 mod layout;
 mod overlays;

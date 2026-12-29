@@ -1,8 +1,8 @@
 //! 拼音查词第三阶段：候选预选与排序、辅码过滤、附加候选拼装与 Query 收尾。
 
+use foldhash::HashSet;
 use std::borrow::Cow;
 use std::cmp::Reverse;
-use std::collections::HashSet;
 use std::time::Instant;
 
 use crate::correction::edit_distance;

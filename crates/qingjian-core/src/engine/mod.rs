@@ -47,7 +47,7 @@ mod translator;
 mod vocabulary;
 mod voice;
 
-use std::collections::HashMap;
+use foldhash::{HashMap, HashMapExt};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -79,7 +79,9 @@ pub use input_log::{
     ChoiceNote, CommitEntry, INPUT_LOG_VERSION, InputLogEntry, InputLogger, InputSource,
     LOGGED_CANDIDATES, NoInputLogger,
 };
-pub use learning::{Forgotten, Learner, NoLearner, SkippedDelta};
+pub use learning::{
+    Forgotten, Learner, NoLearner, ReadingMismatchKind, SkippedDelta, UserWordReadingIssue,
+};
 pub use marked::{AuxSegment, MarkedKind, MarkedSegment};
 pub use mode_keys::{ModeKeys, QUESTION_PREFIX};
 pub use prediction::{
@@ -200,10 +202,10 @@ pub struct Engine {
     custom_phrases: Vec<crate::CustomPhrase>,
 
     /// 启用中的自定义短语按输入码索引（`code -> custom_phrases 下标`），保持 O(1) 查询。
-    custom_phrases_by_code: std::collections::HashMap<String, Vec<usize>>,
+    custom_phrases_by_code: HashMap<String, Vec<usize>>,
 
     /// 启用中的自定义短语按文本索引（`text -> custom_phrases 下标`），供 `knows_word` O(1) 判定。
-    custom_phrases_by_text: std::collections::HashMap<String, Vec<usize>>,
+    custom_phrases_by_text: HashMap<String, Vec<usize>>,
 
     /// 可选的中文词条释义表（`简体词条 -> 中文释义`），独立于外语学习译文。
     chinese_glossary: crate::ChineseGlossary,
@@ -585,8 +587,8 @@ impl Engine {
             half_width_period_after_digit: true,
             pair_punctuation: (true, false),
             custom_phrases: Vec::new(),
-            custom_phrases_by_code: std::collections::HashMap::new(),
-            custom_phrases_by_text: std::collections::HashMap::new(),
+            custom_phrases_by_code: HashMap::new(),
+            custom_phrases_by_text: HashMap::new(),
             chinese_glossary: crate::ChineseGlossary::new(),
             blocked: Vec::new(),
             contacts: None,

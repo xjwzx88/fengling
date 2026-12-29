@@ -23,7 +23,7 @@ mod scored;
 mod single_chars;
 mod split_proximity;
 
-use std::collections::HashSet;
+use foldhash::{HashSet, HashSetExt};
 
 pub use first_page::{FIRST_SINGLE_CHAR_BY, insert_circled_number, keep_single_char_on_first_page};
 pub use scored::{PreselectKey, Scored, SortKey};

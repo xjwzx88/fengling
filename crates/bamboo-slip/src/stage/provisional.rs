@@ -4,8 +4,9 @@ use std::time::Instant;
 
 use tiny_skia::Pixmap;
 
+use super::partial::copy_full_into;
 use super::retained::Retained;
-use super::{Painted, Stage};
+use super::{FrameMeta, Stage};
 use crate::animation::FRAME_INTERVAL;
 use crate::error::RenderError;
 use crate::svg_image;
@@ -27,29 +28,37 @@ pub(super) struct Provisional {
 impl Stage {
     /// 画一帧（`paint` 是具体画法）；允许临时栅格时记下这一帧有没有顶着，顶着就让使用方隔一帧再来要。
     /// 上一帧顶着、这一帧没再画 SVG（局部重画直接用缓存的段）也算还在顶着：段里留着临时图。
-    pub(super) fn paint_tracked(
+    pub(super) fn paint_tracked_into(
         &mut self,
         retained: &mut Retained,
         now: Instant,
         refreshes: u32,
-        paint: impl FnOnce(&mut Self, &mut Retained, Instant) -> Result<Painted, RenderError>,
-    ) -> Result<Painted, RenderError> {
+        target: &mut Option<Pixmap>,
+        paint: impl FnOnce(
+            &mut Self,
+            &mut Retained,
+            Instant,
+            &mut Option<Pixmap>,
+        ) -> Result<FrameMeta, RenderError>,
+    ) -> Result<FrameMeta, RenderError> {
         let earlier = retained.provisional.take().is_some();
         if !self.background_raster || refreshes >= MAX_REFRESHES {
-            return paint(self, retained, now);
+            return paint(self, retained, now, target);
         }
         let seen = svg_image::ready();
-        let (painted, interim) = svg_image::provisional(|| paint(self, retained, now));
-        let mut painted = painted?;
-        if interim || earlier {
+        let (meta, interim) = svg_image::provisional(|| paint(self, retained, now, target));
+        let mut meta = meta?;
+        if (interim || earlier)
+            && let Some(pixmap) = target.as_ref()
+        {
             retained.provisional = Some(Provisional {
                 seen,
-                frame: painted.pixmap.clone(),
+                frame: pixmap.clone(),
                 refreshes,
             });
-            painted.next_frame = painted.next_frame.or(Some(FRAME_INTERVAL));
+            meta.next_frame = meta.next_frame.or(Some(FRAME_INTERVAL));
         }
-        Ok(painted)
+        Ok(meta)
     }
 
     /// 上一帧顶着时已经因后台画好重画了几轮，没顶着为 0。
@@ -73,11 +82,14 @@ impl Stage {
     }
 
     /// 没有在动、后台还没画好：把顶着的那一帧再给一次，让使用方接着按时来要。
-    pub(super) fn waiting(retained: &Retained) -> Option<Painted> {
+    pub(super) fn waiting_into(
+        retained: &Retained,
+        target: &mut Option<Pixmap>,
+    ) -> Option<FrameMeta> {
         let provisional = retained.provisional.as_ref()?;
+        copy_full_into(&provisional.frame, target);
         let (x, y) = retained.origin;
-        Some(Painted {
-            pixmap: provisional.frame.clone(),
+        Some(FrameMeta {
             content_x: x as u32,
             content_y: y as u32,
             content_width: retained.content.0 as u32,

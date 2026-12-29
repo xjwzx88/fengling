@@ -10,8 +10,8 @@
 
 mod graph;
 
+use foldhash::{HashSet, HashSetExt};
 use std::borrow::Cow;
-use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use graph::{locked_miss_display, resolve_path_edges, skip_apostrophes};
@@ -425,6 +425,8 @@ impl Engine {
                     keys,
                     false,
                     true,
+                    &[],
+                    0,
                     &raw_sentences,
                 );
                 generated

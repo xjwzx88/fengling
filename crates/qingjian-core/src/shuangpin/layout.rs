@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use foldhash::HashSet;
 
 use qingjian_dictionary::{SyllablePattern, canonical_syllable};
 
@@ -312,6 +312,11 @@ impl Layout {
     /// 末尾落单的一键当声母（或元音）前缀；用户自己敲的 `'` 结束当前配对。
     pub fn decode(&self, keys: &str) -> Decoded {
         self.decode_fuzzy(keys, &FuzzyRules::default())
+    }
+
+    /// 把敲的键翻成全部合法全拼读法（主读法排第一，同码多读音时一并展开）。
+    pub fn decode_all(&self, keys: &str) -> Vec<Decoded> {
+        self.decode_all_fuzzy(keys, &FuzzyRules::default())
     }
 
     /// 全部合法双拼读法（支持自定义双拼一键多韵）：

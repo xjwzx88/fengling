@@ -5,5 +5,5 @@ mod kept;
 mod word;
 
 pub use cache::{MAX_SPAN_CACHE_ENTRIES, SpanCache};
-pub use kept::kept_hits;
+pub use kept::{kept_hit_indices_into, kept_hits};
 pub use word::SpanWord;

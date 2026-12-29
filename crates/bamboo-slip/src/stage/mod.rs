@@ -12,6 +12,7 @@ mod retained;
 use std::time::Instant;
 
 use taffy::NodeId;
+use tiny_skia::Pixmap;
 
 use crate::canvas::Canvas;
 use crate::error::RenderError;
@@ -19,7 +20,7 @@ use crate::fonts::FontLibrary;
 use crate::scene::{Scene, ShadowCache};
 use crate::text::TextPainter;
 
-pub use painted::Painted;
+pub use painted::{FrameMeta, Painted};
 use retained::Retained;
 
 pub struct Stage {
@@ -31,6 +32,9 @@ pub struct Stage {
 
     /// 上一帧（过渡配对与动画帧重画用）；窗口隐藏后清掉。
     last: Option<Retained>,
+
+    /// 切段局部重画复用的暂存整帧位图，避免每次切段反复分配多张整帧内存。
+    scratch: Option<Pixmap>,
 
     /// 系统开了「减少动态效果」：不播过渡，循环动画停在开头。
     reduce_motion: bool,
@@ -55,6 +59,7 @@ impl Stage {
             text: TextPainter::new(library),
             shadows: ShadowCache::default(),
             last: None,
+            scratch: None,
             reduce_motion: false,
             animations_off: false,
             clock: None,
@@ -91,6 +96,27 @@ impl Stage {
         scale: f32,
         now: Instant,
     ) -> Result<Painted, RenderError> {
+        let mut target = None;
+        let meta = self.present_into(scene, root, content, compat, scale, now, &mut target)?;
+        let pixmap = target.ok_or(RenderError::InvalidSize {
+            width: 0,
+            height: 0,
+        })?;
+        Ok(meta.into_painted(pixmap))
+    }
+
+    /// 同 [`Self::present`]，但把像素写入调用方复用的 `target` 位图缓冲（配合 [`Self::tick_at_into`] 可避免每帧整图克隆）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn present_into(
+        &mut self,
+        scene: Scene,
+        root: NodeId,
+        content: (f32, f32),
+        compat: u64,
+        scale: f32,
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<FrameMeta, RenderError> {
         let keyed = scene.keyed(root)?;
         if let Some(last) = &self.last {
             scene.adopt_memo(last.scene.take_memo());
@@ -167,14 +193,20 @@ impl Stage {
             self.clock = Some(now);
         }
         // 有循环动画时第一帧就切好段：之后的动画帧与高亮过渡只重画动的那几块
-        let painted = self.paint_tracked(&mut retained, now, 0, |stage, retained, now| {
-            if let Some(painted) = stage.paint_partial(retained, now)? {
-                return Ok(painted);
-            }
-            stage.paint_retained(retained, now)
-        });
+        let meta = self.paint_tracked_into(
+            &mut retained,
+            now,
+            0,
+            target,
+            |stage, retained, now, target| {
+                if let Some(meta) = stage.paint_partial_into(retained, now, target)? {
+                    return Ok(meta);
+                }
+                stage.paint_retained_into(retained, now, target)
+            },
+        );
         self.last = Some(retained);
-        painted
+        meta
     }
 
     /// 只画一次、不留帧：按场景画出来的范围开位图（投影、伸出的装饰都在里面），根节点的盒子是内容区。

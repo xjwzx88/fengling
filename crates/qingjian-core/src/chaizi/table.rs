@@ -2,7 +2,10 @@
 //!
 //! 三张表都是 `&'static str`，解析时只切出切片，用到时才在后面按 `'` / `,` 切。
 
-use std::collections::{BTreeMap, HashMap};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
 
 use super::{StrokeHit, align};
 
@@ -22,19 +25,76 @@ pub enum Tier {
     Fuzzy,
 }
 
-/// 两段短串的编辑距离（插入 / 删除 / 替换各算一步）。
-fn edit_distance(left: &str, right: &str) -> usize {
+/// 两段短串的带界编辑距离（插入 / 删除 / 替换各算一步），超过 `max_dist` 时提前中止并返回 `max_dist + 1`。
+///
+/// 笔顺串均为短 ASCII（1–36 字节），快路径全程在栈数组上按带宽 `2 * max_dist + 1` 计算、零堆分配。
+fn edit_distance_bounded(left: &str, right: &str, max_dist: usize) -> usize {
+    if left.is_ascii() && right.is_ascii() && right.len() < 64 {
+        let a = left.as_bytes();
+        let b = right.as_bytes();
+        let n = a.len();
+        let m = b.len();
+        if n.abs_diff(m) > max_dist {
+            return max_dist + 1;
+        }
+        let inf = (max_dist + 1) as u8;
+        let mut prev = [inf; 64];
+        let mut curr = [inf; 64];
+        for (j, slot) in prev.iter_mut().enumerate().take(m + 1) {
+            *slot = j.min(max_dist + 1) as u8;
+        }
+        for (i, &ca) in a.iter().enumerate() {
+            let row = i + 1;
+            let lo = row.saturating_sub(max_dist).max(1);
+            let hi = (row + max_dist).min(m);
+            curr[0] = row.min(max_dist + 1) as u8;
+            if lo > 1 {
+                curr[lo - 1] = inf;
+            }
+            let mut row_min = curr[0];
+            for j in lo..=hi {
+                let cost = u8::from(ca != b[j - 1]);
+                let sub = prev[j - 1].saturating_add(cost);
+                let del = prev[j].saturating_add(1);
+                let ins = curr[j - 1].saturating_add(1);
+                let val = sub.min(del).min(ins);
+                curr[j] = val;
+                if val < row_min {
+                    row_min = val;
+                }
+            }
+            if hi < m {
+                curr[hi + 1] = inf;
+            }
+            if usize::from(row_min) > max_dist {
+                return max_dist + 1;
+            }
+            std::mem::swap(&mut prev, &mut curr);
+        }
+        return usize::from(prev[m]);
+    }
     let left: Vec<char> = left.chars().collect();
     let right: Vec<char> = right.chars().collect();
+    if left.len().abs_diff(right.len()) > max_dist {
+        return max_dist + 1;
+    }
     let mut previous: Vec<usize> = (0..=right.len()).collect();
     let mut current = vec![0; right.len() + 1];
     for (i, a) in left.iter().enumerate() {
         current[0] = i + 1;
+        let mut row_min = current[0];
         for (j, b) in right.iter().enumerate() {
             let cost = usize::from(a != b);
-            current[j + 1] = (previous[j] + cost)
+            let val = (previous[j] + cost)
                 .min(previous[j + 1] + 1)
                 .min(current[j] + 1);
+            current[j + 1] = val;
+            if val < row_min {
+                row_min = val;
+            }
+        }
+        if row_min > max_dist {
+            return max_dist + 1;
         }
         std::mem::swap(&mut previous, &mut current);
     }
@@ -148,7 +208,7 @@ impl ChaiziTable {
                     entries.len() as u32 - 1
                 }
             };
-            // 第五列是每条拆法的来源（jt / t）：老表没有这一列，按简体算
+            // 第五列是每条拆法的来源（jt / ft）：老表没有这一列，按简体算
             let origin = fields.next().unwrap_or_default();
             for (at, (one, list)) in parts.split(' ').zip(readings.split(' ')).enumerate() {
                 if one.is_empty() || one.chars().count() != list.split('\'').count() {
@@ -218,11 +278,12 @@ impl ChaiziTable {
         }
 
         let mut by_first: HashMap<char, Vec<u32>> = HashMap::new();
+        let mut seen: Vec<char> = Vec::with_capacity(8);
         for (index, split) in splits.iter().enumerate() {
             let Some(part) = split.parts.chars().next() else {
                 continue;
             };
-            let mut seen: Vec<char> = Vec::new();
+            seen.clear();
             let push =
                 |lead: char, seen: &mut Vec<char>, by_first: &mut HashMap<char, Vec<u32>>| {
                     if !seen.contains(&lead) {
@@ -270,10 +331,7 @@ impl ChaiziTable {
                     .or_default()
                     .push(index as u32);
             }
-            stroke_by_len
-                .entry(sequence.chars().count())
-                .or_default()
-                .push(index as u32);
+            stroke_by_len.entry(bytes).or_default().push(index as u32);
         }
 
         Self {
@@ -309,14 +367,31 @@ impl ChaiziTable {
             }
         }
         // 整串全是笔画键（允许夹带手动切分符 `'`）：再按整字笔顺找一遍，正序在前、倒序在后
-        let stripped_strokes: String = body.chars().filter(|&ch| ch != '\'').collect();
-        if !stripped_strokes.is_empty() && stripped_strokes.chars().all(is_stroke) {
+        let stripped_strokes: Cow<'_, str> = if body.as_bytes().contains(&b'\'') {
+            Cow::Owned(body.chars().filter(|&ch| ch != '\'').collect())
+        } else {
+            Cow::Borrowed(body)
+        };
+        if !stripped_strokes.is_empty() && stripped_strokes.bytes().all(is_stroke_byte) {
             // 只看「整字笔顺」这一轮有没有对上：scored 里可能已经有部件读音的命中
             let exact = scored.len();
             self.collect_strokes(&stripped_strokes, Tier::Stroke, &mut scored);
-            let reversed: String = stripped_strokes.chars().rev().collect();
-            if reversed != stripped_strokes {
-                self.collect_strokes(&reversed, Tier::Reversed, &mut scored);
+            let mut rev_buf = [0u8; 64];
+            let rev_owned: String;
+            let reversed: &str = if stripped_strokes.len() <= rev_buf.len() {
+                let bytes = stripped_strokes.as_bytes();
+                let len = bytes.len();
+                for (i, &b) in bytes.iter().rev().enumerate() {
+                    rev_buf[i] = b;
+                }
+                // SAFETY: `bytes` 全部通过 `is_stroke_byte` 校验为 ASCII
+                unsafe { std::str::from_utf8_unchecked(&rev_buf[..len]) }
+            } else {
+                rev_owned = stripped_strokes.chars().rev().collect();
+                &rev_owned
+            };
+            if reversed != stripped_strokes.as_ref() {
+                self.collect_strokes(reversed, Tier::Reversed, &mut scored);
             }
             // 一笔没错的都没有时，才去找「错了一两笔」的字：有对的就不拿错的挤在前面
             if scored.len() == exact {
@@ -328,9 +403,9 @@ impl ChaiziTable {
                 }
             }
         }
-        scored.sort_by_key(sort_key);
-        let mut seen: Vec<u32> = Vec::new();
-        let mut hits = Vec::new();
+        scored.sort_unstable_by_key(sort_key);
+        let mut seen: HashSet<u32> = HashSet::with_capacity(limit.min(scored.len()));
+        let mut hits = Vec::with_capacity(limit.min(scored.len()));
         for (hit, entry) in scored {
             if seen.contains(&entry) {
                 continue;
@@ -350,7 +425,7 @@ impl ChaiziTable {
             if hit.consumed < body.len() && hit.consumed * total <= body.len() * needed {
                 continue;
             }
-            seen.push(entry);
+            seen.insert(entry);
             hits.push(hit);
             if hits.len() >= limit {
                 break;
@@ -377,7 +452,7 @@ impl ChaiziTable {
                         reading,
                         tier,
                         consumed: body.len(),
-                        remaining: sequence.chars().count() - body.chars().count(),
+                        remaining: sequence.len() - body.len(),
                         complete: sequence.len() == body.len(),
                         whole: true,
                         traditional: false,
@@ -394,7 +469,7 @@ impl ChaiziTable {
     /// 认笔画打错比认读音打错保守：只比「长度相同或差一笔」的，且最多容两处，
     /// 免得短输入把大半个字库都捞进来。`whole` 为假，调用方据此把正确笔顺写在候选旁边。
     fn collect_fuzzy_strokes(&self, body: &str, out: &mut Vec<(Hit, u32)>) {
-        let typed = body.chars().count();
+        let typed = body.len();
         // 只扫长度差一笔以内的桶（`stroke_by_len`）：一万四千字里挑出一两千条算距离，
         // 不再对全表跑编辑距离
         for length in [typed.saturating_sub(1), typed, typed + 1] {
@@ -409,7 +484,7 @@ impl ChaiziTable {
     fn fuzzy_in_bucket(&self, body: &str, bucket: &[u32], out: &mut Vec<(Hit, u32)>) {
         for index in bucket {
             let (ch, reading, _, sequence, rank) = &self.stroke_order[*index as usize];
-            let distance = edit_distance(body, sequence);
+            let distance = edit_distance_bounded(body, sequence, 2);
             if distance == 0 || distance > 2 {
                 continue;
             }
@@ -497,7 +572,7 @@ impl ChaiziTable {
                 for &idx in bucket {
                     let (ch, reading, all_readings, sequence, rank) =
                         self.stroke_order[idx as usize];
-                    let distance = edit_distance(pattern, sequence);
+                    let distance = edit_distance_bounded(pattern, sequence, 2);
                     if distance == 0 || distance > 2 {
                         continue;
                     }
@@ -514,7 +589,7 @@ impl ChaiziTable {
                     ));
                 }
             }
-            fuzzy.sort_by_key(|(dist, hit)| (*dist, hit.rank));
+            fuzzy.sort_unstable_by_key(|(dist, hit)| (*dist, hit.rank));
             out.extend(fuzzy.into_iter().take(limit).map(|(_, hit)| hit));
         }
 
@@ -526,8 +601,12 @@ impl ChaiziTable {
     /// 不含笔画与混输：`uface` 这类十六进制串要是被笔画解释成有候选，数字键就再也进不了码点输入
     /// （`hex_looking_letters_select_instead_of_typing_a_code_point`）。
     pub fn has_reading_match(&self, keys: &str) -> bool {
-        let stripped: String = keys.chars().filter(|&ch| ch != '\'').collect();
-        let keys = stripped.as_str();
+        let stripped: Cow<'_, str> = if keys.as_bytes().contains(&b'\'') {
+            Cow::Owned(keys.chars().filter(|&ch| ch != '\'').collect())
+        } else {
+            Cow::Borrowed(keys)
+        };
+        let keys = stripped.as_ref();
         if keys.is_empty() {
             return false;
         }
@@ -541,16 +620,19 @@ impl ChaiziTable {
     }
 
     /// 字本身。
+    #[inline]
     pub(super) fn char_of(&self, index: u32) -> char {
         self.entries[index as usize].0
     }
 
     /// 字的读音。
+    #[inline]
     pub(super) fn reading_of(&self, index: u32) -> &'static str {
         self.entries[index as usize].1
     }
 
     /// 一个字或部件的标准笔顺（`hszhhsn` 这种键位写法）：先查笔顺表，再查部件别名的补录。
+    #[inline]
     pub fn strokes_of(&self, ch: char) -> Option<&'static str> {
         self.strokes
             .get(&ch)
@@ -559,6 +641,7 @@ impl ChaiziTable {
     }
 
     /// 一个部件额外的读音（`囗` 认 `kou`）。
+    #[inline]
     pub(super) fn alias_readings(&self, ch: char) -> &[&'static str] {
         self.parts
             .get(&ch)
@@ -603,9 +686,10 @@ fn sort_key(
     )
 }
 
-/// 是不是笔画键。
-pub(super) fn is_stroke(ch: char) -> bool {
-    matches!(ch, 'h' | 's' | 'p' | 'n' | 'z')
+/// 是不是笔画键（ASCII 字节判定）。
+#[inline]
+fn is_stroke_byte(b: u8) -> bool {
+    matches!(b, b'h' | b's' | b'p' | b'n' | b'z')
 }
 
 /// 把部件读音列表连起来：`mu'mu` → `mumu`。多读音的部件取第一个。
@@ -622,4 +706,52 @@ fn single_char(text: &str) -> Option<char> {
     let mut chars = text.chars();
     let ch = chars.next()?;
     chars.next().is_none().then_some(ch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::edit_distance_bounded;
+
+    fn naive_edit_distance(left: &str, right: &str) -> usize {
+        let a: Vec<char> = left.chars().collect();
+        let b: Vec<char> = right.chars().collect();
+        let mut prev: Vec<usize> = (0..=b.len()).collect();
+        let mut curr = vec![0; b.len() + 1];
+        for (i, ca) in a.iter().enumerate() {
+            curr[0] = i + 1;
+            for (j, cb) in b.iter().enumerate() {
+                let cost = usize::from(ca != cb);
+                curr[j + 1] = (prev[j] + cost).min(prev[j + 1] + 1).min(curr[j] + 1);
+            }
+            std::mem::swap(&mut prev, &mut curr);
+        }
+        prev[b.len()]
+    }
+
+    #[test]
+    fn bounded_edit_distance_matches_naive_within_limit() {
+        let samples = [
+            "",
+            "h",
+            "hs",
+            "hsp",
+            "hspn",
+            "hspnz",
+            "hszhhsn",
+            "hspnzhspnz",
+            "zzzzhhhhpp",
+            "hspnhspnhspn",
+        ];
+        for &a in &samples {
+            for &b in &samples {
+                let exact = naive_edit_distance(a, b);
+                let bounded = edit_distance_bounded(a, b, 2);
+                if exact <= 2 {
+                    assert_eq!(bounded, exact, "a={a} b={b}");
+                } else {
+                    assert!(bounded > 2, "a={a} b={b} exact={exact} bounded={bounded}");
+                }
+            }
+        }
+    }
 }

@@ -1,6 +1,6 @@
 //! 键码到拼音写法的查表，按键盘从全拼音节表生成。
 
-use std::collections::HashMap;
+use foldhash::{HashMap, HashMapExt};
 
 use super::{INTERJECTIONS, Keypad, Position, interjection};
 use crate::parser::{INITIALS, MAX_SYLLABLE_LEN, SYLLABLES};

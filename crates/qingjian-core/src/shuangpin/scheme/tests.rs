@@ -1,7 +1,8 @@
 use super::*;
 
-/// 每套方案：全部音节都能编成两键、再解回来是同一个音节。
-/// 只有 `lue` / `nue`（与 `lve` / `nve` 同键）和 `lo`（与 `luo` 同键）解回来是另一个写法。
+/// 每套方案：全部音节都能编成两键、再通过多读音解码回同一个音节。
+/// 只有 `lue` / `nue`（归一到 `lve` / `nve`）、`lo`（归到 `luo`）以及全拼键盘别名解成词库主写法；
+/// 小浪的 `lk`/`nm`/`dk`/`un`/`bm` 与首道的 `dk` 等同码多读音都能原样解回。
 #[test]
 fn every_syllable_round_trips() {
     for scheme in Scheme::ALL {
@@ -9,15 +10,12 @@ fn every_syllable_round_trips() {
             let keys = scheme
                 .encode(syllable)
                 .unwrap_or_else(|| panic!("{scheme}: {syllable} 编不出"));
-            let decoded = scheme
-                .syllable(keys[0], keys[1])
-                .unwrap_or_else(|| panic!("{scheme}: {syllable} → {keys:?} 解不回"));
+            let decoded = scheme.syllables(keys[0], keys[1]);
+            assert!(
+                !decoded.is_empty(),
+                "{scheme}: {syllable} → {keys:?} 解不回"
+            );
             let expected = match *syllable {
-                // 首道的 ue 与 üe 分在两个键：lue / nue 按 ue 键编出来撞上 lai / nai
-                "lue" if scheme == Scheme::Shoudao => "lai",
-                "nue" if scheme == Scheme::Shoudao => "nai",
-                // 方案自带的同码：`dk` 是 den / dia，取键位图上排在前面的 en
-                "dia" if scheme == Scheme::Shoudao => "den",
                 "lue" => "lve",
                 "nue" => "nve",
                 "lo" => "luo",
@@ -39,17 +37,32 @@ fn every_syllable_round_trips() {
                 "qvn" => "qun",
                 "xvn" => "xun",
                 "yvn" => "yun",
-                "eng" if scheme == Scheme::Xiaolang => "en",
-                "dia" if scheme == Scheme::Xiaolang => "dai",
-                "lia" if scheme == Scheme::Xiaolang => "lai",
-                "nen" if scheme == Scheme::Xiaolang => "niang",
-                // 生僻音节与常用音节同键时让给常用的
-                "biang" if scheme == Scheme::Xiaolang => "ben",
                 other => other,
             };
-            assert_eq!(decoded, expected, "{scheme}: {syllable} → {keys:?}");
+            assert!(
+                decoded.iter().any(|item| item == expected),
+                "{scheme}: {syllable} → {keys:?} 解出 {decoded:?}，缺 {expected}"
+            );
         }
     }
+}
+
+/// 方案自带的同码键对展开出全部合法读音，且主读音排在最前。
+#[test]
+fn ambiguous_key_pairs_decode_all_readings() {
+    assert_eq!(Scheme::Xiaolang.syllables('l', 'k'), ["lai", "lia"]);
+    assert_eq!(Scheme::Xiaolang.syllables('n', 'm'), ["niang", "nen"]);
+    assert_eq!(Scheme::Xiaolang.syllables('d', 'k'), ["dai", "dia"]);
+    assert_eq!(Scheme::Xiaolang.syllables('u', 'n'), ["en", "eng"]);
+    assert_eq!(Scheme::Xiaolang.syllables('b', 'm'), ["ben", "biang"]);
+    assert_eq!(Scheme::Shoudao.syllables('d', 'k'), ["den", "dia"]);
+
+    let multi: Vec<String> = Scheme::Xiaolang
+        .decode_all("lknm")
+        .into_iter()
+        .map(|d| d.pinyin().to_owned())
+        .collect();
+    assert_eq!(multi, ["lai'niang", "lai'nen", "lia'niang", "lia'nen"]);
 }
 
 /// 两键组合最多对应一个音节：解码不会有歧义。

@@ -98,10 +98,10 @@ impl Engine {
         }
         let context = self.rescoring_context();
         let mut cache = self.neural_cache.borrow_mut();
-        cache.ensure_condition(&context, keys);
+        cache.ensure_context(&context);
         let mut missing: Vec<String> = Vec::new();
         for path in paths.iter() {
-            if cache.get(&path.text).is_none() && !missing.contains(&path.text) {
+            if cache.get(keys, &path.text).is_none() && !missing.contains(&path.text) {
                 missing.push(path.text.clone());
             }
         }
@@ -114,12 +114,12 @@ impl Engine {
                         return;
                     }
                     for (text, score) in texts.iter().zip(scores) {
-                        cache.insert(text, score);
+                        cache.insert(keys, text, score);
                     }
                 }
                 None => {
                     for text in &missing {
-                        cache.want(text);
+                        cache.want(keys, text);
                     }
                     return;
                 }
@@ -131,7 +131,7 @@ impl Engine {
         // `woxiangxuexirust` 就是这么被「纠正」成 我想学习如斯 的。
         let lambda = self.neural_weight;
         let rescored = |path: &Conversion| {
-            let neural = cache.get(&path.text).expect("filled above");
+            let neural = cache.get(keys, &path.text).expect("filled above");
             path.score + lambda * (neural - path.static_score)
         };
         paths.sort_by(|a, b| {
@@ -256,21 +256,17 @@ impl Engine {
         if wanted.is_empty() && generate.is_none() && mode_texts.is_none() {
             return chose;
         }
+        let wanted_texts: usize = wanted.iter().map(|(_, texts)| texts.len()).sum();
         tracing::debug!(
-            texts = wanted.len(),
+            batches = wanted.len(),
+            texts = wanted_texts,
             generate = generate.is_some(),
             mode_texts = mode_texts
                 .as_ref()
                 .map_or(0, |(_, _, _, texts)| texts.len()),
             "neural request"
         );
-        worker.submit(
-            cache.context().to_owned(),
-            cache.keys().to_owned(),
-            wanted,
-            generate,
-            mode_texts,
-        );
+        worker.submit(cache.context().to_owned(), wanted, generate, mode_texts);
         true
     }
 
@@ -295,14 +291,16 @@ impl Engine {
             if let Some((request, scores)) = &scored.mode_scored {
                 cache.mode_scores_mut().insert_scored(request, scores);
             }
-            if scored.context != cache.context()
-                || scored.keys != cache.keys()
-                || scored.scores.len() != scored.texts.len()
-            {
+            if scored.context != cache.context() {
                 continue;
             }
-            for (text, score) in scored.texts.iter().zip(scored.scores) {
-                cache.insert(text, score);
+            for (keys, texts, scores) in scored.batches {
+                if scores.len() != texts.len() {
+                    continue;
+                }
+                for (text, score) in texts.iter().zip(scores) {
+                    cache.insert(&keys, text, score);
+                }
             }
         }
         updated

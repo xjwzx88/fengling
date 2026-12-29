@@ -71,21 +71,27 @@ impl DecoderCpu {
         // 同一句能切成不同的词元写出来，概率加在一起
         let mut done: HashMap<String, f64> = HashMap::new();
         let mut best_done = f64::NEG_INFINITY;
+        let mut prev: Vec<u32> = Vec::with_capacity(beam_width);
+        let mut parents: Vec<usize> = Vec::with_capacity(beam_width);
+        let mut next_slots: Vec<usize> = Vec::with_capacity(beam_width);
+        let mut cont_buf: Vec<(u32, f64)> = Vec::new();
 
         for step in 0..self.max_steps {
             if beams.is_empty() {
                 break;
             }
-            let prev: Vec<u32> = beams
-                .iter()
-                .map(|b| {
+            prev.clear();
+            parents.clear();
+            next_slots.clear();
+            for b in &beams {
+                prev.push(
                     b.tokens
                         .last()
-                        .map_or(0, |&t| self.vocab.tokens[t as usize].id)
-                })
-                .collect();
-            let parents: Vec<usize> = beams.iter().map(|b| b.parent).collect();
-            let next_slots: Vec<usize> = beams.iter().map(|b| b.written).collect();
+                        .map_or(0, |&t| self.vocab.tokens[t as usize].id),
+                );
+                parents.push(b.parent);
+                next_slots.push(b.written);
+            }
             self.step(
                 st,
                 tok_emb,
@@ -116,9 +122,14 @@ impl DecoderCpu {
                     best_done = best_done.max(*total);
                     continue;
                 }
-                let mut next = self.continuations(&allowed[beam.written..], row, log_z);
-                next.truncate(beam_width);
-                open.extend(next.into_iter().map(|(token, log_p)| {
+                self.continuations_into(
+                    &allowed[beam.written..],
+                    row,
+                    log_z,
+                    beam_width,
+                    &mut cont_buf,
+                );
+                open.extend(cont_buf.iter().copied().map(|(token, log_p)| {
                     let mut tokens = beam.tokens.clone();
                     tokens.push(token);
                     Beam {
@@ -156,29 +167,41 @@ impl DecoderCpu {
         Ok(out)
     }
 
-    /// 剩下的音节 `allowed` 能接哪些词元及其 log 概率，最可能的在前。
-    fn continuations(&self, allowed: &[AllowedChars], row: &[f32], log_z: f64) -> Vec<(u32, f64)> {
-        let mut found: Vec<(u32, f64)> = Vec::new();
+    /// 剩下的音节 `allowed` 能接哪些词元及其 log 概率，仅保留前 `limit` 条写入复用缓冲，最可能的在前。
+    fn continuations_into(
+        &self,
+        allowed: &[AllowedChars],
+        row: &[f32],
+        log_z: f64,
+        limit: usize,
+        found: &mut Vec<(u32, f64)>,
+    ) {
+        found.clear();
         for &first in &allowed[0].list {
             for &token in &self.vocab.by_first_char[first as usize] {
                 let chars = &self.vocab.tokens[token as usize].chars;
+                // 首字已由 `by_first_char[first]` 保证合法，仅校验后续字符
                 let fits = chars.len() <= allowed.len()
-                    && chars
+                    && chars[1..]
                         .iter()
-                        .zip(allowed)
+                        .zip(&allowed[1..])
                         .all(|(&c, slot)| slot.mask[c as usize]);
                 if fits {
                     found.push((token, f64::from(row[token as usize]) - log_z));
                 }
             }
         }
-        found.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        found
+        let cmp = |a: &(u32, f64), b: &(u32, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+        if found.len() > limit && limit > 0 {
+            found.select_nth_unstable_by(limit, cmp);
+            found.truncate(limit);
+        }
+        found.sort_by(cmp);
     }
 }
 
 fn log_sum_exp(row: &[f32]) -> f64 {
-    let max = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let max = slice_max_f32(row);
     let sum: f32 = row
         .iter()
         .map(|&v| v - max)
@@ -186,6 +209,45 @@ fn log_sum_exp(row: &[f32]) -> f64 {
         .map(fast_exp_neg)
         .sum();
     f64::from(max) + f64::from(sum).ln()
+}
+
+#[inline]
+fn slice_max_f32(row: &[f32]) -> f32 {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        // SAFETY: 已检测 AVX2
+        return unsafe { slice_max_f32_avx2(row) };
+    }
+    row.iter().copied().fold(f32::NEG_INFINITY, f32::max)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn slice_max_f32_avx2(row: &[f32]) -> f32 {
+    use std::arch::x86_64::{_mm256_loadu_ps, _mm256_max_ps, _mm256_set1_ps, _mm256_storeu_ps};
+    let n = row.len();
+    let mut m0 = _mm256_set1_ps(f32::NEG_INFINITY);
+    let mut m1 = _mm256_set1_ps(f32::NEG_INFINITY);
+    let mut i = 0;
+    while i + 16 <= n {
+        // SAFETY: i + 16 <= n
+        unsafe {
+            m0 = _mm256_max_ps(m0, _mm256_loadu_ps(row.as_ptr().add(i)));
+            m1 = _mm256_max_ps(m1, _mm256_loadu_ps(row.as_ptr().add(i + 8)));
+        }
+        i += 16;
+    }
+    let m = _mm256_max_ps(m0, m1);
+    let mut lanes = [0.0f32; 8];
+    // SAFETY: lanes 有 8 个 f32
+    unsafe { _mm256_storeu_ps(lanes.as_mut_ptr(), m) };
+    let mut best = lanes.into_iter().fold(f32::NEG_INFINITY, f32::max);
+    while i < n {
+        // SAFETY: i < n
+        best = best.max(unsafe { *row.get_unchecked(i) });
+        i += 1;
+    }
+    best
 }
 
 fn log_add_exp(a: f64, b: f64) -> f64 {

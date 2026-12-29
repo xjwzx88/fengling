@@ -9,7 +9,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         AssemblySpec, LanguageModelFiles, ModelDirs, Router, RouterConfig, assembly,
     };
     use qingjian_platform::pronunciations::ENGLISH_PRONUNCIATIONS_FILE;
-    use qingjian_platform::{Config, UserDirs};
+    use qingjian_platform::{Config, LogLevel, UserDirs};
     use std::path::PathBuf;
     if std::env::args().any(|arg| arg == "--version") {
         println!("qingjian-linux-server {}", env!("CARGO_PKG_VERSION"));
@@ -29,8 +29,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .max_log_files(7)
         .build(paths::log_dir())?;
     let (writer, _guard) = tracing_appender::non_blocking(appender);
+    let level = if config.general.log_level == LogLevel::Debug {
+        "debug"
+    } else {
+        "info"
+    };
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new(level));
     tracing_subscriber::fmt()
-        .with_env_filter("info")
+        .with_env_filter(filter)
         .with_ansi(false)
         .with_writer(writer)
         .init();

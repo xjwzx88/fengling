@@ -17,7 +17,7 @@ use std::time::Instant;
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{
-    Color, FontLibrary, FontSpec, RenderError, Scene, Stage, TextPainter, TextStyle,
+    Color, FontLibrary, FontSpec, Pixmap, RenderError, Scene, Stage, TextPainter, TextStyle,
 };
 
 use crate::MaterialBacking;
@@ -31,7 +31,7 @@ use build::Builder;
 pub(crate) use build::is_condition;
 pub use hit::{HitRegion, HitTarget, PanelHit, PreeditHit};
 pub use menu::MenuStyle;
-pub use rendered::Rendered;
+pub use rendered::{Rendered, RenderedMeta};
 pub use status::{RenderedStatus, StatusCell, StatusMode};
 
 /// 光学字号（点）：20 pt 以下 CoreText 给系统字体用的就是这一档。
@@ -130,6 +130,18 @@ impl Renderer {
         self.render_at(frame, layout, theme, scale, Instant::now())
     }
 
+    /// 缓冲复用版 [`Self::render`]：像素直接写入调用方持有的 `target`。
+    pub fn render_into(
+        &mut self,
+        frame: &Frame,
+        layout: Layout,
+        theme: &Theme,
+        scale: f32,
+        target: &mut Option<Pixmap>,
+    ) -> Result<RenderedMeta, RenderError> {
+        self.render_at_into(frame, layout, theme, scale, Instant::now(), target)
+    }
+
     /// 同 [`Self::render`]，时间由调用方给（测试用固定时刻）。
     pub fn render_at(
         &mut self,
@@ -139,6 +151,42 @@ impl Renderer {
         scale: f32,
         now: Instant,
     ) -> Result<Rendered, RenderError> {
+        let (scene, root, content) = self.build_window_scene(frame, layout, theme, scale)?;
+        // 排布变了位置不可比，不与上一帧配对过渡
+        let painted = self
+            .stage
+            .present(scene, root, content, layout as u64, scale, now)?;
+        Ok(Rendered::new(painted, self.hits.clone())
+            .with_material(self.material)
+            .with_preedit(self.preedit.clone()))
+    }
+
+    /// 缓冲复用版 [`Self::render_at`]：像素直接写入调用方持有的 `target`（同尺寸过渡帧零堆分配）。
+    pub fn render_at_into(
+        &mut self,
+        frame: &Frame,
+        layout: Layout,
+        theme: &Theme,
+        scale: f32,
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<RenderedMeta, RenderError> {
+        let (scene, root, content) = self.build_window_scene(frame, layout, theme, scale)?;
+        let meta =
+            self.stage
+                .present_into(scene, root, content, layout as u64, scale, now, target)?;
+        Ok(RenderedMeta::new(meta, self.hits.clone())
+            .with_material(self.material)
+            .with_preedit(self.preedit.clone()))
+    }
+
+    fn build_window_scene(
+        &mut self,
+        frame: &Frame,
+        layout: Layout,
+        theme: &Theme,
+        scale: f32,
+    ) -> Result<(Scene, NodeId, (f32, f32)), RenderError> {
         self.follow_locale(&frame.mode.locale);
         self.text().use_families(theme.families());
         self.stage.set_animations(theme.animations());
@@ -191,13 +239,7 @@ impl Renderer {
             }
             None => None,
         };
-        // 排布变了位置不可比，不与上一帧配对过渡
-        let painted = self
-            .stage
-            .present(scene, root, content, layout as u64, scale, now)?;
-        Ok(Rendered::new(painted, self.hits.clone())
-            .with_material(self.material)
-            .with_preedit(self.preedit.clone()))
+        Ok((scene, root, content))
     }
 
     /// 跟随系统的「减少动态效果」：开着时过渡直接跳到终点。
@@ -223,6 +265,28 @@ impl Renderer {
                 .with_material(self.material)
                 .with_preedit(self.preedit.clone())
         }))
+    }
+
+    /// 缓冲复用版 [`Self::tick_at`]：动画帧仅回写脏区像素到 `target`，零整帧堆分配。
+    pub fn tick_at_into(
+        &mut self,
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<RenderedMeta>, RenderError> {
+        let meta = self.stage.tick_at_into(now, target)?;
+        Ok(meta.map(|frame| {
+            RenderedMeta::new(frame, self.hits.clone())
+                .with_material(self.material)
+                .with_preedit(self.preedit.clone())
+        }))
+    }
+
+    /// 缓冲复用版 [`Self::tick`]。
+    pub fn tick_into(
+        &mut self,
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<RenderedMeta>, RenderError> {
+        self.tick_at_into(Instant::now(), target)
     }
 
     /// 同 [`Self::tick_at`]，用当前时间。

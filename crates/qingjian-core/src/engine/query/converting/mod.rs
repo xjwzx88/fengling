@@ -102,7 +102,9 @@ impl Engine {
                     mode: gen_mode,
                     clean: gen_clean,
                     model_keys,
-                } = self.generated_sentence_candidates(best, keys, !typos, tail_empty, &sentences);
+                } = self.generated_sentence_candidates(
+                    best, keys, !typos, tail_empty, items, position, &sentences,
+                );
                 let mut sentences = sentences;
                 let corrected_alternate =
                     self.take_shuangpin_corrected(&mut sentences, !generated.is_empty());

@@ -7,7 +7,7 @@
 
 mod kind;
 
-use std::collections::HashMap;
+use foldhash::HashMap;
 use std::sync::LazyLock;
 
 use crate::parser::{self, SYLLABLES};

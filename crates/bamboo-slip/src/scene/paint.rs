@@ -470,7 +470,7 @@ impl Scene {
                 rect.2 + reach * 2.0,
                 rect.3 + reach * 2.0,
             );
-            let drop_skip = opaque_interior(visual, rect);
+            let drop_skip = opaque_interior(visual, rect, shadows.as_deref_mut());
             for kind in [EffectKind::DropShadow, EffectKind::InnerShadow]
                 .into_iter()
                 .filter(|_| shown)

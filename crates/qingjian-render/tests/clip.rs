@@ -53,3 +53,53 @@ fn clipped_frame_keeps_far_decorations_out_of_the_window() {
     assert!(clipped < 500, "裁剪后窗口不为框外的装饰变宽：{clipped}");
     assert!(!clipped_red, "裁剪后框外的红点不画");
 }
+
+#[test]
+fn render_at_into_and_tick_at_into_reuse_pixmap_bit_exact() {
+    use std::time::{Duration, Instant};
+
+    let Ok(library) = FontLibrary::system("zh-CN") else {
+        eprintln!("没有系统字体，跳过");
+        return;
+    };
+    let theme = theme(true);
+    let frame = scenes::nihao();
+    let t0 = Instant::now();
+    let t1 = t0 + Duration::from_millis(120);
+
+    let mut ref_renderer = Renderer::new(library);
+    let ref_first = ref_renderer
+        .render_at(&frame, Layout::Horizontal, &theme, 1.0, t0)
+        .unwrap();
+    let ref_tick = ref_renderer.tick_at(t1).unwrap();
+
+    let Ok(library2) = FontLibrary::system("zh-CN") else {
+        return;
+    };
+    let mut reuse_renderer = Renderer::new(library2);
+    let mut target = None;
+    let first_meta = reuse_renderer
+        .render_at_into(&frame, Layout::Horizontal, &theme, 1.0, t0, &mut target)
+        .unwrap();
+    let first_pix = target.as_ref().expect("target allocated");
+    assert_eq!(first_pix.data(), ref_first.pixmap.data());
+    assert_eq!(first_meta.frame.content_width, ref_first.content_width);
+    assert_eq!(first_meta.frame.content_height, ref_first.content_height);
+    let ptr_before = first_pix.data().as_ptr();
+
+    let tick_meta = reuse_renderer.tick_at_into(t1, &mut target).unwrap();
+    assert_eq!(tick_meta.is_some(), ref_tick.is_some());
+    if let Some(ref_tick) = ref_tick {
+        let tick_pix = target.as_ref().expect("target reused");
+        assert_eq!(
+            tick_pix.data().as_ptr(),
+            ptr_before,
+            "同尺寸动画帧应复用底层缓冲"
+        );
+        assert_eq!(
+            tick_pix.data(),
+            ref_tick.pixmap.data(),
+            "缓冲复用结果应与全量帧逐像素一致"
+        );
+    }
+}

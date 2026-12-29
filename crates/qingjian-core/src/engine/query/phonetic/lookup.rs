@@ -1,6 +1,6 @@
 //! 拼音查词第二阶段：逐切分流式查词、前缀枚举与流式有界预选。
 
-use std::collections::{HashMap, HashSet};
+use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
 use std::time::{Duration, Instant};
 
 use qingjian_dictionary::{Match, canonical_syllable};

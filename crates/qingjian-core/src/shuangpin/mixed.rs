@@ -53,17 +53,18 @@ impl Layout {
                     }
                     continue;
                 }
-                // 双拼：两键一个完整音节
-                if let Some(second) = chars.get(index + 1).copied().filter(|c| *c != '\'')
-                    && let Some(pinyin) = self.pair(first, second, fuzzy)
-                {
-                    let mut next = path.clone();
-                    next.push(Unit {
-                        keys: [first, second].iter().collect(),
-                        pinyin,
-                        complete: true,
-                    });
-                    push_state(&mut states[index + 2], next);
+                // 双拼：两键一个完整音节（同码多读音一并展开）
+                if let Some(second) = chars.get(index + 1).copied().filter(|c| *c != '\'') {
+                    let pair_keys: String = [first, second].iter().collect();
+                    for pinyin in self.pairs(first, second, fuzzy) {
+                        let mut next = path.clone();
+                        next.push(Unit {
+                            keys: pair_keys.clone(),
+                            pinyin,
+                            complete: true,
+                        });
+                        push_state(&mut states[index + 2], next);
+                    }
                 }
                 // 全拼：一到六个字母一个音节（最后一个位置允许没打完的前缀）
                 let mut end = index;

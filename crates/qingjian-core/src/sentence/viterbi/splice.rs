@@ -36,7 +36,7 @@ pub(super) fn spliced(
             previous: Some(previous),
             earlier,
         };
-        transition_log_prob(model, personal, context, &node.text, node.fallback)
+        transition_log_prob(model, personal, context, node.word.text(), node.fallback)
     };
     let mut picks: Vec<(f64, f64, usize, usize, usize)> = Vec::new();
     for (j, pair) in chain.windows(2).enumerate() {
@@ -49,9 +49,9 @@ pub(super) fn spliced(
         let dynamic_steps = |index: usize| {
             let alt = &nodes[boundary][index];
             let earlier = predecessor_context(nodes, boundary, index).earlier;
-            let mut dynamic = transition(&alt.text, earlier, next);
+            let mut dynamic = transition(alt.word.text(), earlier, next);
             if let Some(after) = after {
-                dynamic += transition(&next.text, Some(&alt.text), after);
+                dynamic += transition(next.word.text(), Some(alt.word.text()), after);
             }
             dynamic
         };
@@ -92,11 +92,12 @@ pub(super) fn spliced(
             let mut text = String::new();
             let mut syllables = Vec::new();
             for node in combined {
-                text.push_str(&node.text);
-                syllables.extend(node.syllables.iter().cloned());
+                let word_text = node.word.text();
+                text.push_str(word_text);
+                node.word.push_syllables_into(&mut syllables);
                 words.push(SentenceWord {
-                    text: node.text.clone(),
-                    syllables: node.syllables.clone(),
+                    text: word_text.to_owned(),
+                    syllables: node.word.syllables_owned(),
                     placeholder: node.placeholder,
                 });
             }

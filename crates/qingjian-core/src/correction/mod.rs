@@ -49,16 +49,27 @@ pub fn unlikely_pinyin(best: Option<&Segmentation>, tail: &str) -> bool {
 
 /// `text` 能否切成每个音节都完整的拼音；能就返回音节最少的那种切分。
 pub fn complete_segmentation(text: &str) -> Option<Segmentation> {
-    parser::segment(text)
-        .ok()?
-        .into_iter()
-        .find(|s| s.incomplete_count() == 0)
+    parser::best_complete_segmentation(text)
 }
 
 /// `text` 能否切成「每个音节都完整，或只有末尾一个没敲完」的拼音，按解析器的偏好取第一种：
 /// `mingt` → `ming t…`，`mingtia` → `ming tia…`（不是 `ming ti a`，正常敲到这里也是这么切的）。
 /// 末尾没敲完时至少要有一个完整音节在前，整段都是残缺的不算。
 pub fn loose_segmentation(text: &str) -> Option<Segmentation> {
+    // 只有「前段完全可切 + 末尾 1..5 字母是合法声母或音节真前缀」才可能存在残尾切分：
+    // 存在残尾切分时走 parser::segment 保留音节数优先排序（如 `mingtia` 选 2 音节 `ming'tia` 而非 3 音节 `ming'ti'a`）；
+    // 不存在残尾切分时直接走 O(n) 最优完整切分，彻底省去无效换位的多路径搜索。
+    let n = text.len();
+    let max_tail = (parser::MAX_SYLLABLE_LEN - 1).min(n.saturating_sub(1));
+    let has_loose_split = (1..=max_tail).any(|tail_len| {
+        let split = n - tail_len;
+        let tail = &text[split..];
+        (parser::is_syllable_prefix(tail) || parser::INITIALS.contains(&tail))
+            && parser::is_fully_segmentable(&text[..split])
+    });
+    if !has_loose_split {
+        return parser::best_complete_segmentation(text);
+    }
     parser::segment(text).ok()?.into_iter().find(|s| {
         s.incomplete_count() == 0
             || (s.syllables.len() >= 2 && s.incomplete_count() == 1 && s.last_is_partial())
@@ -101,11 +112,240 @@ fn can_reach_valid_pinyin_in_one_edit(input: &str) -> bool {
 }
 
 /// `input` 的全部候选纠正：一处编辑之后能完整切分的变体，顺序同 [`variants`]（换位最先）。
+///
+/// 利用前后缀可达表（`prefix_ok` / `suffix_ok`）与栈上切片校验，在 O(1) 内跳过不可能构成合法音节的编辑位置，
+/// 避免为上千个无效变体分配 `String` 或重跑整串切分，与穷举 [`variants`] 结果严格等价。
 pub fn candidates(input: &str) -> Vec<Correction> {
     if !eligible(input) || !can_reach_valid_pinyin_in_one_edit(input) {
         return Vec::new();
     }
-    candidates_from(input, variants(input))
+    let bytes = input.as_bytes();
+    let n = bytes.len();
+
+    let mut prefix_ok = [false; MAX_LETTERS + 1];
+    prefix_ok[0] = true;
+    for start in 0..n {
+        if !prefix_ok[start] {
+            continue;
+        }
+        let max_len = parser::MAX_SYLLABLE_LEN.min(n - start);
+        for len in 1..=max_len {
+            if parser::is_syllable(&input[start..start + len]) {
+                prefix_ok[start + len] = true;
+            }
+        }
+    }
+
+    let mut suffix_ok = [false; MAX_LETTERS + 1];
+    suffix_ok[n] = true;
+    for start in (0..n).rev() {
+        let max_len = parser::MAX_SYLLABLE_LEN.min(n - start);
+        for len in 1..=max_len {
+            if suffix_ok[start + len] && parser::is_syllable(&input[start..start + len]) {
+                suffix_ok[start] = true;
+                break;
+            }
+        }
+    }
+
+    let mut found: Vec<Correction> = Vec::new();
+    let mut buf = [0u8; MAX_LETTERS + 1];
+    let mut syl = [0u8; parser::MAX_SYLLABLE_LEN];
+
+    // 1. 相邻换位（至多 n-1 个，允许末尾音节没敲完）
+    for i in 0..n.saturating_sub(1) {
+        if bytes[i] == bytes[i + 1] {
+            continue;
+        }
+        buf[..n].copy_from_slice(bytes);
+        buf.swap(i, i + 1);
+        let cand = std::str::from_utf8(&buf[..n]).expect("ascii");
+        if let Some(segmentation) = loose_segmentation(cand) {
+            found.push(Correction {
+                original: input.to_owned(),
+                corrected: cand.to_owned(),
+                edit: Edit::Transpose {
+                    index: i,
+                    first: bytes[i] as char,
+                    second: bytes[i + 1] as char,
+                },
+                segmentation,
+            });
+        }
+    }
+
+    // 2. 替换：修改第 i 位后能完整切分 ⇔ 存在 L <= i < R、R - L <= 6 使 prefix_ok[L] && suffix_ok[R] && cand[L..R] 是合法音节
+    for i in 0..n {
+        let l_min = (i + 1).saturating_sub(parser::MAX_SYLLABLE_LEN);
+        let mut windows = [(0usize, 0usize); 36];
+        let mut w_count = 0usize;
+        for (l, &p_ok) in prefix_ok.iter().enumerate().take(i + 1).skip(l_min) {
+            if !p_ok {
+                continue;
+            }
+            let r_max = (l + parser::MAX_SYLLABLE_LEN).min(n);
+            for (r, &s_ok) in suffix_ok.iter().enumerate().take(r_max + 1).skip(i + 1) {
+                if s_ok {
+                    windows[w_count] = (l, r);
+                    w_count += 1;
+                }
+            }
+        }
+        if w_count == 0 {
+            continue;
+        }
+        buf[..n].copy_from_slice(bytes);
+        for letter in b'a'..=b'z' {
+            if letter == bytes[i] {
+                continue;
+            }
+            let mut hit = false;
+            for &(l, r) in &windows[..w_count] {
+                let len = r - l;
+                syl[..len].copy_from_slice(&bytes[l..r]);
+                syl[i - l] = letter;
+                let s = std::str::from_utf8(&syl[..len]).expect("ascii");
+                if parser::is_syllable(s) {
+                    hit = true;
+                    break;
+                }
+            }
+            if !hit {
+                continue;
+            }
+            buf[i] = letter;
+            let cand = std::str::from_utf8(&buf[..n]).expect("ascii");
+            if let Some(segmentation) = complete_segmentation(cand) {
+                found.push(Correction {
+                    original: input.to_owned(),
+                    corrected: cand.to_owned(),
+                    edit: Edit::Substitute {
+                        index: i,
+                        from: bytes[i] as char,
+                    },
+                    segmentation,
+                });
+            }
+        }
+    }
+
+    // 3. 删除：删掉第 i 位后能完整切分 ⇔ prefix_ok[i] && suffix_ok[i+1]，或存在跨过 i 的单音节 [L, R)
+    for i in 0..n {
+        let mut hit = prefix_ok[i] && suffix_ok[i + 1];
+        if !hit {
+            let l_min = i.saturating_sub(parser::MAX_SYLLABLE_LEN - 1);
+            'del: for (l, &p_ok) in prefix_ok.iter().enumerate().take(i).skip(l_min) {
+                if !p_ok {
+                    continue;
+                }
+                let r_max = (l + parser::MAX_SYLLABLE_LEN + 1).min(n);
+                for (r, &s_ok) in suffix_ok.iter().enumerate().take(r_max + 1).skip(i + 2) {
+                    if !s_ok {
+                        continue;
+                    }
+                    let left_len = i - l;
+                    let right_len = r - (i + 1);
+                    let len = left_len + right_len;
+                    syl[..left_len].copy_from_slice(&bytes[l..i]);
+                    syl[left_len..len].copy_from_slice(&bytes[i + 1..r]);
+                    let s = std::str::from_utf8(&syl[..len]).expect("ascii");
+                    if parser::is_syllable(s) {
+                        hit = true;
+                        break 'del;
+                    }
+                }
+            }
+        }
+        if !hit {
+            continue;
+        }
+        buf[..i].copy_from_slice(&bytes[..i]);
+        buf[i..n - 1].copy_from_slice(&bytes[i + 1..]);
+        let cand = std::str::from_utf8(&buf[..n - 1]).expect("ascii");
+        if let Some(segmentation) = complete_segmentation(cand) {
+            found.push(Correction {
+                original: input.to_owned(),
+                corrected: cand.to_owned(),
+                edit: Edit::Delete {
+                    index: i,
+                    removed: bytes[i] as char,
+                },
+                segmentation,
+            });
+        }
+    }
+
+    // 4. 插入：在第 i 位插入后能完整切分 ⇔ 存在 L <= i <= R、R + 1 - L <= 6 使 prefix_ok[L] && suffix_ok[R] && 新音节合法
+    for i in 0..=n {
+        let l_min = (i + 1).saturating_sub(parser::MAX_SYLLABLE_LEN);
+        let mut windows = [(0usize, 0usize); 36];
+        let mut w_count = 0usize;
+        for (l, &p_ok) in prefix_ok.iter().enumerate().take(i + 1).skip(l_min) {
+            if !p_ok {
+                continue;
+            }
+            let r_max = (l + parser::MAX_SYLLABLE_LEN - 1).min(n);
+            for (r, &s_ok) in suffix_ok.iter().enumerate().take(r_max + 1).skip(i) {
+                if s_ok {
+                    windows[w_count] = (l, r);
+                    w_count += 1;
+                }
+            }
+        }
+        if w_count == 0 {
+            continue;
+        }
+        buf[..i].copy_from_slice(&bytes[..i]);
+        buf[i + 1..n + 1].copy_from_slice(&bytes[i..]);
+        for letter in b'a'..=b'z' {
+            let mut hit = false;
+            for &(l, r) in &windows[..w_count] {
+                let left_len = i - l;
+                let right_len = r - i;
+                let len = left_len + 1 + right_len;
+                syl[..left_len].copy_from_slice(&bytes[l..i]);
+                syl[left_len] = letter;
+                syl[left_len + 1..len].copy_from_slice(&bytes[i..r]);
+                let s = std::str::from_utf8(&syl[..len]).expect("ascii");
+                if parser::is_syllable(s) {
+                    hit = true;
+                    break;
+                }
+            }
+            if !hit {
+                continue;
+            }
+            buf[i] = letter;
+            let cand = std::str::from_utf8(&buf[..n + 1]).expect("ascii");
+            if let Some(segmentation) = complete_segmentation(cand) {
+                found.push(Correction {
+                    original: input.to_owned(),
+                    corrected: cand.to_owned(),
+                    edit: Edit::Insert { index: i },
+                    segmentation,
+                });
+            }
+        }
+    }
+
+    filter_settled(found)
+}
+
+fn filter_settled(found: Vec<Correction>) -> Vec<Correction> {
+    let settled = found.iter().any(|c| {
+        c.segmentation.incomplete_count() == 0
+            && c.segmentation.syllables.len() >= 2
+            && !trailing_single_letter(Some(&c.segmentation))
+            && !c.edit.touches_last_letter(c.corrected.len())
+    });
+    if settled {
+        found
+            .into_iter()
+            .filter(|c| c.segmentation.incomplete_count() == 0)
+            .collect()
+    } else {
+        found
+    }
 }
 
 /// 只试相邻换位的候选纠正（末尾单字母那种「像话但可疑」的输入用，变体只有 n−1 个，每键都试得起）。
@@ -297,5 +537,26 @@ mod tests {
         // 常规错拼正常放行
         assert!(can_reach_valid_pinyin_in_one_edit("nihooma"));
         assert!(can_reach_valid_pinyin_in_one_edit("migntia"));
+    }
+
+    #[test]
+    fn fast_candidates_match_exhaustive_variants_exactly() {
+        for input in [
+            "nihoama",
+            "nihooma",
+            "mignt",
+            "migntia",
+            "keyyi",
+            "weti",
+            "yiwne",
+            "zehg",
+            "zhxng",
+            "woxigngxuexi",
+            "jintiantianqizhenhhao",
+        ] {
+            let fast = candidates(input);
+            let brute = candidates_from(input, variants(input));
+            assert_eq!(fast, brute, "mismatch on {input}");
+        }
     }
 }

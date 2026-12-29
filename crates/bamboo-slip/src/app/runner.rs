@@ -4,9 +4,10 @@
 use std::time::{Duration, Instant};
 
 use super::App;
+use crate::Pixmap;
 use crate::error::RenderError;
 use crate::fonts::FontLibrary;
-use crate::stage::{Painted, Stage};
+use crate::stage::{FrameMeta, Painted, Stage};
 use crate::ui::{Event, Interaction, Key, TouchEvent, TouchPhase, Ui};
 
 /// 输入框光标亮、灭各多久（同 Windows 默认的闪烁间隔）。
@@ -167,16 +168,35 @@ impl<A: App> Runner<A> {
         size: (u32, u32),
         now: Instant,
     ) -> Result<Option<Painted>, RenderError> {
+        self.sync_caret_blink(now);
+        if self.stale {
+            return self.rebuild(scale, size, now).map(Some);
+        }
+        self.stage.tick_at(now)
+    }
+
+    /// 缓冲复用版 [`Self::frame`]：复写调用方持有的位图（动画帧仅回写脏区，零整帧堆分配）。
+    pub fn frame_into(
+        &mut self,
+        scale: f32,
+        size: (u32, u32),
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<FrameMeta>, RenderError> {
+        self.sync_caret_blink(now);
+        if self.stale {
+            return self.rebuild_into(scale, size, now, target).map(Some);
+        }
+        self.stage.tick_at_into(now, target)
+    }
+
+    fn sync_caret_blink(&mut self, now: Instant) {
         let visible = self.active && self.beats(now).is_multiple_of(2);
         if visible != self.interaction.caret_visible() {
             self.interaction.set_caret_visible(visible);
             // 没有输入框时这个状态没人看，不为它重建
             self.stale |= self.interaction.text_target().is_some();
         }
-        if self.stale {
-            return self.rebuild(scale, size, now).map(Some);
-        }
-        self.stage.tick_at(now)
     }
 
     /// 按当前状态整棵重建并画。
@@ -186,6 +206,28 @@ impl<A: App> Runner<A> {
         size: (u32, u32),
         now: Instant,
     ) -> Result<Painted, RenderError> {
+        let (scene, root, content, compat) = self.build_scene(scale, size)?;
+        self.stage.present(scene, root, content, compat, scale, now)
+    }
+
+    /// 缓冲复用版 [`Self::rebuild`]。
+    pub fn rebuild_into(
+        &mut self,
+        scale: f32,
+        size: (u32, u32),
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<FrameMeta, RenderError> {
+        let (scene, root, content, compat) = self.build_scene(scale, size)?;
+        self.stage
+            .present_into(scene, root, content, compat, scale, now, target)
+    }
+
+    fn build_scene(
+        &mut self,
+        scale: f32,
+        size: (u32, u32),
+    ) -> Result<(crate::Scene, crate::taffy::NodeId, (f32, f32), u64), RenderError> {
         let start = Instant::now();
         self.stale = false;
         // 布局挪动可能让指针换了元素，悬停状态变了要按新状态再建一次；再变也不追了，下次事件会改正
@@ -228,6 +270,6 @@ impl<A: App> Runner<A> {
         // 窗口大小变了位置不可比，不过渡；滚动挪动的也不可比：内容整体平移不该一个个节点滑过去
         let compat = ((u64::from(size.0) << 32) | u64::from(size.1))
             ^ self.interaction.scroll_generation().rotate_left(17);
-        self.stage.present(scene, root, content, compat, scale, now)
+        Ok((scene, root, content, compat))
     }
 }

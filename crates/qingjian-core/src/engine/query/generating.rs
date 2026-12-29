@@ -1,6 +1,6 @@
 //! 让模型直接按按键生成的整句候选：接了生成器（含章·通变）时整句以它为主，否则只在词图读不通整段时兜底。
 
-use crate::engine::{GENERATED_LEAD_MIN_SYLLABLES, MIN_GENERATED_LETTERS};
+use crate::engine::{GENERATED_LEAD_MIN_SYLLABLES, Learner, MIN_GENERATED_LETTERS};
 use crate::sentence::{self, GenerationMode};
 use crate::{Candidate, CandidateKind, Engine, Segmentation};
 
@@ -82,12 +82,15 @@ impl Engine {
     ///
     /// 双拼 / 注音的按键不是模型训练时见过的那套字母：只在接了生成器、整段干净解完（没有句末英文、
     /// 没纠错、没有残缺音节）时，把解码后的全拼串送给生成器；没接生成器时不走。
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::engine) fn generated_sentence_candidates(
         &self,
         best: &Segmentation,
         keys: &str,
         corrected: bool,
         tail_empty: bool,
+        items: &[Candidate],
+        position: usize,
         sentences: &[Candidate],
     ) -> GeneratedSentences {
         let generator = self.generates_sentences();
@@ -161,9 +164,34 @@ impl Engine {
                 score,
             ));
         }
-        // 异步打分器还没生成出来：把词图整句一并记下补分，生成结果回来那次查询就能直接联合排序
+        // 异步打分器还没生成出来：按与 `fuse_generated_and_lattice` 完全一致的口径把会进入联合排序的
+        // 词图整句（或未学过的单整词）一并记下补分，生成结果回来那次查询就能直接与同步结果对齐。
         if candidates.is_empty() && clean && generator && !self.language_model.is_empty() {
-            let texts: Vec<&str> = sentences.iter().map(|c| c.text.as_str()).collect();
+            let target_len = best.syllables.len();
+            let mut texts: Vec<&str> = Vec::new();
+            if sentences.is_empty() {
+                if lead
+                    && position < items.len()
+                    && items[position].kind == CandidateKind::Chinese
+                    && items[position].syllables.len() == target_len
+                    && self.learner.weight(&items[position].text) == 0
+                    && !self.is_user_word(&items[position])
+                {
+                    texts.push(items[position].text.as_str());
+                }
+            } else {
+                let skip_head = usize::from(!lead);
+                let head_text = (!lead).then(|| sentences[0].text.as_str());
+                for s in sentences.iter().skip(skip_head) {
+                    if head_text == Some(s.text.as_str())
+                        || items.iter().any(|c| c.text == s.text)
+                        || texts.contains(&s.text.as_str())
+                    {
+                        continue;
+                    }
+                    texts.push(s.text.as_str());
+                }
+            }
             self.prefetch_p2c_scores(&model_keys, mode, &texts);
         }
         GeneratedSentences {

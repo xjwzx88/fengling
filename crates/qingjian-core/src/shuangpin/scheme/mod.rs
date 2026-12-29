@@ -131,6 +131,11 @@ impl Scheme {
         self.layout().syllable(first, second)
     }
 
+    /// 见 [`Layout::syllables`]。
+    pub fn syllables(self, first: char, second: char) -> Vec<String> {
+        self.layout().syllables(first, second)
+    }
+
     /// 见 [`Layout::encode`]。
     pub fn encode(self, syllable: &str) -> Option<[char; 2]> {
         self.layout().encode(syllable)
@@ -139,6 +144,11 @@ impl Scheme {
     /// 见 [`Layout::decode`]。
     pub fn decode(self, keys: &str) -> Decoded {
         self.layout().decode(keys)
+    }
+
+    /// 见 [`Layout::decode_all`]。
+    pub fn decode_all(self, keys: &str) -> Vec<Decoded> {
+        self.layout().decode_all(keys)
     }
 
     /// 见 [`Layout::decode_mixed`]。

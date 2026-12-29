@@ -3,12 +3,15 @@
 //! 状态只按前一个词分（束宽内），个人三元要的前二词取前驱节点的回指（它那条最优路径上的前一个词）：
 //! 不扩状态，代价是三元上下文是近似的，个人数据量下够用。
 
+use std::sync::Arc;
+
+use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
 use qingjian_dictionary::{Match, SyllablePattern};
 
 use super::{
     Context, Conversion, EMITTED_SPAN_POOL, LanguageModel, MAX_WORD_SYLLABLES, MIN_PARTIAL_LETTERS,
     NBEST_HISTORIES, Personal, SECONDARY_PENALTY, SearchInput, SearchLimits, SentenceWord,
-    SpanCache, SpanWord, TONE_PENALTY, fallback_log_prob, kept_hits, reading_cost,
+    SpanCache, SpanWord, TONE_PENALTY, fallback_log_prob, kept_hit_indices_into, reading_cost,
     transition_log_prob,
 };
 use crate::ranking::path_weight_bonus;
@@ -29,16 +32,47 @@ const UNKNOWN_LOG_PROB: f64 = -30.0;
 /// 除一处外都与最优路径同字，选词模型整组打分时等于给最优路径多投几票，没上文时首选反而掉。
 const MIN_SPLICED_SYLLABLES: usize = 13;
 
+/// Viterbi 内部节点持有的词引用：直接共享 `SpanCache` 里的 `Arc<[SpanWord]>`，避免每个路径节点克隆 `String` 和 `Vec<String>`。
+pub(super) enum NodeWord {
+    Empty,
+    Cached { hits: Arc<[SpanWord]>, index: usize },
+    Placeholder(Arc<str>),
+}
+
+impl NodeWord {
+    #[inline]
+    pub(super) fn text(&self) -> &str {
+        match self {
+            Self::Empty => "",
+            Self::Cached { hits, index } => hits[*index].text.as_str(),
+            Self::Placeholder(text) => text.as_ref(),
+        }
+    }
+
+    pub(super) fn push_syllables_into(&self, out: &mut Vec<String>) {
+        match self {
+            Self::Empty => {}
+            Self::Cached { hits, index } => out.extend(hits[*index].syllables.iter().cloned()),
+            Self::Placeholder(text) => out.push(text.to_string()),
+        }
+    }
+
+    pub(super) fn syllables_owned(&self) -> Vec<String> {
+        match self {
+            Self::Empty => Vec::new(),
+            Self::Cached { hits, index } => hits[*index].syllables.clone(),
+            Self::Placeholder(text) => vec![text.to_string()],
+        }
+    }
+}
+
 /// 一条部分路径的末尾节点。
 struct Node {
     /// 这个词从第几个音节开始。
     start: usize,
 
-    /// 词。
-    text: String,
-
-    /// 词的音节。
-    syllables: Vec<String>,
+    /// 词与音节（零拷贝共享缓存切片）。
+    word: NodeWord,
 
     /// 到此为止的累计得分。
     score: f64,
@@ -163,8 +197,7 @@ where
     let mut nodes: Vec<Vec<Node>> = (0..=n).map(|_| Vec::new()).collect();
     nodes[0].push(Node {
         start: 0,
-        text: String::new(),
-        syllables: Vec::new(),
+        word: NodeWord::Empty,
         score: 0.0,
         back: 0,
         placeholder: false,
@@ -173,6 +206,8 @@ where
         word_id: None,
         history: None,
     });
+    let mut pred_buf: Vec<(f64, usize)> = Vec::new();
+    let mut kept_indices: Vec<usize> = Vec::new();
     for start in 0..n {
         prune(&mut nodes[start], limits.beam_width, histories);
         if nodes[start].is_empty() {
@@ -213,7 +248,10 @@ where
             };
             if !hits.is_empty() {
                 any = true;
-                for (_, hit) in kept_hits(&hits, limit, start, input.emission) {
+                kept_indices.clear();
+                kept_hit_indices_into(&hits, limit, start, input.emission, &mut kept_indices);
+                for &rank in &kept_indices {
+                    let hit = &hits[rank];
                     let bonus = path_weight_bonus((input.weight)(&hit.text), end - start);
                     let fallback =
                         fallback_log_prob(&hit.text, hit.frequency, hit.secondary, log_total);
@@ -238,8 +276,10 @@ where
                         let penalty = nodes[start][back].penalty + hit.penalty;
                         nodes[end].push(Node {
                             start,
-                            text: hit.text.clone(),
-                            syllables: hit.syllables.clone(),
+                            word: NodeWord::Cached {
+                                hits: Arc::clone(&hits),
+                                index: rank,
+                            },
                             score: score + delta,
                             back,
                             placeholder: false,
@@ -249,7 +289,7 @@ where
                             history: None,
                         });
                     } else {
-                        for (score, back) in predecessors(
+                        predecessors_into(
                             &nodes,
                             start,
                             &hit.text,
@@ -259,12 +299,16 @@ where
                             input.personal,
                             fallback,
                             histories,
-                        ) {
+                            &mut pred_buf,
+                        );
+                        for &(score, back) in &pred_buf {
                             let penalty = nodes[start][back].penalty + hit.penalty;
                             nodes[end].push(Node {
                                 start,
-                                text: hit.text.clone(),
-                                syllables: hit.syllables.clone(),
+                                word: NodeWord::Cached {
+                                    hits: Arc::clone(&hits),
+                                    index: rank,
+                                },
                                 score: score + delta,
                                 back,
                                 placeholder: false,
@@ -302,8 +346,7 @@ where
             };
             nodes[start + 1].push(Node {
                 start,
-                text: text.to_owned(),
-                syllables: vec![text.to_owned()],
+                word: NodeWord::Placeholder(Arc::from(text)),
                 score,
                 back,
                 placeholder: true,
@@ -331,7 +374,7 @@ where
     if histories > 1 && n >= MIN_SPLICED_SYLLABLES {
         paths.extend(splice::spliced(&nodes, n, k, input.model, input.personal));
         paths.sort_by(|a, b| b.score.total_cmp(&a.score));
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::with_capacity(paths.len());
         paths.retain(|p| seen.insert(p.text.clone()));
         diverse::spread(&mut paths);
         paths.truncate(k);
@@ -352,11 +395,11 @@ fn path_static_score<'a>(
             UNKNOWN_LOG_PROB
         } else {
             model
-                .log_prob(previous, &node.text)
+                .log_prob(previous, node.word.text())
                 .unwrap_or(node.fallback)
         };
         static_score += step;
-        previous = Some(node.text.as_str());
+        previous = Some(node.word.text());
     }
     static_score
 }
@@ -383,11 +426,12 @@ fn backtrack(
     let mut text = String::new();
     let mut syllables = Vec::new();
     for node in chain {
-        text.push_str(&node.text);
-        syllables.extend(node.syllables.iter().cloned());
+        let word_text = node.word.text();
+        text.push_str(word_text);
+        node.word.push_syllables_into(&mut syllables);
         words.push(SentenceWord {
-            text: node.text.clone(),
-            syllables: node.syllables.clone(),
+            text: word_text.to_owned(),
+            syllables: node.word.syllables_owned(),
             placeholder: node.placeholder,
         });
     }
@@ -578,7 +622,7 @@ fn node_transition(
 /// 在 `nodes[start]` 的前驱里挑让 `word` 得分最高的前 `histories` 条，按得分降序返回 (累计得分, 前驱下标)。
 /// 转移概率先问静态模型（不认识就用词库兜底值），再与个人 n-gram 插值；前二词是前驱自己的前驱（回指）。
 #[allow(clippy::too_many_arguments)]
-fn predecessors(
+fn predecessors_into(
     nodes: &[Vec<Node>],
     start: usize,
     word: &str,
@@ -588,9 +632,11 @@ fn predecessors(
     personal: Personal<'_>,
     fallback: f64,
     histories: usize,
-) -> Vec<(f64, usize)> {
+    out: &mut Vec<(f64, usize)>,
+) {
+    out.clear();
     if histories == 1 {
-        return vec![best_predecessor(
+        out.push(best_predecessor(
             nodes,
             start,
             word,
@@ -599,28 +645,26 @@ fn predecessors(
             model,
             personal,
             fallback,
-        )];
+        ));
+        return;
     }
-    let mut all: Vec<(f64, usize)> = (0..nodes[start].len())
-        .map(|index| {
-            let score = nodes[start][index].score
-                + node_transition(
-                    nodes,
-                    start,
-                    index,
-                    word,
-                    word_id,
-                    supports_ids,
-                    model,
-                    personal,
-                    fallback,
-                );
-            (score, index)
-        })
-        .collect();
-    all.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    all.truncate(histories);
-    all
+    out.extend((0..nodes[start].len()).map(|index| {
+        let score = nodes[start][index].score
+            + node_transition(
+                nodes,
+                start,
+                index,
+                word,
+                word_id,
+                supports_ids,
+                model,
+                personal,
+                fallback,
+            );
+        (score, index)
+    }));
+    out.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    out.truncate(histories);
 }
 
 /// `nodes[start][index]` 作前驱时的上下文：前词是它，前二词是它的回指。
@@ -630,8 +674,8 @@ fn predecessor_context(nodes: &[Vec<Node>], start: usize, index: usize) -> Conte
     }
     let previous = &nodes[start][index];
     Context {
-        previous: Some(previous.text.as_str()),
-        earlier: (previous.start > 0).then(|| nodes[previous.start][previous.back].text.as_str()),
+        previous: Some(previous.word.text()),
+        earlier: (previous.start > 0).then(|| nodes[previous.start][previous.back].word.text()),
     }
 }
 
@@ -678,21 +722,26 @@ fn prune(nodes: &mut Vec<Node>, beam_width: usize, histories: usize) {
     });
     let limit = beam_width * histories;
     if histories > 1 {
-        let mut seen: std::collections::HashMap<(usize, String), usize> =
-            std::collections::HashMap::with_capacity(limit.min(nodes.len()));
+        let mut seen: HashMap<(usize, &str), usize> =
+            HashMap::with_capacity(limit.min(nodes.len()));
+        let mut keep_flags = vec![false; nodes.len()];
         let mut kept = 0usize;
-        nodes.retain(|node| {
+        for (idx, node) in nodes.iter().enumerate() {
             if kept >= limit {
-                return false;
+                break;
             }
-            let count = seen.entry((node.start, node.text.clone())).or_default();
+            let count = seen.entry((node.start, node.word.text())).or_default();
             *count += 1;
             if *count <= histories {
+                keep_flags[idx] = true;
                 kept += 1;
-                true
-            } else {
-                false
             }
+        }
+        let mut idx = 0usize;
+        nodes.retain(|_| {
+            let keep = keep_flags[idx];
+            idx += 1;
+            keep
         });
     } else {
         nodes.truncate(limit);

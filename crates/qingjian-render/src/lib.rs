@@ -28,8 +28,8 @@ pub use layout::Layout;
 pub use material::{Material, MaterialBacking};
 pub use panel::{PanelCell, PanelFrame, PanelTranslate};
 pub use renderer::{
-    HitRegion, HitTarget, MenuStyle, PanelHit, PreeditHit, Rendered, RenderedStatus, Renderer,
-    StatusCell, StatusMode,
+    HitRegion, HitTarget, MenuStyle, PanelHit, PreeditHit, Rendered, RenderedMeta, RenderedStatus,
+    Renderer, StatusCell, StatusMode,
 };
 pub use theme::PanelCorners;
 pub use theme::{

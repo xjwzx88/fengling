@@ -3,7 +3,7 @@
 //! 条目全拼进一块文字缓冲，`bounds` 记每条的起点，词只记自己那几条的序号区间（每个 emoji 一个 `String` 的话，
 //! 小分配的开销是内容本身的十几倍）。合并、筛选只在启动时做，拆回列表做完再拼回去。
 
-use std::collections::HashMap;
+use foldhash::{HashMap, HashMapExt};
 use std::path::Path;
 
 use super::items::Items;

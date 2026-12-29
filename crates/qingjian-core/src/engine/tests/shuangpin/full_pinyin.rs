@@ -120,3 +120,59 @@ fn shuangpin_full_pinyin_cloud_prediction_uses_best_decoded_reading() {
     assert_eq!(reply.words.len(), 1);
     assert_eq!(reply.words[0].text, "通过");
 }
+
+#[test]
+fn xiaolang_ambiguous_codes_decode_and_commit_all_readings() {
+    // 小浪双拼自带四组同码多读音：lk (lai/lia)、nm (niang/nen)、dk (dai/dia)、un (en/eng)
+    let dictionary = Dictionary::parse(
+        "来	lai	90000
+         俩	lia	80000
+         娘	niang	80000
+         嫩	nen	80000
+         带	dai	90000
+         嗲	dia	50000
+         嗯	en	80000
+         鞥	eng	50000
+         俩人	lia ren	800000
+         鲜嫩	xian nen	800000
+         人	ren	90000
+         鲜	xian	90000
+",
+    )
+    .unwrap();
+    let mut engine = Engine::new(dictionary);
+    engine.set_shuangpin(Some(Scheme::Xiaolang));
+
+    for (code, primary, secondary) in [
+        ("lk", "来", "俩"),
+        ("nm", "娘", "嫩"),
+        ("dk", "带", "嗲"),
+        ("un", "嗯", "鞥"),
+    ] {
+        engine.set_input(code);
+        let items = texts_of(&engine);
+        assert!(items.contains(&primary.to_owned()), "{code}: {items:?}");
+        assert!(items.contains(&secondary.to_owned()), "{code}: {items:?}");
+    }
+
+    // 整词/整句自动选出第二读音并消费干净（lk + rm = lia'ren → 俩人；xf + nm = xian'nen → 鲜嫩）
+    for (code, expected, marked) in [("lkrm", "俩人", "lia'ren"), ("xfnm", "鲜嫩", "xian'nen")]
+    {
+        engine.set_input(code);
+        let query = engine.query().unwrap();
+        assert_eq!(query.candidates.items[0].text, expected, "{code}");
+        assert_eq!(query.marked_text(), marked, "{code}");
+        let top = query.candidates.items[0].clone();
+        assert_eq!(engine.commit(&top), expected);
+        assert!(engine.composition().is_empty());
+    }
+
+    // 开启双拼+全拼混输后，前半小浪同码第二读音 + 后半全拼同样能解出（lk + ren → 俩人）
+    engine.set_shuangpin_full_pinyin(true);
+    engine.set_input("lkren");
+    let query = engine.query().unwrap();
+    assert_eq!(query.candidates.items[0].text, "俩人");
+    let top = query.candidates.items[0].clone();
+    assert_eq!(engine.commit(&top), "俩人");
+    assert!(engine.composition().is_empty());
+}

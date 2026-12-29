@@ -314,6 +314,11 @@ impl Layout {
         self.decode_fuzzy(keys, &FuzzyRules::default())
     }
 
+    /// 把敲的键翻成全部合法全拼读法（主读法排第一，同码多读音时一并展开）。
+    pub fn decode_all(&self, keys: &str) -> Vec<Decoded> {
+        self.decode_all_fuzzy(keys, &FuzzyRules::default())
+    }
+
     /// 全部合法双拼读法（支持自定义双拼一键多韵）：
     /// 无冲突方案只返回 1 条（与 [`Self::decode_fuzzy`] 完全相同）；
     /// 某对键对应多个合法音节时展开组合（封顶 16 条，主读法始终排第一）。

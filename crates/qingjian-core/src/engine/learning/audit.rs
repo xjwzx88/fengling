@@ -178,6 +178,7 @@ mod tests {
         }
 
         fn forget(&mut self, text: &str) -> Forgotten {
+            let before = self.user_dict.entries().count();
             let remaining: String = self
                 .user_dict
                 .entries()
@@ -191,8 +192,8 @@ mod tests {
                     )
                 })
                 .collect();
-            let removed = remaining.len() != self.user_dict.entries().count();
             self.user_dict = Dictionary::parse(&remaining).unwrap_or_default();
+            let removed = self.user_dict.entries().count() < before;
             Forgotten {
                 user_word: removed,
                 ..Forgotten::default()

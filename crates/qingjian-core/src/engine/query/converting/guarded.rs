@@ -1,6 +1,7 @@
 //! 整句转换的原样读法护栏：敲错边改写了每个音节都完整的输入时，原样读法可信就退回原样，
 //! 另有一份只用静态语言模型的版本给中英混输比分。
 
+use crate::engine::Learner;
 use crate::engine::keys::reads_as_typed;
 use crate::sentence::Conversion;
 use crate::{Engine, Segmentation, sentence};
@@ -92,6 +93,35 @@ impl Engine {
             &input,
             &expanded.positions(),
             whole,
+            1,
+            &mut self.span_cache.borrow_mut(),
+        )
+        .into_iter()
+        .next()
+    }
+
+    /// 整段纠错专用的快速整句打分：保留个人 n-gram 与用户词加分，但只求 1 条最优静态路径、
+    /// 不触发神经重排（最终胜出的那条纠正出候选时仍正常走神经重排）。
+    pub(in crate::engine) fn convert_sentence_for_correction(
+        &self,
+        patterns: &[qingjian_dictionary::SyllablePattern<'_>],
+    ) -> Option<Conversion> {
+        let dictionaries = self.all_dictionaries();
+        let expanded = self.expand_positions_masked(patterns, false, None);
+        let tones = self.sentence_tones(patterns);
+        let input = sentence::SearchInput::new(
+            &dictionaries,
+            &*self.language_model,
+            self.personal(),
+            |text| self.learner.weight(text),
+            |index, syllable| expanded.cost(index, syllable),
+        )
+        .with_tones(&tones)
+        .with_limits(self.search_limits);
+        sentence::convert_paths(
+            &input,
+            &expanded.positions(),
+            false,
             1,
             &mut self.span_cache.borrow_mut(),
         )

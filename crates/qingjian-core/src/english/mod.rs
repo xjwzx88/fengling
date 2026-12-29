@@ -4,11 +4,17 @@
 
 mod edit;
 
-pub use edit::within_one_edit;
+pub use edit::{within_one_edit, within_two_edits};
 use qingjian_dictionary::WordList;
 
 /// 拼错纠正至少要几个字母：三个字母以内一处编辑能变出太多词，只补全不纠正。
 pub const MIN_CORRECTION_LETTERS: usize = 4;
+
+/// 两处编辑纠正至少要几个字母：短词差两处噪声太大，6 个字母以上（如 `kuberntes` → `kubernetes`）才启用。
+pub const MIN_TWO_EDIT_LETTERS: usize = 6;
+
+/// 技术词（如 `kubectl`）在词频表里缺席时 `frequency == 0`，补一个温和底值避免永远沉底。
+const ZERO_FREQUENCY_FLOOR: u32 = 10;
 
 /// 按敲的字母给英文候选：精确词（按词表里的大小写）第一，然后是前缀补全、再是差一处编辑的词，
 /// 后两组各自按用户选过的次数、词频排序。大小写跟着敲的走：`Compa` 出 Company，`COMPA` 出 COMPANY。
@@ -48,7 +54,7 @@ pub fn suggest(
     let entries = || lists.iter().flat_map(|words| words.entries());
     let completions: Vec<(&str, u32)> = entries()
         .filter(|(entry_code, _, _)| entry_code.len() > code.len() && entry_code.starts_with(&code))
-        .map(|(_, word, frequency)| (word, frequency))
+        .map(|(_, word, frequency)| (word, frequency.max(ZERO_FREQUENCY_FLOOR)))
         .collect();
     ranked(completions, &mut result);
     // 带数字或符号的（`foo1`、`x_y`）是标识符不是拼错的词，不去猜
@@ -60,9 +66,21 @@ pub fn suggest(
                     && !entry_code.starts_with(&code)
                     && within_one_edit(entry_code, &code)
             })
-            .map(|(_, word, frequency)| (word, frequency))
+            .map(|(_, word, frequency)| (word, frequency.max(ZERO_FREQUENCY_FLOOR)))
             .collect();
         ranked(corrections, &mut result);
+    }
+    if letters_only && code.len() >= MIN_TWO_EDIT_LETTERS && result.len() < limit {
+        let two_edit: Vec<(&str, u32)> = entries()
+            .filter(|(entry_code, _, _)| {
+                entry_code.len().abs_diff(code.len()) <= 2
+                    && !entry_code.starts_with(&code)
+                    && !within_one_edit(entry_code, &code)
+                    && within_two_edits(entry_code, &code)
+            })
+            .map(|(_, word, frequency)| (word, frequency.max(ZERO_FREQUENCY_FLOOR)))
+            .collect();
+        ranked(two_edit, &mut result);
     }
     result
 }
@@ -158,5 +176,25 @@ mod tests {
         // 精确词后面跟着差一处编辑的 gift
         assert_eq!(suggest(&[&user, &main], "gist", |_| 0, 9), ["gist", "gift"]);
         assert_eq!(suggest(&[&main], "gis", |_| 0, 9), ["gist"]);
+    }
+
+    #[test]
+    fn technical_word_floor_and_two_edit_correction_for_long_words() {
+        let list = WordList::parse(
+            "kubectl	kubectl	0
+kubernetes	kubernetes	200
+             kuber_low	kuber_low	5
+definitely	definitely	800
+",
+        )
+        .unwrap();
+        // 无 wordfreq 词频的技术词（frequency == 0）抬到底值 10，不再输给极低频噪音词
+        assert_eq!(
+            suggest(&[&list], "kube", |_| 0, 5),
+            ["kubernetes", "kubectl", "kuber_low"]
+        );
+        // 6 字母以上拼错两处也能纠正回来
+        assert_eq!(suggest(&[&list], "kubrntes", |_| 0, 5), ["kubernetes"]);
+        assert_eq!(suggest(&[&list], "defnitelyy", |_| 0, 5), ["definitely"]);
     }
 }

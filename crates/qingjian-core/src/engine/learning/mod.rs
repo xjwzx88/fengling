@@ -9,10 +9,12 @@ use super::{Engine, SENTENCE_WORD_MAX_CHARS};
 use crate::candidate::{Candidate, CandidateKind, Language, Translation};
 use crate::sentence;
 
+mod audit;
 mod forgotten;
 mod learner;
 mod muted;
 
+pub use audit::{ReadingMismatchKind, UserWordReadingIssue};
 pub use forgotten::Forgotten;
 pub use learner::{Learner, NoLearner, SkippedDelta};
 pub(super) use muted::MutedLearner;

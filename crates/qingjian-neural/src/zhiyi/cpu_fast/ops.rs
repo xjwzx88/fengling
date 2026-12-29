@@ -307,6 +307,19 @@ pub(super) fn layer_norm_rows(
     eps: f32,
     out: &mut [f32],
 ) {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+        // SAFETY: 已检测 AVX2 + FMA
+        unsafe { super::simd::layer_norm_rows_avx2(x, t, d, weight, bias, eps, out) };
+        return;
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        // SAFETY: aarch64 标配 NEON
+        unsafe { super::simd::layer_norm_rows_neon(x, t, d, weight, bias, eps, out) };
+        return;
+    }
+    #[cfg(not(target_arch = "aarch64"))]
     let inv_d = 1.0 / d as f32;
     for row in 0..t {
         let src = &x[row * d..(row + 1) * d];
@@ -371,6 +384,19 @@ pub(super) fn apply_rope_heads(
     cos: &[f32],
     sin: &[f32],
 ) {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+        // SAFETY: 已检测 AVX2 + FMA
+        unsafe { super::simd::apply_rope_heads_avx2(buf, heads, t, start_pos, head_dim, cos, sin) };
+        return;
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        // SAFETY: aarch64 标配 NEON
+        unsafe { super::simd::apply_rope_heads_neon(buf, heads, t, start_pos, head_dim, cos, sin) };
+        return;
+    }
+    #[cfg(not(target_arch = "aarch64"))]
     let half = head_dim / 2;
     for h in 0..heads {
         let h_base = h * t * head_dim;
@@ -402,9 +428,7 @@ pub(super) fn geglu_erf_into(wi: &[f32], t: usize, inter: usize, out: &mut [f32]
                 dst.copy_from_slice(&src[..inter]);
                 gelu_erf_inplace(dst);
                 let gate = &src[inter..stride];
-                for i in 0..inter {
-                    dst[i] *= gate[i];
-                }
+                super::simd::mul_inplace(dst, gate);
             });
     } else {
         for row in 0..t {
@@ -413,9 +437,7 @@ pub(super) fn geglu_erf_into(wi: &[f32], t: usize, inter: usize, out: &mut [f32]
             dst.copy_from_slice(&src[..inter]);
             gelu_erf_inplace(dst);
             let gate = &src[inter..stride];
-            for i in 0..inter {
-                dst[i] *= gate[i];
-            }
+            super::simd::mul_inplace(dst, gate);
         }
     }
 }
@@ -550,13 +572,7 @@ pub(super) fn attend_into(
                 }
             }
 
-            let mut sum_exp = 0.0f32;
-            for s in scores_buf.iter_mut() {
-                let e = fast_exp_neg(*s - max_s);
-                *s = e;
-                sum_exp += e;
-            }
-            let inv_sum = 1.0 / sum_exp;
+            super::simd::softmax_inplace(scores_buf, max_s);
             // SAFETY: 每个头 h 独享 [i_rel * width + h * head_dim .. +head_dim]，各头绝不重叠
             let dst = unsafe { out_ptr.slice_mut(i_rel * width + h * head_dim, head_dim) };
 
@@ -564,20 +580,20 @@ pub(super) fn attend_into(
                 let p_hi = j_hi.min(plen);
                 let mut idx = 0usize;
                 for j in j_lo..p_hi {
-                    let w = scores_buf[idx] * inv_sum;
+                    let w = scores_buf[idx];
                     idx += 1;
                     axpy_f32(dst, &pv_h[j * head_dim..(j + 1) * head_dim], w);
                 }
                 let s_lo = j_lo.max(q_start);
                 for j in s_lo..j_hi {
                     let jr = j - q_start;
-                    let w = scores_buf[idx] * inv_sum;
+                    let w = scores_buf[idx];
                     idx += 1;
                     axpy_f32(dst, &v_h[jr * head_dim..(jr + 1) * head_dim], w);
                 }
             } else {
                 for (idx, j) in (j_lo..j_hi).enumerate() {
-                    let w = scores_buf[idx] * inv_sum;
+                    let w = scores_buf[idx];
                     axpy_f32(dst, &v_h[j * head_dim..(j + 1) * head_dim], w);
                 }
             }

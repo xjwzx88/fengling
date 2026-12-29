@@ -13,6 +13,7 @@ mod load;
 mod ngram;
 mod ops;
 mod q8_row;
+mod simd;
 
 use std::sync::Mutex;
 

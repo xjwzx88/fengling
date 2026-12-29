@@ -3,9 +3,11 @@
 use std::time::{Duration, Instant};
 
 use taffy::NodeId;
+use tiny_skia::Pixmap;
 
+use super::partial::{copy_full_into, copy_subrect};
 use super::retained::Retained;
-use super::{Painted, Stage};
+use super::{FrameMeta, Painted, Stage};
 use crate::animation::{FRAME_INTERVAL, LOOP_INTERVAL, Placement, Transition};
 use crate::canvas::Canvas;
 use crate::error::RenderError;
@@ -25,12 +27,31 @@ impl Stage {
     /// 忘掉上一帧（窗口隐藏时调）：下次显示不从旧位置过渡，循环动画从头播。
     pub fn forget(&mut self) {
         self.last = None;
+        self.scratch = None;
         self.clock = None;
     }
 
     /// 有过渡或循环动画在播、或后台栅格好了先前顶着的图时，按 `now` 重画一帧（不重建树、不排版）；
     /// 都没有时返回 `None`。后台还没画好时把上一帧原样再给一次，使用方照 `next_frame` 接着来要。
     pub fn tick_at(&mut self, now: Instant) -> Result<Option<Painted>, RenderError> {
+        let mut target = None;
+        let Some(meta) = self.tick_at_into(now, &mut target)? else {
+            return Ok(None);
+        };
+        let pixmap = target.ok_or(RenderError::InvalidSize {
+            width: 0,
+            height: 0,
+        })?;
+        Ok(Some(meta.into_painted(pixmap)))
+    }
+
+    /// 同 [`Self::tick_at`]，把像素写入调用方复用的 `target` 位图缓冲：
+    /// 若 `target` 已有同尺寸上一帧，过渡与循环动画帧只回写脏矩形，省掉每帧整图克隆。
+    pub fn tick_at_into(
+        &mut self,
+        now: Instant,
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<FrameMeta>, RenderError> {
         let Some(mut retained) = self.last.take() else {
             return Ok(None);
         };
@@ -40,20 +61,26 @@ impl Stage {
             && retained.transitions.is_empty()
             && !self.loops_running(&retained, now)
         {
-            let waiting = Self::waiting(&retained);
+            let waiting = Self::waiting_into(&retained, target);
             self.last = Some(retained);
             return Ok(waiting);
         }
         let refreshes = settled.unwrap_or(carried);
-        let rendered = self.paint_tracked(&mut retained, now, refreshes, |stage, retained, now| {
-            if let Some(rendered) = stage.paint_partial(retained, now)? {
-                return Ok(rendered);
-            }
-            match stage.paint_transition_patch(retained, now)? {
-                Some(rendered) => Ok(rendered),
-                None => stage.paint_retained(retained, now),
-            }
-        });
+        let rendered = self.paint_tracked_into(
+            &mut retained,
+            now,
+            refreshes,
+            target,
+            |stage, retained, now, target| {
+                if let Some(meta) = stage.paint_partial_into(retained, now, target)? {
+                    return Ok(meta);
+                }
+                match stage.paint_transition_patch_into(retained, now, target)? {
+                    Some(meta) => Ok(meta),
+                    None => stage.paint_retained_into(retained, now, target),
+                }
+            },
+        );
         self.last = Some(retained);
         rendered.map(Some)
     }
@@ -61,6 +88,14 @@ impl Stage {
     /// 同 [`Self::tick_at`]，用当前时间。
     pub fn tick(&mut self) -> Result<Option<Painted>, RenderError> {
         self.tick_at(Instant::now())
+    }
+
+    /// 同 [`Self::tick_at_into`]，用当前时间。
+    pub fn tick_into(
+        &mut self,
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<FrameMeta>, RenderError> {
+        self.tick_at_into(Instant::now(), target)
     }
 
     /// 与上一帧配对，算出要播的过渡。
@@ -116,11 +151,12 @@ impl Stage {
 
     /// 过渡动画的脏矩形局部重画：只重画过渡节点上一帧与这一帧并集盖住的区域，写回上一帧整图。
     /// 只有没有循环动画、且所有过渡节点都独立（见 [`crate::Scene::isolated_transition`]）时走这条路。
-    fn paint_transition_patch(
+    fn paint_transition_patch_into(
         &mut self,
         retained: &mut Retained,
         now: Instant,
-    ) -> Result<Option<Painted>, RenderError> {
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<FrameMeta>, RenderError> {
         if !can_patch_transitions(retained) {
             retained.transition_frame = None;
             retained.transition_bounds.clear();
@@ -197,12 +233,29 @@ impl Stage {
         if retained.transitions.is_empty() {
             retained.transition_frame = None;
             retained.transition_bounds.clear();
+            if let Some(dst) = target.as_mut()
+                && (dst.width(), dst.height()) == (w, h)
+            {
+                if let Some((dx0, dy0, dx1, dy1)) = dirty {
+                    copy_subrect(&pixmap, dst, dx0, dy0, dx1, dy1);
+                }
+            } else {
+                *target = Some(pixmap);
+            }
         } else {
-            retained.transition_frame = Some(pixmap.clone());
+            if let Some(dst) = target.as_mut()
+                && (dst.width(), dst.height()) == (w, h)
+            {
+                if let Some((dx0, dy0, dx1, dy1)) = dirty {
+                    copy_subrect(&pixmap, dst, dx0, dy0, dx1, dy1);
+                }
+            } else {
+                copy_full_into(&pixmap, target);
+            }
+            retained.transition_frame = Some(pixmap);
             retained.transition_bounds = new_bounds;
         }
-        Ok(Some(Painted {
-            pixmap,
+        Ok(Some(FrameMeta {
             content_x: x as u32,
             content_y: y as u32,
             content_width: retained.content.0 as u32,
@@ -218,12 +271,13 @@ impl Stage {
         }))
     }
 
-    /// 按 `now` 把过渡中的节点摆到插值位置，画整张；播完的过渡清掉（最后一帧就是布局位置）。
-    pub(super) fn paint_retained(
+    /// 按 `now` 把过渡中的节点摆到插值位置，画整张并写入 `target`；播完的过渡清掉（最后一帧就是布局位置）。
+    pub(super) fn paint_retained_into(
         &mut self,
         retained: &mut Retained,
         now: Instant,
-    ) -> Result<Painted, RenderError> {
+        target: &mut Option<Pixmap>,
+    ) -> Result<FrameMeta, RenderError> {
         let (x, y) = retained.origin;
         retained.partial = None;
         retained.transition_frame = None;
@@ -272,7 +326,15 @@ impl Stage {
             };
             retained.scene.set_pose(*node, Some(keyframes.pose(at)));
         }
-        let mut canvas = Canvas::new(retained.size.0, retained.size.1)?;
+        let mut canvas = if let Some(existing) = target.take()
+            && (existing.width(), existing.height()) == retained.size
+        {
+            let mut c = Canvas::from_pixmap(existing);
+            c.clear();
+            c
+        } else {
+            Canvas::new(retained.size.0, retained.size.1)?
+        };
         retained.scene.paint_cached(
             retained.root,
             &mut canvas,
@@ -286,8 +348,8 @@ impl Stage {
             retained.transition_frame = Some(pixmap.clone());
             retained.transition_bounds = bounds;
         }
-        Ok(Painted {
-            pixmap,
+        *target = Some(pixmap);
+        Ok(FrameMeta {
             content_x: x as u32,
             content_y: y as u32,
             content_width: retained.content.0 as u32,
@@ -465,5 +527,49 @@ mod tests {
 
         // 中途帧与终点帧不同（确实画了插值位置）
         assert_ne!(mid.pixmap, direct.pixmap);
+    }
+
+    #[test]
+    fn present_into_and_tick_at_into_reuse_buffer_bit_exact() {
+        let (Ok(lib_a), Ok(lib_b)) = (FontLibrary::system("zh-CN"), FontLibrary::system("zh-CN"))
+        else {
+            return;
+        };
+        let mut stage_a = Stage::new(lib_a);
+        let mut stage_b = Stage::new(lib_b);
+        let start = Instant::now();
+
+        let (mut s1a, r1a) = make_scene(20.0, 200.0);
+        let c1a = s1a.layout(r1a, stage_a.text()).unwrap();
+        let (mut s1b, r1b) = make_scene(20.0, 200.0);
+        let c1b = s1b.layout(r1b, stage_b.text()).unwrap();
+
+        let mut buf: Option<Pixmap> = None;
+        stage_a.present(s1a, r1a, c1a, 1, 2.0, start).unwrap();
+        stage_b
+            .present_into(s1b, r1b, c1b, 1, 2.0, start, &mut buf)
+            .unwrap();
+
+        let (mut s2a, r2a) = make_scene(110.0, 360.0);
+        let c2a = s2a.layout(r2a, stage_a.text()).unwrap();
+        let (mut s2b, r2b) = make_scene(110.0, 360.0);
+        let c2b = s2b.layout(r2b, stage_b.text()).unwrap();
+
+        let fa = stage_a.present(s2a, r2a, c2a, 1, 2.0, start).unwrap();
+        let mb = stage_b
+            .present_into(s2b, r2b, c2b, 1, 2.0, start, &mut buf)
+            .unwrap();
+        assert_eq!(fa.pixmap, *buf.as_ref().unwrap());
+        assert_eq!(fa.next_frame, mb.next_frame);
+
+        let ptr_before = buf.as_ref().unwrap().data().as_ptr();
+        for ms in [32, 64, 150] {
+            let t = start + Duration::from_millis(ms);
+            let ta = stage_a.tick_at(t).unwrap().unwrap();
+            let tb = stage_b.tick_at_into(t, &mut buf).unwrap().unwrap();
+            assert_eq!(ta.pixmap, *buf.as_ref().unwrap());
+            assert_eq!(ta.next_frame, tb.next_frame);
+            assert_eq!(buf.as_ref().unwrap().data().as_ptr(), ptr_before);
+        }
     }
 }

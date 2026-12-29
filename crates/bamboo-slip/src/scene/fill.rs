@@ -58,7 +58,7 @@ pub struct NineSlice {
 }
 
 /// 九宫格四边与中间怎么铺满。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum SliceRepeat {
     /// 一块拉伸到整段长度。
     #[default]

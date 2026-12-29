@@ -38,7 +38,7 @@ pub use host::{
     HostError, ParentWindow, TITLEBAR, WindowOptions, run as run_window, set_clipboard,
 };
 pub use scene::{BoxPaint, Effect, EffectKind, Fill, Icon, NineSlice, Scene, SliceRepeat, Visual};
-pub use stage::{Painted, Stage};
+pub use stage::{FrameMeta, Painted, Stage};
 pub use svg_image::SvgImage;
 pub use text::font::{FamilyChain, FamilyId, FamilyList, FamilyTable, FontSpec, FontWeight};
 pub use text::{Decoration, TextPainter, TextSize, TextStyle};

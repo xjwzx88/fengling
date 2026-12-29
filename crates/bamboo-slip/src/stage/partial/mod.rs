@@ -13,7 +13,7 @@ use taffy::NodeId;
 use tiny_skia::{IntRect, Pixmap};
 
 use super::retained::Retained;
-use super::{Painted, Stage};
+use super::{FrameMeta, Stage};
 use crate::animation::{FRAME_INTERVAL, LOOP_INTERVAL, Placement, Pose};
 use crate::canvas::Canvas;
 use crate::error::RenderError;
@@ -83,12 +83,14 @@ impl Stage {
             })
     }
 
-    /// 按局部重画出 `now` 这一帧；不适合局部重画时返回 `None`，调用方整张重画。
-    pub(super) fn paint_partial(
+    /// 按局部重画出 `now` 这一帧并写入 `target`（若 `target` 已有同尺寸上一帧，只回写脏矩形，省掉整帧克隆）。
+    /// 不适合局部重画时返回 `None`，调用方整张重画。
+    pub(super) fn paint_partial_into(
         &mut self,
         retained: &mut Retained,
         now: Instant,
-    ) -> Result<Option<Painted>, RenderError> {
+        target: &mut Option<Pixmap>,
+    ) -> Result<Option<FrameMeta>, RenderError> {
         if !self.partial_fits(retained) {
             retained.partial = None;
             return Ok(None);
@@ -113,7 +115,8 @@ impl Stage {
         retained
             .transitions
             .retain(|transition| !transition.finished(now));
-        if retained.partial.is_none() {
+        let fresh = retained.partial.is_none();
+        if fresh {
             retained.partial = Some(self.build_partial(retained)?);
         }
         let Some(partial) = retained.partial.as_mut() else {
@@ -166,6 +169,9 @@ impl Stage {
                 .filter_map(|rect| clamp(rect, size))
                 .collect(),
         );
+        let full_rect = (0, 0, size.0 as i32, size.1 as i32);
+        let full_damage = damage.len() == 1 && damage[0] == full_rect;
+
         let mut frame = Canvas::from_pixmap(std::mem::replace(
             &mut partial.frame,
             Pixmap::new(1, 1).ok_or(RenderError::InvalidSize {
@@ -173,62 +179,49 @@ impl Stage {
                 height: 1,
             })?,
         ));
-        for (left, top, right, bottom) in damage {
-            let mut patch = Canvas::new((right - left) as u32, (bottom - top) as u32)?;
-            let area = (left, top, right, bottom);
-            for (index, segment) in partial.segments.iter().enumerate() {
-                if let Some(segment) = segment {
-                    let own = (
-                        segment.left,
-                        segment.top,
-                        segment.left + segment.pixmap.width() as i32,
-                        segment.top + segment.pixmap.height() as i32,
-                    );
-                    if overlaps(own, area) {
-                        patch.composite(segment.left - left, segment.top - top, &segment.pixmap);
-                    }
-                }
-                let Some(mover) = partial.movers.get(index) else {
-                    continue;
-                };
-                if mover.blank || !mover.bounds.is_some_and(|own| overlaps(own, area)) {
-                    continue;
-                }
-                for &((x, y, width, height), radius) in &mover.clips {
-                    patch.push_clip(x - left as f32, y - top as f32, width, height, radius);
-                }
-                match mover.keyframes {
-                    Some(_) => retained.scene.draw_posed(
-                        mover.mark.node,
-                        &mut patch,
-                        &mut self.text,
-                        LayerPlace {
-                            parent: mover.mark.parent,
-                            size,
-                        },
-                        poses[index],
-                        (left as f32, top as f32),
-                    )?,
-                    None => retained.scene.paint_node_region(
-                        mover.mark.node,
-                        &mut patch,
-                        &mut self.text,
-                        Some(&mut self.shadows),
-                        mover.mark.parent,
-                        (left, top),
-                        size,
-                    )?,
-                }
-                for _ in &mover.clips {
-                    patch.pop_clip();
-                }
+        if full_damage {
+            // 整张重画（首帧）直接画进 frame，省掉分配整张 patch 与整帧回写拷贝
+            frame.clear();
+            paint_area(
+                &mut frame,
+                full_rect,
+                partial,
+                &poses,
+                &retained.scene,
+                &mut self.text,
+                &mut self.shadows,
+                size,
+            )?;
+        } else {
+            for &area in &damage {
+                let (left, top, right, bottom) = area;
+                let mut patch = Canvas::new((right - left) as u32, (bottom - top) as u32)?;
+                paint_area(
+                    &mut patch,
+                    area,
+                    partial,
+                    &poses,
+                    &retained.scene,
+                    &mut self.text,
+                    &mut self.shadows,
+                    size,
+                )?;
+                frame.replace(left, top, &patch.into_pixmap());
             }
-            frame.replace(left, top, &patch.into_pixmap());
         }
-        let pixmap = frame.into_pixmap();
-        partial.frame = pixmap.clone();
-        Ok(Some(Painted {
-            pixmap,
+        partial.frame = frame.into_pixmap();
+        if !fresh
+            && !full_damage
+            && let Some(dst) = target.as_mut()
+            && (dst.width(), dst.height()) == size
+        {
+            for &(left, top, right, bottom) in &damage {
+                copy_subrect(&partial.frame, dst, left, top, right, bottom);
+            }
+        } else {
+            copy_full_into(&partial.frame, target);
+        }
+        Ok(Some(FrameMeta {
             content_x: x as u32,
             content_y: y as u32,
             content_width: retained.content.0 as u32,
@@ -242,7 +235,7 @@ impl Stage {
         }))
     }
 
-    /// 切段：先按分段模式走一遍记下动的节点的画序，再把每段不空的画进一张图层、裁到画到的那块。
+    /// 切段：先按分段模式走一遍记下动的节点的画序，再复用单张暂存画布把每段不空的画出来、裁到画到的那块。
     fn build_partial(&mut self, retained: &Retained) -> Result<Partial, RenderError> {
         let size = retained.size;
         let mut probe = Canvas::new(1, 1)?;
@@ -255,6 +248,8 @@ impl Stage {
             0..0,
         )?;
         let mut segments = Vec::with_capacity(marks.len() + 1);
+        let mut scratch = self.take_scratch(size)?;
+        let mut dirty: Option<(usize, usize, usize, usize)> = None;
         for index in 0..=marks.len() {
             let start = if index == 0 {
                 0
@@ -266,7 +261,16 @@ impl Stage {
                 segments.push(None);
                 continue;
             }
-            let mut canvas = Canvas::new(size.0, size.1)?;
+            let mut canvas = match scratch.take() {
+                Some(pixmap) => {
+                    let mut c = Canvas::from_empty_pixmap(pixmap);
+                    if let Some((l, t, r, b)) = dirty.take() {
+                        c.clear_rect(l, t, r, b);
+                    }
+                    c
+                }
+                None => Canvas::new(size.0, size.1)?,
+            };
             retained.scene.paint_range(
                 retained.root,
                 &mut canvas,
@@ -275,7 +279,24 @@ impl Stage {
                 retained.origin,
                 start..end,
             )?;
-            segments.push(crop(canvas.into_pixmap()));
+            if canvas.is_empty() {
+                scratch = Some(canvas.into_pixmap());
+                segments.push(None);
+                continue;
+            }
+            let pixmap = canvas.into_pixmap();
+            let cropped = crop_reusing(pixmap);
+            segments.push(cropped.segment);
+            scratch = cropped.reused;
+            dirty = cropped.dirty;
+        }
+        if let Some(mut pixmap) = scratch {
+            if let Some((l, t, r, b)) = dirty {
+                let mut c = Canvas::from_empty_pixmap(pixmap);
+                c.clear_rect(l, t, r, b);
+                pixmap = c.into_pixmap();
+            }
+            self.scratch = Some(pixmap);
         }
         let whole = Some((0, 0, size.0 as i32, size.1 as i32));
         let mut movers = Vec::with_capacity(marks.len());
@@ -309,30 +330,169 @@ impl Stage {
             frame: Canvas::new(size.0, size.1)?.into_pixmap(),
         })
     }
+
+    fn take_scratch(&mut self, size: (u32, u32)) -> Result<Option<Pixmap>, RenderError> {
+        if let Some(pixmap) = self.scratch.take()
+            && (pixmap.width(), pixmap.height()) == size
+        {
+            return Ok(Some(pixmap));
+        }
+        Ok(Some(Canvas::new(size.0, size.1)?.into_pixmap()))
+    }
 }
 
-/// 裁掉四周全透明的部分；整张全透明时为 `None`。
-fn crop(pixmap: Pixmap) -> Option<Segment> {
-    let (width, height) = (pixmap.width() as usize, pixmap.height() as usize);
-    let (left, top, right, bottom) = drawn_bounds(&pixmap)?;
-    if (left, top, right, bottom) == (0, 0, width, height) {
-        return Some(Segment {
-            left: 0,
-            top: 0,
-            pixmap,
-        });
+#[allow(clippy::too_many_arguments)]
+fn paint_area(
+    target: &mut Canvas,
+    area: Rect,
+    partial: &Partial,
+    poses: &[Pose],
+    scene: &crate::scene::Scene,
+    text: &mut crate::text::TextPainter,
+    shadows: &mut crate::scene::ShadowCache,
+    size: (u32, u32),
+) -> Result<(), RenderError> {
+    let (left, top, _, _) = area;
+    for (index, segment) in partial.segments.iter().enumerate() {
+        if let Some(segment) = segment {
+            let own = (
+                segment.left,
+                segment.top,
+                segment.left + segment.pixmap.width() as i32,
+                segment.top + segment.pixmap.height() as i32,
+            );
+            if overlaps(own, area) {
+                target.composite(segment.left - left, segment.top - top, &segment.pixmap);
+            }
+        }
+        let Some(mover) = partial.movers.get(index) else {
+            continue;
+        };
+        if mover.blank || !mover.bounds.is_some_and(|own| overlaps(own, area)) {
+            continue;
+        }
+        for &((x, y, width, height), radius) in &mover.clips {
+            target.push_clip(x - left as f32, y - top as f32, width, height, radius);
+        }
+        match mover.keyframes {
+            Some(_) => scene.draw_posed(
+                mover.mark.node,
+                target,
+                text,
+                LayerPlace {
+                    parent: mover.mark.parent,
+                    size,
+                },
+                poses[index],
+                (left as f32, top as f32),
+            )?,
+            None => scene.paint_node_region(
+                mover.mark.node,
+                target,
+                text,
+                Some(shadows),
+                mover.mark.parent,
+                (left, top),
+                size,
+            )?,
+        }
+        for _ in &mover.clips {
+            target.pop_clip();
+        }
     }
-    let rect = IntRect::from_xywh(
+    Ok(())
+}
+
+/// 把 `src` 中 `(left, top, right, bottom)` 子矩形逐行拷入同尺寸 `dst`。
+pub(super) fn copy_subrect(
+    src: &Pixmap,
+    dst: &mut Pixmap,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+) {
+    let width = src.width() as usize;
+    let x0 = (left.max(0) as usize).min(width);
+    let x1 = (right.max(0) as usize).min(width);
+    let y0 = (top.max(0) as usize).min(src.height() as usize);
+    let y1 = (bottom.max(0) as usize).min(src.height() as usize);
+    if x0 >= x1 || y0 >= y1 {
+        return;
+    }
+    let stride = width * 4;
+    let row_start = x0 * 4;
+    let row_end = x1 * 4;
+    let src_data = src.data();
+    let dst_data = dst.data_mut();
+    for y in y0..y1 {
+        let base = y * stride;
+        dst_data[base + row_start..base + row_end]
+            .copy_from_slice(&src_data[base + row_start..base + row_end]);
+    }
+}
+
+/// 把整张 `src` 写入 `target`：尺寸相同时直接原地覆写避免重分配。
+pub(super) fn copy_full_into(src: &Pixmap, target: &mut Option<Pixmap>) {
+    if let Some(dst) = target.as_mut()
+        && dst.width() == src.width()
+        && dst.height() == src.height()
+    {
+        dst.data_mut().copy_from_slice(src.data());
+        return;
+    }
+    *target = Some(src.clone());
+}
+
+struct CroppedSegment {
+    segment: Option<Segment>,
+    reused: Option<Pixmap>,
+    dirty: Option<(usize, usize, usize, usize)>,
+}
+
+/// 裁掉四周全透明的部分；若已裁出小图则返回原 `Pixmap` 供下一段复用并附上脏矩形。
+fn crop_reusing(pixmap: Pixmap) -> CroppedSegment {
+    let (width, height) = (pixmap.width() as usize, pixmap.height() as usize);
+    let Some((left, top, right, bottom)) = drawn_bounds(&pixmap) else {
+        return CroppedSegment {
+            segment: None,
+            reused: Some(pixmap),
+            dirty: None,
+        };
+    };
+    if (left, top, right, bottom) == (0, 0, width, height) {
+        return CroppedSegment {
+            segment: Some(Segment {
+                left: 0,
+                top: 0,
+                pixmap,
+            }),
+            reused: None,
+            dirty: None,
+        };
+    }
+    let Some(rect) = IntRect::from_xywh(
         left as i32,
         top as i32,
         (right - left) as u32,
         (bottom - top) as u32,
-    )?;
-    Some(Segment {
+    ) else {
+        return CroppedSegment {
+            segment: None,
+            reused: Some(pixmap),
+            dirty: Some((left, top, right, bottom)),
+        };
+    };
+    let cropped = pixmap.clone_rect(rect).map(|cropped| Segment {
         left: left as i32,
         top: top as i32,
-        pixmap: pixmap.clone_rect(rect)?,
-    })
+        pixmap: cropped,
+    });
+    CroppedSegment {
+        segment: cropped,
+        reused: Some(pixmap),
+        dirty: Some((left, top, right, bottom)),
+    }
 }
 
 /// 画到的范围 `(left, top, right, bottom)`（右下不含），即不透明度不为 0 的像素的外接矩形；整张全透明时为 `None`。

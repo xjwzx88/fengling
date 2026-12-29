@@ -158,4 +158,46 @@ impl Canvas {
             }
         }
     }
+
+    /// 以已知全透明的 `Pixmap` 构造画布，保留 `empty = true` 快路径。
+    pub(crate) fn from_empty_pixmap(pixmap: Pixmap) -> Self {
+        Self {
+            pixmap,
+            clips: Vec::new(),
+            empty: true,
+        }
+    }
+
+    /// 画布是否尚未写入任何像素。
+    pub(crate) fn is_empty(&self) -> bool {
+        self.empty
+    }
+
+    /// 将整张画布清为全透明并重置 `empty` 标记，供复用底层 `Pixmap`。
+    pub(crate) fn clear(&mut self) {
+        if !self.empty {
+            self.pixmap.data_mut().fill(0);
+            self.empty = true;
+        }
+    }
+
+    /// 只清零整数矩形 `(left, top, right, bottom)` 内的像素并重置 `empty` 标记。
+    pub(crate) fn clear_rect(&mut self, left: usize, top: usize, right: usize, bottom: usize) {
+        let width = self.pixmap.width() as usize;
+        let height = self.pixmap.height() as usize;
+        let x0 = left.min(width);
+        let x1 = right.min(width);
+        let y0 = top.min(height);
+        let y1 = bottom.min(height);
+        if x0 < x1 && y0 < y1 {
+            let data = self.pixmap.data_mut();
+            let stride = width * 4;
+            let row_start = x0 * 4;
+            let row_end = x1 * 4;
+            for y in y0..y1 {
+                data[y * stride + row_start..y * stride + row_end].fill(0);
+            }
+        }
+        self.empty = true;
+    }
 }

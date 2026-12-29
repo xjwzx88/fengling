@@ -695,6 +695,35 @@ impl Engine {
     /// 接了神经重打分器时取前 [`RESCORE_PATHS`] 条路径，按「路径分 + λ·(神经分 − 静态分)」重排（[`Self::rescore_paths`]）：
     /// 神经分替换的是静态二元模型那部分判断，个人 n-gram 插值、用户加分、敲错代价原样保留。
     /// 返回重排后的第一条；`score` 始终是静态尺度的路径分，神经分不写进去，跨读法的比较才还成立。
+    /// 整段纠错专用的快速整句打分：保留个人 n-gram 与用户词加分，但只求 1 条最优静态路径、
+    /// 不触发神经重排（最终胜出的那条纠正出候选时仍正常走神经重排）。
+    pub(in crate::engine) fn convert_sentence_for_correction(
+        &self,
+        patterns: &[qingjian_dictionary::SyllablePattern<'_>],
+    ) -> Option<Conversion> {
+        let dictionaries = self.all_dictionaries();
+        let expanded = self.expand_positions_masked(patterns, false, None);
+        let tones = self.sentence_tones(patterns);
+        let input = sentence::SearchInput::new(
+            &dictionaries,
+            &*self.language_model,
+            self.personal(),
+            |text| self.learner.weight(text),
+            |index, syllable| expanded.cost(index, syllable),
+        )
+        .with_tones(&tones)
+        .with_limits(self.search_limits);
+        sentence::convert_paths(
+            &input,
+            &expanded.positions(),
+            false,
+            1,
+            &mut self.span_cache.borrow_mut(),
+        )
+        .into_iter()
+        .next()
+    }
+
     pub(in crate::engine) fn convert_sentence_with(
         &self,
         patterns: &[qingjian_dictionary::SyllablePattern<'_>],

@@ -74,6 +74,61 @@ pub fn umlaut_spelling(syllable: &str) -> Cow<'_, str> {
     Cow::Owned(format!("{}{vowel}{}", &syllable[..1], &syllable[2..]))
 }
 
+/// 用 O(n·6) 反向动态规划求 `text` 最优完整切分（与 [`segment`] 过滤 `incomplete_count == 0` 的首项严格等价）：
+/// 音节数最少优先，其次生僻音节最少，再次靠前音节最长。纯小写 ASCII 路径零中间堆分配。
+pub fn best_complete_segmentation(text: &str) -> Option<Segmentation> {
+    let n = text.len();
+    if n == 0 || !text.bytes().all(|b| b.is_ascii_lowercase()) {
+        return None;
+    }
+    const UNREACHABLE: u16 = u16::MAX;
+    let mut best_count = vec![UNREACHABLE; n + 1];
+    let mut best_rare = vec![UNREACHABLE; n + 1];
+    let mut best_len = vec![0u8; n + 1];
+    best_count[n] = 0;
+    best_rare[n] = 0;
+
+    for i in (0..n).rev() {
+        let rest = &text[i..];
+        let mut cur_count = UNREACHABLE;
+        let mut cur_rare = UNREACHABLE;
+        let mut cur_len = 0u8;
+        for len in SYLLABLE_TRIE.matches(rest).lengths() {
+            let next = i + len;
+            let next_count = best_count[next];
+            if next_count == UNREACHABLE {
+                continue;
+            }
+            let cand_count = next_count + 1;
+            let is_rare = u16::from(RARE_SYLLABLES.contains(&&rest[..len]));
+            let cand_rare = best_rare[next] + is_rare;
+            let better = cand_count < cur_count
+                || (cand_count == cur_count && cand_rare < cur_rare)
+                || (cand_count == cur_count && cand_rare == cur_rare && (len as u8) > cur_len);
+            if better {
+                cur_count = cand_count;
+                cur_rare = cand_rare;
+                cur_len = len as u8;
+            }
+        }
+        best_count[i] = cur_count;
+        best_rare[i] = cur_rare;
+        best_len[i] = cur_len;
+    }
+
+    if best_count[0] == UNREACHABLE {
+        return None;
+    }
+    let mut syllables = Vec::with_capacity(best_count[0] as usize);
+    let mut pos = 0;
+    while pos < n {
+        let len = best_len[pos] as usize;
+        syllables.push(Syllable::complete(&text[pos..pos + len]));
+        pos += len;
+    }
+    Some(Segmentation { syllables })
+}
+
 /// `text` 能否切成每个音节都完整的拼音。只回答是否，不产生切分、不分配音节：
 /// 纠错要对上千个变体逐个问这个问题，先用它过滤，剩下的几个再做真正的切分。只认小写字母。
 pub fn is_fully_segmentable(text: &str) -> bool {

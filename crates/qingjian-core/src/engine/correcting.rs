@@ -1,5 +1,7 @@
 //! 整段拼写纠错：找一处编辑的纠正并按个人敲错表打折。
 
+use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
+
 use crate::engine::keys::reads_as_typed;
 use crate::engine::{Learner, TIED_SEGMENTATIONS};
 use crate::sentence::Conversion;
@@ -81,7 +83,7 @@ impl Engine {
         let chars: Vec<char> = scope.chars().collect();
         let n = chars.len();
         let mut variants: Vec<(correction::Edit, String, crate::Segmentation)> = Vec::new();
-        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut seen: HashSet<String> = HashSet::new();
 
         // 1. 相邻两键换位：允许整段完整，或仅末尾 1 键待补（手快按反时不必等下一个音节打完）
         for i in 0..n - 1 {
@@ -173,7 +175,8 @@ impl Engine {
         let hints = self.composition.scope_touch_hints();
         let mut best: Option<(f64, f64, Correction)> = None;
         for (edit, corrected, segmentation) in variants {
-            let Some(conversion) = self.convert_sentence(&segmentation.patterns(), false) else {
+            let Some(conversion) = self.convert_sentence_for_correction(&segmentation.patterns())
+            else {
                 continue;
             };
             if conversion.has_placeholder() {
@@ -292,6 +295,9 @@ impl Engine {
         // 与原样比时不打这个折：要不要纠的门槛不因编辑类型而降（`zhongwne` 原样说得通就不纠成 中文）
         let hints = self.composition.scope_touch_hints();
         let mut best: Option<(f64, f64, f64, Correction)> = None;
+        // 不同编辑位置可能产生相同的纠正串（如 `nihooma` 删第 3 或第 4 位都得 `nihoma`），缓存整句转换避免重复 Viterbi
+        let mut evaluated: HashMap<String, Option<Conversion>> =
+            HashMap::with_capacity(candidates.len());
         for candidate in candidates {
             // 「删掉刚敲的最后一个字母」不算纠正：用户可能还没敲完，尾巴留着等下一键
             if matches!(candidate.edit, correction::Edit::Delete { index, .. } if index + 1 == scope.len())
@@ -303,8 +309,12 @@ impl Engine {
                 continue;
             }
             // 纠正后的拼音上不再猜第二处敲错：变体本来就是一处编辑之外的读法，再叠一层既慢又几乎不会赢
-            let Some(conversion) = self.convert_sentence(&candidate.segmentation.patterns(), false)
-            else {
+            let conversion = evaluated
+                .entry(candidate.corrected.clone())
+                .or_insert_with(|| {
+                    self.convert_sentence_for_correction(&candidate.segmentation.patterns())
+                });
+            let Some(conversion) = conversion.as_ref() else {
                 continue;
             };
             if conversion.has_placeholder() {

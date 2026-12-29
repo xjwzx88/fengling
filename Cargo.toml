@@ -33,6 +33,10 @@ repository = "https://github.com/qingjian-team/qingjian"
 [workspace.lints.clippy]
 all = "warn"
 
+[profile.release]
+# 跨 crate 内联（Core ↔ 词库 / 语言模型 / 容器 / 神经算子 / 渲染引擎），缩短热路径延迟且保持合理编译时间
+lto = "thin"
+
 [workspace.dependencies]
 # 内部 crate
 qingjian-core = { path = "crates/qingjian-core" }

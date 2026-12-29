@@ -1,16 +1,19 @@
 //! 字节偏移音节 DAG 上的统一 Viterbi：多种边界切法共用一张词图与一次动态规划，
 //! 按词库前缀存在性剪枝多音节扩展，不再把切分截成少数形状分别转换。
 
-use std::collections::HashSet;
+use foldhash::{HashSet, HashSetExt};
 use std::sync::Arc;
 
 use qingjian_dictionary::{AuxCodeLookup, Match, SyllablePattern};
 
 use super::super::{
     Conversion, EMITTED_SPAN_POOL, LatticeEdge, MAX_WORD_SYLLABLES, Personal, SECONDARY_PENALTY,
-    SearchInput, SearchLimits, SpanCache, SpanWord, fallback_log_prob, kept_hits, reading_cost,
+    SearchInput, SearchLimits, SpanCache, SpanWord, fallback_log_prob, kept_hit_indices_into,
+    reading_cost,
 };
-use super::{NoModel, Node, UNKNOWN_LOG_PROB, backtrack, best_predecessor, populate_histories};
+use super::{
+    NoModel, Node, NodeWord, UNKNOWN_LOG_PROB, backtrack, best_predecessor, populate_histories,
+};
 use crate::ranking::path_weight_bonus;
 
 /// DAG 词图搜索返回的一条路径：除了整句结果外，附带沿路走过的音节边与覆盖到的最远顶点。
@@ -96,8 +99,7 @@ where
     let mut steps: Vec<Vec<Vec<(usize, usize)>>> = (0..=end).map(|_| Vec::new()).collect();
     nodes[0].push(Node {
         start: 0,
-        text: String::new(),
-        syllables: Vec::new(),
+        word: NodeWord::Empty,
         score: 0.0,
         back: 0,
         placeholder: false,
@@ -111,6 +113,7 @@ where
     let mut span: Vec<Vec<SyllablePattern<'_>>> = Vec::with_capacity(MAX_WORD_SYLLABLES);
     let mut aux_span: Vec<Option<&str>> = Vec::with_capacity(MAX_WORD_SYLLABLES);
     let mut edge_path: Vec<(usize, usize)> = Vec::with_capacity(MAX_WORD_SYLLABLES);
+    let mut kept_indices: Vec<usize> = Vec::new();
     for start in 0..end {
         prune_lattice(&mut nodes[start], &mut steps[start], beam_width);
         if nodes[start].is_empty() || graph[start].is_empty() {
@@ -131,6 +134,7 @@ where
             nodes: &mut nodes,
             steps: &mut steps,
             any: &mut any,
+            kept_indices: &mut kept_indices,
         };
         expand(
             &mut ctx,
@@ -165,8 +169,7 @@ where
             };
             nodes[edge.to].push(Node {
                 start,
-                text: text.to_owned(),
-                syllables: vec![text.to_owned()],
+                word: NodeWord::Placeholder(Arc::from(text)),
                 score: score - edge.penalty,
                 back,
                 placeholder: true,
@@ -219,6 +222,7 @@ struct ExpandContext<'ctx, 'g, 'b, W, C> {
     nodes: &'ctx mut [Vec<Node>],
     steps: &'ctx mut [Vec<Vec<(usize, usize)>>],
     any: &'ctx mut bool,
+    kept_indices: &'ctx mut Vec<usize>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -262,7 +266,17 @@ fn expand<'ctx, 'g, 'b, W, C>(
         };
         if !hits.is_empty() {
             *ctx.any = true;
-            for (_, hit) in kept_hits(&hits, limit, ctx.start, ctx.input.emission) {
+            let base = ctx.kept_indices.len();
+            kept_hit_indices_into(
+                &hits,
+                limit,
+                ctx.start,
+                ctx.input.emission,
+                ctx.kept_indices,
+            );
+            for i in base..ctx.kept_indices.len() {
+                let rank = ctx.kept_indices[i];
+                let hit = &hits[rank];
                 let bonus = path_weight_bonus((ctx.input.weight)(&hit.text), hit.syllables.len());
                 let fallback =
                     fallback_log_prob(&hit.text, hit.frequency, hit.secondary, ctx.log_total);
@@ -285,8 +299,10 @@ fn expand<'ctx, 'g, 'b, W, C>(
                 let penalty = ctx.nodes[ctx.start][back].penalty + hit.penalty + effective_penalty;
                 ctx.nodes[edge.to].push(Node {
                     start: ctx.start,
-                    text: hit.text.clone(),
-                    syllables: hit.syllables.clone(),
+                    word: NodeWord::Cached {
+                        hits: Arc::clone(&hits),
+                        index: rank,
+                    },
                     score: score + bonus - hit.penalty - hit.tone - hit.reading - effective_penalty
                         + emitted,
                     back,
@@ -298,6 +314,7 @@ fn expand<'ctx, 'g, 'b, W, C>(
                 });
                 ctx.steps[edge.to].push(edge_path.clone());
             }
+            ctx.kept_indices.truncate(base);
         }
         if has_longer
             && depth < MAX_WORD_SYLLABLES
@@ -449,13 +466,13 @@ fn prune_lattice(nodes: &mut Vec<Node>, steps: &mut Vec<Vec<(usize, usize)>>, be
             .partial_cmp(&nodes[a].score)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    let mut seen: HashSet<String> = HashSet::with_capacity(beam_width);
+    let mut seen: HashSet<&str> = HashSet::with_capacity(beam_width);
     let mut kept_indices: Vec<usize> = Vec::with_capacity(beam_width.min(nodes.len()));
     for idx in order {
         if kept_indices.len() >= beam_width {
             break;
         }
-        if seen.insert(nodes[idx].text.clone()) {
+        if seen.insert(nodes[idx].word.text()) {
             kept_indices.push(idx);
         }
     }

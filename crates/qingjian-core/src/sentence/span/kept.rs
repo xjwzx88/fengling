@@ -12,36 +12,48 @@ pub fn kept_hits<'h>(
     start: usize,
     emission: &dyn Fn(usize, &str, &[String]) -> f64,
 ) -> Vec<(usize, &'h SpanWord)> {
+    let mut indices = Vec::with_capacity(hits.len().min(limit + EMITTED_SPAN_EXTRAS));
+    kept_hit_indices_into(hits, limit, start, emission, &mut indices);
+    indices
+        .into_iter()
+        .map(|rank| (rank, &hits[rank]))
+        .collect()
+}
+
+/// 同 [`kept_hits`]，把保留下来的候选下标追加到 `out`，便于 Viterbi 跨格子复用缓冲避免堆分配。
+pub fn kept_hit_indices_into(
+    hits: &[SpanWord],
+    limit: usize,
+    start: usize,
+    emission: &dyn Fn(usize, &str, &[String]) -> f64,
+    out: &mut Vec<usize>,
+) {
     let head = hits.len().min(limit);
-    let mut kept: Vec<(usize, &SpanWord)> = hits[..head].iter().enumerate().collect();
+    out.extend(0..head);
     let pool = &hits[head..hits.len().min(limit + EMITTED_SPAN_POOL)];
     if pool.is_empty() {
-        return kept;
+        return;
     }
-    let best = kept
+    let best = hits[..head]
         .iter()
-        .map(|(_, hit)| emission(start, &hit.text, &hit.syllables))
+        .map(|hit| emission(start, &hit.text, &hit.syllables))
         .fold(f64::NEG_INFINITY, f64::max);
-    let mut extras: Vec<(f64, usize, &SpanWord)> = pool
+    let mut extras: Vec<(f64, usize)> = pool
         .iter()
         .enumerate()
-        .map(|(index, hit)| {
-            (
-                emission(start, &hit.text, &hit.syllables),
-                head + index,
-                hit,
-            )
-        })
-        .filter(|(emitted, _, _)| *emitted > best)
+        .map(|(index, hit)| (emission(start, &hit.text, &hit.syllables), head + index))
+        .filter(|(emitted, _)| *emitted > best)
         .collect();
+    if extras.is_empty() {
+        return;
+    }
     extras.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    kept.extend(
+    out.extend(
         extras
             .into_iter()
             .take(EMITTED_SPAN_EXTRAS)
-            .map(|(_, rank, hit)| (rank, hit)),
+            .map(|(_, rank)| rank),
     );
-    kept
 }
 
 #[cfg(test)]

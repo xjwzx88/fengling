@@ -42,7 +42,7 @@ pub use pieces::text_pieces;
 pub use scorer::{GenerationMode, SentenceScorer};
 pub use search_input::SearchInput;
 pub use sentence_word::SentenceWord;
-pub use span::{MAX_SPAN_CACHE_ENTRIES, SpanCache, SpanWord, kept_hits};
+pub use span::{MAX_SPAN_CACHE_ENTRIES, SpanCache, SpanWord, kept_hit_indices_into, kept_hits};
 pub(crate) use text_segment::is_han;
 pub use text_segment::{
     MAX_TEXT_WORD_CHARS, score_text_trigram, score_text_trigram_personal, segment_text,

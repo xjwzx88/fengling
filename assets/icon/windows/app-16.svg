@@ -1,3 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <rect width="16" height="16" rx="3" fill="#336F33"/><rect x="7" y="2" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="8" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="4" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="8" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="11" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="6" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="6" width="1" height="1" fill="#A9D98B"/><rect x="1" y="7" width="1" height="1" fill="#A9D98B"/><rect x="2" y="7" width="1" height="1" fill="#A9D98B"/><rect x="3" y="7" width="1" height="1" fill="#A9D98B"/><rect x="4" y="7" width="1" height="1" fill="#A9D98B"/><rect x="5" y="7" width="1" height="1" fill="#A9D98B"/><rect x="6" y="7" width="1" height="1" fill="#A9D98B"/><rect x="7" y="7" width="1" height="1" fill="#A9D98B"/><rect x="8" y="7" width="1" height="1" fill="#A9D98B"/><rect x="9" y="7" width="1" height="1" fill="#A9D98B"/><rect x="10" y="7" width="1" height="1" fill="#A9D98B"/><rect x="11" y="7" width="1" height="1" fill="#A9D98B"/><rect x="12" y="7" width="1" height="1" fill="#A9D98B"/><rect x="13" y="7" width="1" height="1" fill="#A9D98B"/><rect x="4" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="8" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="8" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="12" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="12" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="13" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="13" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="13" width="1" height="1" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#105970"/>
+      <stop offset="100%" stop-color="#0D728F"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="992" height="992" rx="220" fill="url(#bg)"/>
+  <!-- 顶部挂环 -->
+  <circle cx="512" cy="186" r="36" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <rect x="494" y="218" width="36" height="24" rx="10" fill="#FFFFFF"/>
+  <!-- 铃身玻璃主体（白钟体 + 底部开口椭圆） -->
+  <path d="M512 238 C362 238 294 348 310 462 C314 488 326 508 346 520 C382 496 444 484 512 484 C580 484 642 496 678 520 C698 508 710 488 714 462 C730 348 662 238 512 238 Z" fill="#FFFFFF"/>
+  <!-- 铃口椭圆边缘（形成通透开口感） -->
+  <ellipse cx="512" cy="516" rx="174" ry="30" fill="none" stroke="#FFFFFF" stroke-width="22"/>
+  <!-- 玻璃右上高光弧 -->
+  <path d="M578 290 C628 314 656 356 664 408 C646 364 618 326 578 290 Z" fill="#67E8F9"/>
+  <!-- 铃舌垂线与舌珠 -->
+  <path d="M512 484 V650" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="512" cy="592" r="24" fill="#FFFFFF"/>
+  <!-- 随风轻扬的天青色短册（带穿绳圆孔） -->
+  <path d="M446 654 L568 664 C562 748 538 824 504 892 L386 862 C420 798 440 728 446 654 Z" fill="#67E8F9"/>
+  <circle cx="506" cy="686" r="11" fill="#0E6781"/>
+  <path d="M512 616 C512 642 510 664 506 686" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
 </svg>

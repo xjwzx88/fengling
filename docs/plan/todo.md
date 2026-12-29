@@ -44,8 +44,7 @@
 - [ ] 本地整句模型的结果偶尔赶不上空格（Linux，2026-10-16）：FreeBSD 端到端 Plasma · Firefox 的 `firefoxliulanqi`，修「只认最新请求」前 8 遍里 2 遍、修后 9 遍里 1 遍
   按空格时整句还没换上来（上屏「勠」）；同一台虚拟机里生成只要 100–136 ms，不是慢。要 Server 的调试日志才看得清时序，见下一条
 - [x] Linux Server 的日志级别写死成 info（`main.rs` 的 `with_env_filter("info")`），配置里的 `log_level = "debug"` 不起作用
-- [ ] 本地整句模型的同步 / 异步结果不完全一致（2026-10-16 用 docs/user 抽的 635 句量：首选一致 629、候选列表完全一致 582，差在第 2 位以后）；
-  neural-rescoring.md 记的是 300 句逐句一致。修「只认最新请求的结果」前后都是这个数，不是它引入的；先查是缓存条件还是生成时机
+- [x] 本地整句模型的同步 / 异步结果不完全一致（已查明并修复：`NeuralCache` 按 `keys` 分桶避免单次查询多切分/头尾段互相清缓存，且 `generated_sentence_candidates` 预取与联合排序口径对齐，含未学过单整词与去重逻辑）
 - [ ] 候选窗口里超长释义要截断（CEDICT 表时 你 那条能拉到整屏宽；LLM 表已短，仍要兜底）
 - [ ] 翻译选中文字：译文很长时候选窗口的折行（读不到选区的提示已做）
 - [ ] 英文模式候选：把数据包的误拼对照表（typos，10 万对）喂进纠正，技术词（kubectl）没有 wordfreq 词频要给底值，两处编辑的纠正
@@ -55,7 +54,7 @@
 - [x] 问字模式离线版：拆字表按部件查字（拆字字典 CC BY 3.0，不用 IDS），云端版已有；2026-11-06 加笔画与混输
 - [ ] 双拼收尾：菜单栏增加方案切换
 - [x] 双拼方案数据化：用户在 `schemes/<id>/scheme.toml` 写 `type = "shuangpin"` 就是一套方案，可拿内置方案当底子只改几个键（2026-10-20；Linux 于 2026-11-05 接入）
-- [ ] 双拼解码支持同码出多个读音——小浪的 `lk`（lai / lia）、`nm`（niang / nen）、`dk`（dai / dia）、`un`（en / eng）现在只解第一个，做完去掉 `every_syllable_round_trips` 里小浪的四个例外（#129）
+- [x] 双拼解码支持同码出多个读音——小浪的 `lk`（lai / lia）、`nm`（niang / nen）、`dk`（dai / dia）、`un`（en / eng）现在只解第一个，做完去掉 `every_syllable_round_trips` 里小浪的四个例外（#129）
 - [ ] 辅码（issue #8，设计见 [docs/design/aux-code.md](../design/aux-code.md)）：触发键（缺省 `;`，与「非拼音键进直输段 / 全角标点」排优先级）与逐键即筛、词级过滤、辅码态隐藏无码词；码表走 Rime yaml 导入（`columns` 必须解析、`import_tables` 跨文件合表、「有词无码」行要报警）；码表存**独立码索引**（两段式查询，别复用词库 Slot）；
   原生表只带笔画（国标笔顺，`dict-convert stroke`）；设置界面加「辅码」页（macOS 偏好设置 / Windows 设置程序：触发键、显示码、码表列表、导入）；第三方形码表（小鹤形 / 自然码形）不随包，走引导导入
   - [ ] 整句 + 辅码：引导键辅码态仍只出词候选（`dongguaxigua;ppph` 暂不出整句）；双拼直接辅码（#327）已将逐字辅码约束接入字节偏移整句词图（`direct_aux.rs` / `LatticeEdge::aux`）

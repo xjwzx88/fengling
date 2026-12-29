@@ -252,7 +252,7 @@ fn sync_fusion_scores_use_the_generation_condition() {
     let engine = engine().with_sentence_scorer(Box::new(ModeAware), Some(0.5), None, None);
     let scores = engine.score_p2c_candidates(KEYS, GenerationMode::Full, &["开放"]);
     assert_eq!(scores, [Some(-2.0)]);
-    assert_eq!(engine.neural_cache.borrow().get("开放"), None);
+    assert_eq!(engine.neural_cache.borrow().get(KEYS, "开放"), None);
 }
 
 /// 异步打分器下，词图整句的同口径分随生成一起送去后台；回来后联合排序拿到的是带模式的分，进了束的不重复补。
@@ -282,4 +282,162 @@ fn async_fusion_scores_arrive_with_the_generation() {
         [Some(-2.0)]
     );
     assert_eq!(engine.neural_cache.borrow().mode_scores().get("开发"), None);
+}
+
+/// 同一前文下，单次查询里以不同 `keys` 多次调 `rescore_paths`（如英文尾头段与整段、多切分比分），
+/// 异步模式不会互相覆盖缓存或反复抖动，一轮后台请求后与同步模式排序完全一致。
+#[test]
+fn sync_and_async_match_across_multi_key_rescore_in_one_query() {
+    struct MultiKeyScorer;
+    impl SentenceScorer for MultiKeyScorer {
+        fn score(&self, _context: &str, keys: &str, texts: &[&str]) -> Vec<f64> {
+            texts
+                .iter()
+                .map(|&t| match (keys, t) {
+                    ("kaifang", "开放") | ("kaifan", "开饭") => -1.0,
+                    _ => -20.0,
+                })
+                .collect()
+        }
+    }
+
+    let sync_engine =
+        engine().with_sentence_scorer(Box::new(MultiKeyScorer), Some(0.5), None, None);
+    let mut async_engine =
+        engine().with_async_sentence_scorer(Box::new(MultiKeyScorer), Some(0.5), None, None);
+
+    let mut sync_a = vec![path("开饭", -10.0), path("开放", -11.0)];
+    let mut sync_b = vec![path("开放", -10.0), path("开饭", -11.0)];
+    sync_engine.rescore_paths(&mut sync_a, "kaifang");
+    sync_engine.rescore_paths(&mut sync_b, "kaifan");
+
+    let mut async_a = vec![path("开饭", -10.0), path("开放", -11.0)];
+    let mut async_b = vec![path("开放", -10.0), path("开饭", -11.0)];
+    async_engine.rescore_paths(&mut async_a, "kaifang");
+    async_engine.rescore_paths(&mut async_b, "kaifan");
+    assert!(async_engine.rescoring_pending());
+    assert!(async_engine.request_rescoring());
+    wait_for_poll(&mut async_engine);
+
+    let mut async_a2 = vec![path("开饭", -10.0), path("开放", -11.0)];
+    let mut async_b2 = vec![path("开放", -10.0), path("开饭", -11.0)];
+    async_engine.rescore_paths(&mut async_a2, "kaifang");
+    async_engine.rescore_paths(&mut async_b2, "kaifan");
+
+    assert_eq!(texts(&async_a2), texts(&sync_a));
+    assert_eq!(texts(&async_b2), texts(&sync_b));
+    assert!(!async_engine.rescoring_pending());
+}
+
+/// 生成式联合排序下（含「整段为词库单整词」与「多词整句」两种分支），
+/// 异步模型一轮请求并回填后，首选与完整候选列表均与同步模型逐条一致。
+#[test]
+fn sync_and_async_generative_fusion_match_full_candidate_list() {
+    use crate::sentence::LanguageModel;
+
+    struct FusionScorer;
+    impl SentenceScorer for FusionScorer {
+        fn score(&self, _context: &str, _keys: &str, texts: &[&str]) -> Vec<f64> {
+            vec![-10.0; texts.len()]
+        }
+
+        fn generate_scored(
+            &self,
+            _context: &str,
+            keys: &str,
+            _mode: GenerationMode,
+            _beam: usize,
+            _max_chars: usize,
+        ) -> Vec<(String, f64)> {
+            match keys {
+                "gongzuoshunli" => {
+                    vec![("工作顺利".to_owned(), -2.5), ("公作顺利".to_owned(), -3.0)]
+                }
+                "jintiantianqihao" => vec![
+                    ("今天天气好".to_owned(), -2.0),
+                    ("今天天起好".to_owned(), -4.0),
+                ],
+                _ => Vec::new(),
+            }
+        }
+
+        fn score_with_mode(
+            &self,
+            _context: &str,
+            _keys: &str,
+            _mode: GenerationMode,
+            texts: &[&str],
+        ) -> Vec<f64> {
+            texts
+                .iter()
+                .map(|&t| match t {
+                    "工作顺理" => -1.8,
+                    "今天天气号" => -2.2,
+                    _ => -5.0,
+                })
+                .collect()
+        }
+
+        fn generates(&self) -> bool {
+            true
+        }
+    }
+
+    struct FusionLm;
+    impl LanguageModel for FusionLm {
+        fn log_prob(&self, previous: Option<&str>, word: &str) -> Option<f64> {
+            match (previous, word) {
+                (Some("今天"), "天气") | (Some("天气"), "好") | (Some("工作"), "顺利") => {
+                    Some(-1.0)
+                }
+                (Some("天气"), "号") => Some(-1.5),
+                (Some("工作"), "顺理") => Some(-1.2),
+                _ => Some(-4.0),
+            }
+        }
+    }
+
+    let dict_tsv = "工作顺理\tgong zuo shun li\t90000\n工作\tgong zuo\t80000\n顺利\tshun li\t80000\n今天\tjin tian\t90000\n天气\ttian qi\t90000\n好\thao\t90000\n号\thao\t50000\n";
+
+    let mut sync_engine = Engine::new(Dictionary::parse(dict_tsv).unwrap())
+        .with_language_model(Box::new(FusionLm))
+        .with_sentence_scorer(Box::new(FusionScorer), None, None, None);
+    let mut async_engine = Engine::new(Dictionary::parse(dict_tsv).unwrap())
+        .with_language_model(Box::new(FusionLm))
+        .with_async_sentence_scorer(Box::new(FusionScorer), None, None, None);
+
+    for input in ["gongzuoshunli", "jintiantianqihao"] {
+        sync_engine.set_input(input);
+        let sync_texts: Vec<String> = sync_engine
+            .query()
+            .unwrap()
+            .candidates
+            .items
+            .into_iter()
+            .map(|c| c.text)
+            .collect();
+
+        async_engine.set_input(input);
+        let _ = async_engine.query().unwrap();
+        assert!(async_engine.rescoring_pending(), "{input} 应触发异步请求");
+        assert!(async_engine.request_rescoring());
+        wait_for_poll(&mut async_engine);
+        let async_texts: Vec<String> = async_engine
+            .query()
+            .unwrap()
+            .candidates
+            .items
+            .into_iter()
+            .map(|c| c.text)
+            .collect();
+
+        assert_eq!(
+            async_texts, sync_texts,
+            "输入 {input} 同步与异步候选列表不一致"
+        );
+        assert!(
+            !async_engine.rescoring_pending(),
+            "输入 {input} 一轮异步回填后不应再留待补分项"
+        );
+    }
 }

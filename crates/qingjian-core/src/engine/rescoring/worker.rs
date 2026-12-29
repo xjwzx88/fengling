@@ -9,13 +9,18 @@ use super::{GENERATE_BEAM, GENERATE_MAX_CHARS, GeneratedEntry, WakeSlot};
 
 /// 一次后台任务：两个条件与一批要打分的文本，外加可选的「直接按这段按键生成整句」。
 /// 两件事合成一条任务是因为它们都在用户停顿后一起发出，而排队的任务只算最新一条。
+/// 同一前文下按按键分桶的一批待打分文本：`(keys, texts)`。
+pub(super) type ScoreBatch = (String, Vec<String>);
+
+/// 后台返回的一批已打分结果：`(keys, texts, scores)`。
+pub(super) type ScoredBatch = (String, Vec<String>, Vec<f64>);
+
 struct Job {
     /// 第几次请求，原样带回结果里：壳靠它分辨收到的是不是最新这次请求的（见 [`Scored::serial`]）。
     serial: u64,
 
     context: String,
-    keys: String,
-    texts: Vec<String>,
+    batches: Vec<ScoreBatch>,
 
     /// 要生成整句的那段按键与模式（整段作用域）；`None` 就只打分。
     generate: Option<(String, String, GenerationMode)>,
@@ -30,9 +35,7 @@ pub(crate) struct Scored {
     pub serial: u64,
 
     pub context: String,
-    pub keys: String,
-    pub texts: Vec<String>,
-    pub scores: Vec<f64>,
+    pub batches: Vec<ScoredBatch>,
 
     /// 生成用的按键、模式与生成出来的带分整句，对应任务里的 `generate`。
     pub generated: Option<GeneratedEntry>,
@@ -64,16 +67,23 @@ impl RescoreWorker {
                     while let Ok(newer) = job_rx.try_recv() {
                         job = newer;
                     }
-                    let texts: Vec<&str> = job.texts.iter().map(String::as_str).collect();
-                    let started = std::time::Instant::now();
-                    let scores = scorer.score(&job.context, &job.keys, &texts);
-                    tracing::debug!(
-                        texts = texts.len(),
-                        context_chars = job.context.chars().count(),
-                        keys = job.keys.len(),
-                        ms = started.elapsed().as_millis(),
-                        "neural rescoring done"
-                    );
+                    let batches: Vec<ScoredBatch> = job
+                        .batches
+                        .into_iter()
+                        .map(|(keys, texts)| {
+                            let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+                            let started = std::time::Instant::now();
+                            let scores = scorer.score(&job.context, &keys, &refs);
+                            tracing::debug!(
+                                texts = refs.len(),
+                                context_chars = job.context.chars().count(),
+                                keys = keys.len(),
+                                ms = started.elapsed().as_millis(),
+                                "neural rescoring done"
+                            );
+                            (keys, texts, scores)
+                        })
+                        .collect();
                     let generated = job.generate.map(|(context, keys, mode)| {
                         let started = std::time::Instant::now();
                         let texts = scorer.generate_scored(
@@ -114,9 +124,7 @@ impl RescoreWorker {
                     let done = Scored {
                         serial: job.serial,
                         context: job.context,
-                        keys: job.keys,
-                        texts: job.texts,
-                        scores,
+                        batches,
                         generated,
                         mode_scored,
                     };
@@ -152,8 +160,7 @@ impl RescoreWorker {
     pub fn submit(
         &self,
         context: String,
-        keys: String,
-        texts: Vec<String>,
+        batches: Vec<ScoreBatch>,
         generate: Option<(String, String, GenerationMode)>,
         mode_texts: Option<ModeRequest>,
     ) {
@@ -164,8 +171,7 @@ impl RescoreWorker {
             .send(Job {
                 serial,
                 context,
-                keys,
-                texts,
+                batches,
                 generate,
                 mode_texts,
             })

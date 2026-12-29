@@ -425,6 +425,8 @@ impl Engine {
                     keys,
                     false,
                     true,
+                    &[],
+                    0,
                     &raw_sentences,
                 );
                 generated

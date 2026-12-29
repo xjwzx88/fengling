@@ -55,10 +55,8 @@ impl Engine {
     /// 原子更新自定义短语并同步重建 O(1) 输入码/文本索引，非法规则保持旧值。
     pub fn set_custom_phrases(&mut self, phrases: Vec<crate::CustomPhrase>) -> Result<(), String> {
         crate::custom_phrase::validate_phrases(&phrases)?;
-        let mut by_code: std::collections::HashMap<String, Vec<usize>> =
-            std::collections::HashMap::new();
-        let mut by_text: std::collections::HashMap<String, Vec<usize>> =
-            std::collections::HashMap::new();
+        let mut by_code: foldhash::HashMap<String, Vec<usize>> = foldhash::HashMap::default();
+        let mut by_text: foldhash::HashMap<String, Vec<usize>> = foldhash::HashMap::default();
         for (index, phrase) in phrases.iter().enumerate() {
             if !phrase.enabled {
                 continue;

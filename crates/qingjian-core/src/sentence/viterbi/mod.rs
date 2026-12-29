@@ -3,6 +3,7 @@
 //! 状态只按前一个词分（束宽内），个人三元要的前二词取前驱节点的回指（它那条最优路径上的前一个词）：
 //! 不扩状态，代价是三元上下文是近似的，个人数据量下够用。
 
+use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
 use qingjian_dictionary::{Match, SyllablePattern};
 
 use super::{
@@ -331,7 +332,7 @@ where
     if histories > 1 && n >= MIN_SPLICED_SYLLABLES {
         paths.extend(splice::spliced(&nodes, n, k, input.model, input.personal));
         paths.sort_by(|a, b| b.score.total_cmp(&a.score));
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::with_capacity(paths.len());
         paths.retain(|p| seen.insert(p.text.clone()));
         diverse::spread(&mut paths);
         paths.truncate(k);
@@ -678,21 +679,26 @@ fn prune(nodes: &mut Vec<Node>, beam_width: usize, histories: usize) {
     });
     let limit = beam_width * histories;
     if histories > 1 {
-        let mut seen: std::collections::HashMap<(usize, String), usize> =
-            std::collections::HashMap::with_capacity(limit.min(nodes.len()));
+        let mut seen: HashMap<(usize, &str), usize> =
+            HashMap::with_capacity(limit.min(nodes.len()));
+        let mut keep_flags = vec![false; nodes.len()];
         let mut kept = 0usize;
-        nodes.retain(|node| {
+        for (idx, node) in nodes.iter().enumerate() {
             if kept >= limit {
-                return false;
+                break;
             }
-            let count = seen.entry((node.start, node.text.clone())).or_default();
+            let count = seen.entry((node.start, node.text.as_str())).or_default();
             *count += 1;
             if *count <= histories {
+                keep_flags[idx] = true;
                 kept += 1;
-                true
-            } else {
-                false
             }
+        }
+        let mut idx = 0usize;
+        nodes.retain(|_| {
+            let keep = keep_flags[idx];
+            idx += 1;
+            keep
         });
     } else {
         nodes.truncate(limit);

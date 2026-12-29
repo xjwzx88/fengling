@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use foldhash::HashMap;
 
 use super::GeneratedEntry;
 use super::mode_scores::ModeScores;

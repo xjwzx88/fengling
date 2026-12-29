@@ -1,6 +1,6 @@
 //! 滑行输入：轨迹交 Core 的解码，解出来的字母像一个个点出来的一样进组句。
 
-use qingjian_core::{SwipeKey, SwipeLexicon, SwipePoint};
+use fengling_core::{SwipeKey, SwipeLexicon, SwipePoint};
 
 use super::Session;
 use crate::frame::Frame;
@@ -11,12 +11,10 @@ impl Session {
         self.decode_with(trace, keys, self.english_lexicon())
     }
 
-    /// 滑完一笔：解出的字母依次进组句（日语进假名），回之后的一帧；候选、选词与点出来的完全一样。
-    /// 中文按拼音的音节串解，英文模式按英文词；日语还没有词可比，按拐点取字母。
+    /// 滑完一笔：解出的字母依次进组句，回之后的一帧；候选、选词与点出来的完全一样。
+    /// 中文按拼音的音节串解，英文模式按英文词。
     pub fn swipe(&mut self, trace: &[SwipePoint], keys: &[SwipeKey]) -> Frame {
-        let letters = if self.kana.is_some() {
-            self.decode_with(trace, keys, &SwipeLexicon::default())
-        } else if self.engine.english_mode() {
+        let letters = if self.engine.english_mode() {
             self.decode_with(trace, keys, self.english_lexicon())
         } else {
             let pinyin = self
@@ -25,14 +23,7 @@ impl Session {
             self.decode_with(trace, keys, pinyin)
         };
         for letter in letters.chars() {
-            match &mut self.kana {
-                Some(kana) => {
-                    kana.push(letter);
-                }
-                None => {
-                    self.engine.push(letter);
-                }
-            }
+            self.engine.push(letter);
         }
         self.refresh(String::new())
     }
@@ -64,8 +55,8 @@ impl Session {
 mod tests {
     use std::path::PathBuf;
 
-    use qingjian_core::dictionary::{Dictionary, WordList};
-    use qingjian_core::{Engine, SwipeKey, SwipePoint};
+    use fengling_core::dictionary::{Dictionary, WordList};
+    use fengling_core::{Engine, SwipeKey, SwipePoint};
 
     use super::Session;
 
@@ -77,7 +68,7 @@ mod tests {
         let english =
             WordList::parse("the\tthe\t7730\nhello\thello\t4720\nhell\thell\t5100\n").unwrap();
         let engine = Engine::new(dictionary).with_english(english);
-        Session::new(engine, PathBuf::new(), PathBuf::new(), PathBuf::new())
+        Session::new(engine, PathBuf::new(), PathBuf::new())
     }
 
     fn keys() -> Vec<SwipeKey> {

@@ -1,4 +1,4 @@
-//! 竹青外观的侧栏：logo 与「青简」、搜索框、各页的导航项（当前页左边叠一段竹节），最下面是界面语言。
+//! 竹青外观的侧栏：logo 与「风铃」、搜索框、各页的导航项（当前页左边叠一段竹节），最下面是界面语言。
 
 use std::sync::Arc;
 
@@ -92,7 +92,7 @@ fn navigation(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderEr
     })
 }
 
-/// logo 加宋体的「青简」。
+/// logo 加宋体的「风铃」。
 fn brand(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
     let mut children = Vec::new();
     if let Some(logo) = &page.settings.logo {

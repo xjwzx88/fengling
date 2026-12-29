@@ -7,8 +7,8 @@ use crate::stroke::StrokeOptions;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "qingjian-dict-convert",
-    about = "把第三方词库 / 词典转换成青简的 TSV，或把 TSV 打包成 .qj"
+    name = "fengling-dict-convert",
+    about = "把第三方词库 / 词典转换成风铃的 TSV，或把 TSV 打包成 .qj"
 )]
 pub struct Args {
     /// 输出目录
@@ -21,7 +21,7 @@ pub struct Args {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// 青简基础词库：从「输入法字词库_分类整理版」数据包 + Unihan 读音建 dict.tsv（两遍跑，见模块文档）。
+    /// 风铃基础词库：从「输入法字词库_分类整理版」数据包 + Unihan 读音建 dict.tsv（两遍跑，见模块文档）。
     /// 各项输入缺省都并入，缺文件就报错；不要哪项用对应的 `--no-…` 排除（第一遍还没有语料词频：`--no-frequency`）
     Lexicon {
         /// 数据包目录（含 01_characters / 02_common / 03_domains），在词库仓库 ../qingjian-dicts/official/upstream（两个仓库并排放）
@@ -74,25 +74,25 @@ pub enum Command {
         #[arg(long, default_value_t = 50)]
         domain_keep_min: u64,
 
-        /// 青简词库全量（数字声调版 `词\t拼音\t权重`）：已有的词补上声调，没有的换算词频，已清洗的写 dict-cleaned.tsv、其余写 dict-general.tsv
+        /// 风铃词库全量（数字声调版 `词\t拼音\t权重`）：已有的词补上声调，没有的换算词频，已清洗的写 dict-cleaned.tsv、其余写 dict-general.tsv
         /// 与 dicts/general.qj（都不进语言模型分词）。交付目录在仓库外，软链成 data/lexicon
-        #[arg(long, default_value = "data/lexicon/qingjian-full.tone-numbers.tsv")]
+        #[arg(long, default_value = "data/lexicon/fengling-full.tone-numbers.tsv")]
         general: PathBuf,
 
-        /// 青简词库已清洗的子集（同格式，只看第一列），这些词与基础词库同一档
+        /// 风铃词库已清洗的子集（同格式，只看第一列），这些词与基础词库同一档
         #[arg(
             long,
             default_value = "data/lexicon/subsets/curated-machine-draft.tone-numbers.tsv"
         )]
         cleaned: PathBuf,
 
-        /// 不并入青简词库（全量与已清洗子集都不要）
+        /// 不并入风铃词库（全量与已清洗子集都不要）
         #[arg(long)]
         no_general: bool,
     },
 
     /// 单字声调表：通用词表（带数字声调）→ tones.tsv（`字\t带调音节…`），编进 Core 给注音按声调排序。
-    /// 生成后放到 `crates/qingjian-core/data/tones.tsv`（`--out-dir crates/qingjian-core/data`）
+    /// 生成后放到 `crates/fengling-core/data/tones.tsv`（`--out-dir crates/fengling-core/data`）
     Tones {
         /// 通用词表（`word\tpinyin\t…`，首行表头）
         #[arg(
@@ -106,38 +106,6 @@ pub enum Command {
     /// → `chaizi.tsv`（`字\t读音\t拆法部件\t拆法读音\t来源`），问字模式按部件读音找字用。
     /// 数据在词库仓库 `official/chars/chaizi`（`--out-dir ../qingjian-dicts/official/chars/chaizi`）
     Chaizi(ChaiziOptions),
-
-    /// 形码码表（五笔）：Rime `.dict.yaml` → `词\t编码\t词频`。词频由青简词库按词面回填，不用码表自带的权重
-    Wubi {
-        /// 输入的 Rime 码表（`.dict.yaml`，如极点 86 五笔）
-        input: PathBuf,
-
-        /// 词频来源：青简词库 TSV（`词\t拼音\t词频`）。可给多个（基础词库 + 随包领域词库），同一个词取词频最大的那份
-        #[arg(long, default_value = "../qingjian-dicts/official/lexicon/zh/base/words.tsv", num_args = 1..)]
-        frequency: Vec<PathBuf>,
-
-        /// 输出文件名（写在 --out-dir 下）；缺省是形码方案目录里码表的缺省名
-        #[arg(long, default_value = "table.tsv")]
-        name: String,
-    },
-
-    /// 五笔字根图的字形：字根表（`crates/qingjian-core/data/roots86.tsv`）+ 思源黑体 → SVG 路径表（写在 --out-dir 下）
-    WubiRoots {
-        /// 思源黑体 SC Regular（`SourceHanSansSC-Regular.otf`，不进仓库）
-        font: PathBuf,
-
-        /// 字根表
-        #[arg(long, default_value = "crates/qingjian-core/data/roots86.tsv")]
-        spec: PathBuf,
-
-        /// 输出文件名
-        #[arg(long, default_value = "roots86-glyphs.tsv")]
-        name: String,
-
-        /// 把还没挑笔画（`?`）的部件画成一张笔画编号图（PNG）
-        #[arg(long)]
-        sheet: Option<PathBuf>,
-    },
 
     /// CC-CEDICT `cedict_ts.u8` → glossary-en.tsv
     Cedict {
@@ -184,7 +152,7 @@ pub enum Command {
         #[arg(required = true)]
         corpus: Vec<PathBuf>,
 
-        /// 分词用的词库（青简 TSV）；同目录 dicts/ 下的领域词库会一并用于分词（词表与拆分前一致）
+        /// 分词用的词库（风铃 TSV）；同目录 dicts/ 下的领域词库会一并用于分词（词表与拆分前一致）
         #[arg(long, default_value = "data/generated/dict.tsv")]
         dict: PathBuf,
 
@@ -224,7 +192,7 @@ pub enum Command {
         #[arg(long)]
         candidates: Option<PathBuf>,
 
-        /// 分词用的词库（青简 TSV）
+        /// 分词用的词库（风铃 TSV）
         #[arg(
             long,
             default_value = "../qingjian-dicts/official/lexicon/zh/base/words.tsv"
@@ -250,7 +218,7 @@ pub enum Command {
         #[arg(long, default_value = "data/corpus/lccc.txt")]
         dialogue: PathBuf,
 
-        /// 分词与成分读音用的词库（青简 TSV，同目录 dicts/ 一并读）
+        /// 分词与成分读音用的词库（风铃 TSV，同目录 dicts/ 一并读）
         #[arg(long, default_value = "data/generated/dict.tsv")]
         dict: PathBuf,
 
@@ -279,30 +247,21 @@ pub enum Command {
     },
 
     /// 把 TSV 打包成 `.qj` 容器（mmap 直接用，启动近零耗时）：`dict` 读 dict.tsv 写 dict.qj，
-    /// `glossary --language en` 读 glossary-en.tsv 写 glossary-en.qj，`wordlist --input english.tsv` 写 english.qj，`pronunciations --input english-ipa.tsv` 写 english-ipa.qj，`codetable --input table.tsv` 写 table.qj；`model` 把导出的三件套目录（缺省 data/models/hanzhang-zhiwei）
-    /// 打成一个 .qjm（`--out-dir data/models/hanzhang-zhiwei` 就写回原目录，随包只带这一个文件）；`trigram` 把 `ZYNGRAM1`（`.ngram`）封装成带元数据的 `.qjm`；
-    /// `codes` 是唯一不「原样落盘」的一种：读笔画表与词库，按取码规则算成本地码表 codes/stroke.qj（见 codes 模块）
+    /// `wordlist --input english.tsv` 写 english.qj，`pronunciations --input english-ipa.tsv` 写 english-ipa.qj；`model` 把导出的三件套目录（缺省 data/models/hanzhang-zhiwei）
+    /// 打成一个 .qjm（`--out-dir data/models/hanzhang-zhiwei` 就写回原目录，随包只带这一个文件）；`trigram` 把 `ZYNGRAM1`（`.ngram`）封装成带元数据的 `.qjm`
     Pack {
         /// 打包哪种数据
         kind: PackKind,
 
-        /// 输入文件；`dict` 一个或几个 TSV（几个合成一本；缺省 dict.tsv，有 dict-cleaned.tsv 就一起），`wordlist` / `pronunciations` / `codetable` / `trigram` 一个（必给），`model` 一个目录。缺省从输出目录里找同名 TSV（`model` 缺省 data/models/hanzhang-zhiwei）
+        /// 输入文件；`dict` 一个或几个 TSV（几个合成一本；缺省 dict.tsv，有 dict-cleaned.tsv 就一起），`wordlist` / `pronunciations` / `trigram` 一个（必给），`model` 一个目录。缺省从输出目录里找同名 TSV（`model` 缺省 data/models/hanzhang-zhiwei）
         #[arg(long, num_args = 1..)]
         input: Vec<PathBuf>,
 
-        /// `codes` 用：笔画表（`stroke` 子命令的产物，`字\t序列`）；缺省 <输出目录>/chars/stroke-order.tsv
-        #[arg(long)]
-        stroke: Option<PathBuf>,
-
-        /// `codes` 用：取码用的词库（`.qj` 或 TSV）；缺省 <输出目录>/dict.qj
-        #[arg(long)]
-        dict: Option<PathBuf>,
-
-        /// `codes`、`model`、`trigram`、`wordlist`、`pronunciations` 或 `codetable` 用：输出文件；`model` 缺省 <输出目录>/model.qjm，`trigram` 缺省 <输出目录>/<输入主干>.qjm，词表、音标表与码表缺省 <输出目录>/<输入主干>.qj
+        /// `model`、`trigram`、`wordlist` 或 `pronunciations` 用：输出文件；`model` 缺省 <输出目录>/model.qjm，`trigram` 缺省 <输出目录>/<输入主干>.qjm，词表与音标表缺省 <输出目录>/<输入主干>.qj
         #[arg(long)]
         output: Option<PathBuf>,
 
-        /// 元数据：名称（`codes` 缺省「笔画」，别的种类必填）
+        /// 元数据：名称（必填）
         #[arg(long, default_value = "")]
         name: String,
 
@@ -338,26 +297,17 @@ pub enum PackKind {
     /// 拼音词库
     Dict,
 
-    /// 释义表（glossary-<语言>.tsv → glossary-<语言>.qj）
-    Glossary,
-
     /// 本地整句模型（三件套目录 → .qjm）
     Model,
 
     /// 词级三元语言模型（`.ngram` → `.qjm`）
     Trigram,
 
-    /// 笔画码表（笔画表 + 词库 → codes/stroke.qj，随包原生码表）
-    Codes,
-
     /// 词表（英文、越南语等，`词\t编码[\t词频]` → <主干>.qj）
     Wordlist,
 
     /// 音标表（`词\t/音标/` → <主干>.qj，与词表同一种容器）
     Pronunciations,
-
-    /// 形码方案的码表（`词\t编码\t词频` → <主干>.qj，随包五笔）
-    Codetable,
 }
 
 impl PackKind {
@@ -365,13 +315,10 @@ impl PackKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::Dict => "dict",
-            Self::Glossary => "glossary",
             Self::Model => "model",
             Self::Trigram => "trigram",
-            Self::Codes => "codes",
             Self::Wordlist => "wordlist",
             Self::Pronunciations => "pronunciations",
-            Self::Codetable => "codetable",
         }
     }
 }

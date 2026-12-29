@@ -3,11 +3,9 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use bamboo_slip::{
-    Event, FontLibrary, Key, KeyCode, KeyPress, Look, Modifiers, Runner, TableEvent, TextInput,
-};
-use qingjian_core::CustomPhrase;
-use qingjian_platform::Config;
+use bamboo_slip::{Event, FontLibrary, Key, KeyCode, KeyPress, Look, Modifiers, Runner, TextInput};
+use fengling_core::CustomPhrase;
+use fengling_platform::Config;
 
 use crate::message::{FieldId, Message};
 use crate::page_id::PageId;
@@ -34,21 +32,16 @@ impl Drop for Window {
 }
 
 impl Window {
-    /// 三条短语、三个屏蔽词、三条中文释义，停在 `page`。
+    /// 三条短语、三个屏蔽词，停在 `page`。
     fn open(name: &str, page: PageId) -> Self {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-word-pages-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-word-pages-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let config = dir.join("config.toml");
         std::fs::write(
             &config,
             "[dictionaries]\nblocked = [\"甲\", \"乙\", \"丙\"]\n",
-        )
-        .unwrap();
-        std::fs::write(
-            dir.join("chinese-gloss.tsv"),
-            "一\t释一\n七\t释七\n三\t释三\n",
         )
         .unwrap();
         Config::set_custom_phrases(
@@ -147,14 +140,6 @@ impl Window {
             .map(|phrase| phrase.code.as_str())
             .collect()
     }
-
-    fn glosses(&self) -> Vec<(&str, &str)> {
-        self.app()
-            .chinese_gloss_entries
-            .iter()
-            .map(|(word, text)| (word.as_str(), text.as_str()))
-            .collect()
-    }
 }
 
 fn root(local: impl std::hash::Hash) -> Key {
@@ -164,8 +149,6 @@ fn root(local: impl std::hash::Hash) -> Key {
 fn row(table: &'static str, id: u64) -> Key {
     root(table).child(("row", id))
 }
-
-const SAVED: [(&str, &str); 3] = [("一", "释一"), ("七", "释七"), ("三", "释三")];
 
 /// 短语弹窗：改了输入码再点「取消」、点别的框都不存；单行框回车与「保存」才存。
 #[test]
@@ -214,70 +197,6 @@ fn a_new_phrase_is_validated_on_save_and_shown_first() {
     assert_eq!(window.codes(), ["dd", "aa", "bb", "cc"]);
     assert_eq!(window.field(FieldId::PhraseSearch), "");
     assert_eq!(window.app().matching_phrase_indices().first(), Some(&0));
-}
-
-/// 中文释义：一行两格之间用 Tab、鼠标来回都还在编辑；离开这一行才存。
-#[test]
-fn a_gloss_row_is_saved_when_focus_leaves_it() {
-    let mut window = Window::open("gloss-row", PageId::ChineseGloss);
-    window.send(Message::EditGlossInline(0));
-    let id = window.app().gloss_ids[0];
-    window.type_text("壹");
-    window.key(KeyCode::Tab);
-    assert_eq!(window.glosses(), SAVED);
-    window.type_text("新释");
-    window.click(root("gloss-table").child(("gloss-inline-word", id)));
-    assert!(window.app().gloss_edit.is_some());
-    assert_eq!(window.glosses(), SAVED);
-    let other = window.app().gloss_ids[2];
-    window.click(row("gloss-table", other));
-    assert!(window.app().gloss_edit.is_none());
-    assert_eq!(
-        window.glosses(),
-        [("壹", "新释"), ("七", "释七"), ("三", "释三")]
-    );
-}
-
-/// 没填全：离开就放弃，不报错；回车提示，并把光标送到缺的那一格。
-#[test]
-fn an_incomplete_gloss_is_dropped_on_leave_and_prompted_on_enter() {
-    let mut window = Window::open("gloss-incomplete", PageId::ChineseGloss);
-    let other = window.app().gloss_ids[2];
-    window.click(root("add-chinese-gloss"));
-    window.type_text("新词");
-    window.click(row("gloss-table", other));
-    assert!(window.app().gloss_edit.is_none());
-    assert_eq!(window.app().gloss_undo.notice(), None);
-    assert_eq!(window.glosses(), SAVED);
-
-    window.click(root("add-chinese-gloss"));
-    window.type_text("新词");
-    window.key(KeyCode::Enter);
-    let error = window.app().gloss_edit.as_ref().unwrap().error.clone();
-    assert!(error.is_some());
-    window.type_text("新释");
-    assert_eq!(window.field(FieldId::GlossText), "新释");
-    window.key(KeyCode::Enter);
-    assert_eq!(window.glosses().first(), Some(&("新词", "新释")));
-}
-
-/// 双击哪一格，光标就在哪一格，原文全选（直接打字换掉）；在编辑的那一行空白处双击不丢已经打的字。
-#[test]
-fn double_clicking_a_cell_edits_that_cell() {
-    let mut window = Window::open("gloss-double", PageId::ChineseGloss);
-    let id = window.app().gloss_ids[1];
-    // 两下之间不重建：调试版一帧要几百毫秒，会超过双击的间隔
-    window.tap(row("gloss-table", id).child(("cell", 1_usize)), 2);
-    window.type_text("换掉");
-    assert_eq!(window.field(FieldId::GlossWord), "七");
-    assert_eq!(window.field(FieldId::GlossText), "换掉");
-    window.send(Message::GlossTable(TableEvent::DoubleClickRow {
-        index: 1,
-        column: None,
-    }));
-    assert_eq!(window.field(FieldId::GlossText), "换掉");
-    window.key(KeyCode::Escape);
-    assert_eq!(window.glosses(), SAVED);
 }
 
 /// 点「新增」后直接打字就进框，连着几次都一样；存完焦点回表格，方向键接着用。
@@ -362,21 +281,18 @@ fn checkboxes_select_rows_in_every_table() {
     for (page, table) in [
         (PageId::Phrases, "phrases-table"),
         (PageId::Blocked, "blocked-table"),
-        (PageId::ChineseGloss, "gloss-table"),
     ] {
         let mut window = Window::open("checkboxes", page);
         let selected = |window: &Window| {
             let app = window.app();
             match page {
                 PageId::Phrases => app.phrase_table.selected.len(),
-                PageId::Blocked => app.blocked_table.selected.len(),
-                _ => app.gloss_table.selected.len(),
+                _ => app.blocked_table.selected.len(),
             }
         };
         let ids = match page {
             PageId::Phrases => window.app().phrase_ids.clone(),
-            PageId::Blocked => window.app().blocked_ids.clone(),
-            _ => window.app().gloss_ids.clone(),
+            _ => window.app().blocked_ids.clone(),
         };
         let check = |id: u64| root(table).child(("select", id));
         window.click(check(ids[0]));
@@ -398,9 +314,7 @@ fn checkboxes_select_rows_in_every_table() {
         window.key(KeyCode::Delete);
         let app = window.app();
         assert!(
-            app.phrase_delete_confirm.is_some()
-                || app.blocked_delete_confirm.is_some()
-                || app.gloss_delete_confirm.is_some(),
+            app.phrase_delete_confirm.is_some() || app.blocked_delete_confirm.is_some(),
             "{table}"
         );
     }

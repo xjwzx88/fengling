@@ -1,4 +1,4 @@
-//! 词库页「可下载的词库」「可下载的释义表」：清单、下载、核对、解压都走 `qingjian_download`（与桌面设置程序同一套），
+//! 词库页「可下载的词库」「可下载的释义表」：清单、下载、核对、解压都走 `fengling_download`（与桌面设置程序同一套），
 //! 这里只管装到哪和给壳报进度。装进学习数据目录的 `downloads/`：释义表在 `glossaries/`（输入法先找这里再找随包的），附加词库在 `dicts/`。
 //! 壳在词库页开着时隔一会儿来问一次（[`downloads`]），有装好的就提示并通知输入法重挂。
 
@@ -16,7 +16,7 @@ pub use state::DownloadState;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use qingjian_download::DownloadError;
+use fengling_download::DownloadError;
 
 use center::DownloadCenter;
 

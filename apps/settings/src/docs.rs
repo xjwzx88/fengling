@@ -10,18 +10,6 @@ const DOCS_URL: &str = "https://qingjian.app/docs";
 const LINKS: &[(PageId, &str, &str, &str)] = &[
     (
         PageId::Input,
-        "input.auto_phrase",
-        "personalize/dictionaries",
-        "自动组词",
-    ),
-    (
-        PageId::Input,
-        "input.auto_phrase_length",
-        "personalize/dictionaries",
-        "自动组词",
-    ),
-    (
-        PageId::Input,
         "input.pinyin",
         "input/fuzzy-and-shuangpin",
         "选择方案",
@@ -44,38 +32,11 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
         "input/fuzzy-and-shuangpin",
         "双拼",
     ),
-    (PageId::Input, "input.code", "input/wubi", "开启"),
     (
         PageId::Input,
         "input.key_hint",
         "input/fuzzy-and-shuangpin",
         "键位提示",
-    ),
-    (PageId::Input, "input.aux_enabled", "input/aux-code", "开启"),
-    (
-        PageId::Input,
-        "input.aux_mode",
-        "input/aux-code",
-        "直接辅码",
-    ),
-    (
-        PageId::Input,
-        "shortcut.aux_code_key",
-        "input/aux-code",
-        "触发键",
-    ),
-    (PageId::Codes, "笔画", "input/aux-code", "码表"),
-    (
-        PageId::Codes,
-        "input.import_code_table",
-        "input/aux-code",
-        "码表",
-    ),
-    (
-        PageId::Candidates,
-        "candidates.translation",
-        "learning/translation",
-        "译词",
     ),
     (
         PageId::Candidates,
@@ -112,24 +73,6 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
         "candidates.learning",
         "personalize/habits",
         "关闭学习与从头开始",
-    ),
-    (
-        PageId::Cloud,
-        "cloud.vocabulary_translation",
-        "cloud/sentence-translation",
-        "生词本整句翻译",
-    ),
-    (
-        PageId::Vocabulary,
-        "vocabulary.record",
-        "learning/vocabulary",
-        "",
-    ),
-    (
-        PageId::Vocabulary,
-        "vocabulary.clear_book",
-        "learning/vocabulary",
-        "两个视图共用",
     ),
     (
         PageId::Candidates,
@@ -217,12 +160,6 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
     ),
     (
         PageId::Shortcuts,
-        "shortcuts.enter_translation",
-        "personalize/keys-settings",
-        "回车优先上屏译词（macOS）",
-    ),
-    (
-        PageId::Shortcuts,
         "shortcuts.highlight_keys",
         "personalize/keys-settings",
         "高亮移动键（macOS、Windows）",
@@ -276,24 +213,6 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
         "问字",
     ),
     (
-        PageId::Shortcuts,
-        "shortcut.translation",
-        "learning/translation",
-        "直接上屏译词",
-    ),
-    (
-        PageId::Shortcuts,
-        "shortcut.translation_second",
-        "learning/translation",
-        "直接上屏译词",
-    ),
-    (
-        PageId::Shortcuts,
-        "shortcut.translate_selection",
-        "cloud/question-and-translate",
-        "翻译选中的文字",
-    ),
-    (
         PageId::Phrases,
         "phrases.system_replacements",
         "personalize/phrases",
@@ -305,15 +224,6 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
         "personalize/dictionaries",
         "导入自己的词库",
     ),
-    (PageId::Cloud, "cloud.enabled", "cloud/index", "开启"),
-    (
-        PageId::Cloud,
-        "cloud.cloud_words",
-        "cloud/predict",
-        "AI 候选词",
-    ),
-    (PageId::Cloud, "cloud.sentence", "cloud/predict", "整句补全"),
-    (PageId::Cloud, "cloud.api_key", "cloud/index", "会发送什么"),
     (
         PageId::Advanced,
         "advanced.transfer",
@@ -344,13 +254,9 @@ const LINKS: &[(PageId, &str, &str, &str)] = &[
 /// 系统设置外观（macOS、Windows）里说明末尾带「了解更多」的行：说明删得最狠、细节确实要紧的几行，不是每行都挂；
 /// 都得在 [`LINKS`] 里。竹青外观照旧每个有链接的 ⓘ 都能点。
 const INLINE: &[(PageId, &str)] = &[
-    (PageId::Input, "input.auto_phrase"),
-    (PageId::Input, "input.aux_enabled"),
     (PageId::Language, "language.english_candidates"),
     (PageId::Shortcuts, "shortcuts.highlight_keys"),
     (PageId::Shortcuts, "shortcuts.extra_candidate_navigation"),
-    (PageId::Shortcuts, "shortcuts.enter_translation"),
-    (PageId::Cloud, "cloud.api_key"),
     (PageId::Advanced, "advanced.transfer"),
     (PageId::Advanced, "advanced.verbose_log"),
     (PageId::Advanced, "advanced.input_log"),
@@ -370,12 +276,6 @@ const PAGES: &[(PageId, &str, &str)] = &[
     (PageId::Dictionaries, "personalize/dictionaries", ""),
     (PageId::MoreDicts, "personalize/dictionaries", "下载词库"),
     (PageId::MoreThemes, "personalize/appearance", "下载主题"),
-    (PageId::Glossaries, "personalize/dictionaries", "下载词库"),
-    (PageId::ChineseGloss, "learning/translation", "中文词条释义"),
-    (PageId::Codes, "input/aux-code", "码表"),
-    (PageId::Cloud, "cloud/index", ""),
-    (PageId::Stats, "learning/statistics", ""),
-    (PageId::Vocabulary, "learning/vocabulary", ""),
     (PageId::Advanced, "advanced/index", ""),
     (PageId::Experimental, "input/sentence", ""),
     (PageId::About, "help/index", ""),
@@ -513,26 +413,19 @@ mod tests {
     #[test]
     fn every_link_belongs_to_a_row_with_an_info_mark() {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-settings-docs-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-settings-docs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
         // 选一种双拼：「输入框显示按键」「候选窗显示按键」只在双拼时建出来
-        let shuangpin = qingjian_platform::Scheme::ALL[1];
-        qingjian_platform::Config::set_value(&path, "general", "scheme", shuangpin.key()).unwrap();
+        let shuangpin = fengling_platform::Scheme::ALL[1];
+        fengling_platform::Config::set_value(&path, "general", "scheme", shuangpin.key()).unwrap();
         let settings = crate::settings::Settings::load(path);
         let index = crate::view::index(&settings);
         let _ = std::fs::remove_dir_all(&dir);
-        // 只在别的平台显示的行这个平台上建不出来；短语卡片里的行只在卡片打开时建；
-        // 「笔画」是随包码表的行，CI 只有样例数据、没有这张表
-        let stroke = settings
-            .library
-            .bundled_codes
-            .iter()
-            .any(|entry| entry.stem == qingjian_platform::code_tables::STROKE);
+        // 只在别的平台显示的行这个平台上建不出来；短语卡片里的行只在卡片打开时建
         for (page, row, ..) in LINKS {
             if crate::support::elsewhere(*page, row)
                 || (*page == PageId::Phrases && *row == "phrases.weight")
-                || (*row == "笔画" && !stroke)
             {
                 continue;
             }

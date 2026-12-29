@@ -1,60 +1,60 @@
 ---
 title: Linux
 order: 2
-description: "Installing Qingjian on Linux (and FreeBSD): deb / rpm system packages, AppImage, installing Fcitx5 / IBus / Fcitx4 from source, your first input, updating and uninstalling, and how it differs from the desktop versions."
+description: "Installing Fengling on Linux (and FreeBSD): deb / rpm system packages, AppImage, installing Fcitx5 / IBus / Fcitx4 from source, your first input, updating and uninstalling, and how it differs from the desktop versions."
 ---
 
-The Linux version of Qingjian runs as an input method in Fcitx5, IBus or Fcitx4, and candidates use the input method framework's own candidate panel. Pick the option that matches your distribution:
+The Linux version of Fengling runs as an input method in Fcitx5, IBus or Fcitx4, and candidates use the input method framework's own candidate panel. Pick the option that matches your distribution:
 
-- **deb / rpm packages (recommended for Debian, Ubuntu and Fedora)**: installed via `apt` / `dnf`, bundling the background service, IBus front end, Fcitx5 add-on, Qingjian Settings app and dictionaries, with automatic startup at login; see "deb / rpm packages" below.
-- **AppImage (recommended for Arch and other recent distributions, or without administrator rights)**: a single file with the background service, Fcitx5 add-on, Qingjian Settings app and dictionaries, suitable for Debian 13, Ubuntu 25.04, Fedora 42, Arch and later, with automatic startup at login; see "AppImage" below.
+- **deb / rpm packages (recommended for Debian, Ubuntu and Fedora)**: installed via `apt` / `dnf`, bundling the background service, IBus front end, Fcitx5 add-on, Fengling Settings app and dictionaries, with automatic startup at login; see "deb / rpm packages" below.
+- **AppImage (recommended for Arch and other recent distributions, or without administrator rights)**: a single file with the background service, Fcitx5 add-on, Fengling Settings app and dictionaries, suitable for Debian 13, Ubuntu 25.04, Fedora 42, Arch and later, with automatic startup at login; see "AppImage" below.
 - **Source install**: for older distributions with Fcitx5 older than 5.1.8 (such as Ubuntu 24.04), Fcitx4 users, and FreeBSD 15.1; see the source-install sections below.
 
-Local candidates, learning, local sentence models (including Zhiyi and Hanzhang Tongbian under 设置 → 实验功能 (Settings → Experimental features); see [Sentences, abbreviations and correction](../input/sentence.md#Experimental-features)) and the optional AI services are supported, and the Qingjian settings app is included. For differences from macOS / Windows, see [Platform differences](differences.md).
+Local candidates, learning, local sentence models (including Zhiyi and Hanzhang Tongbian under 设置 → 实验功能 (Settings → Experimental features); see [Sentences, abbreviations and correction](../input/sentence.md#Experimental-features)) and the optional AI services are supported, and the Fengling settings app is included. For differences from macOS / Windows, see [Platform differences](differences.md).
 
 With Fcitx5, keys remain in order; unconfirmed codes are not emitted as literal letters on timeout. Pending input from an old window is not delivered to a new window or password field. On GNOME Wayland (IBus front end), KDE / Sway Wayland, GTK4 and other clients without asynchronous forward-key ordering, shortcuts and editing keys not used by the input method are returned synchronously within the original key request (total waiting budget 200 ms). If the background service is not running, new keys pass straight through to the application, and typing resumes automatically once the service recovers.
 
 ## deb / rpm packages (Debian, Ubuntu, Fedora)
 
-Download the two packages for your distribution from [GitHub Release](https://github.com/qingjian-team/qingjian/releases/latest): `qingjian` is Qingjian itself (background service, IBus front end, Qingjian Settings app and bundled dictionaries), and `qingjian-fcitx5` is the Fcitx5 add-on. With IBus install only the first; with Fcitx5 install both. Qingjian then starts automatically when you log in, no terminal needed.
+Download the two packages for your distribution from [GitHub Release](https://github.com/xjwzx88/fengling/releases/latest): `fengling` is Fengling itself (background service, IBus front end, Fengling Settings app and bundled dictionaries), and `fengling-fcitx5` is the Fcitx5 add-on. With IBus install only the first; with Fcitx5 install both. Fengling then starts automatically when you log in, no terminal needed.
 
 ```sh
 # Debian / Ubuntu
-sudo apt install ./qingjian-<version>-linux-x86_64.deb ./qingjian-fcitx5-<version>-linux-x86_64.deb
+sudo apt install ./fengling-<version>-linux-x86_64.deb ./fengling-fcitx5-<version>-linux-x86_64.deb
 
 # Fedora 42 and later
-sudo dnf install ./qingjian-<version>-linux-x86_64.rpm ./qingjian-fcitx5-<version>-linux-x86_64.rpm
+sudo dnf install ./fengling-<version>-linux-x86_64.rpm ./fengling-fcitx5-<version>-linux-x86_64.rpm
 ```
 
-- `qingjian` installs on Debian 12 and Ubuntu 22.04 or later; `qingjian-fcitx5` needs Fcitx5 5.1.8 or newer and installs on Debian 13, Ubuntu 25.04, Fedora 42 or later. On older systems use IBus or the source install.
-- With IBus, log out and back in once before Qingjian shows up.
+- `fengling` installs on Debian 12 and Ubuntu 22.04 or later; `fengling-fcitx5` needs Fcitx5 5.1.8 or newer and installs on Debian 13, Ubuntu 25.04, Fedora 42 or later. On older systems use IBus or the source install.
+- With IBus, log out and back in once before Fengling shows up.
 - To update: download the new packages and run the `apt install` / `dnf install` command above again.
-- To uninstall: `sudo apt remove qingjian qingjian-fcitx5` or `sudo dnf remove qingjian qingjian-fcitx5`. Settings and learned data are kept.
+- To uninstall: `sudo apt remove fengling fengling-fcitx5` or `sudo dnf remove fengling fengling-fcitx5`. Settings and learned data are kept.
 
 ## AppImage
 
-One file is all of Qingjian: nothing to compile and no administrator rights needed. It suits newer systems such as Debian 13, Ubuntu 25.04 and later, Fedora 42 and later, and Arch.
+One file is all of Fengling: nothing to compile and no administrator rights needed. It suits newer systems such as Debian 13, Ubuntu 25.04 and later, Fedora 42 and later, and Arch.
 Your system's Fcitx5 has to be 5.1.8 or newer (the 5.1.7 shipped with Ubuntu 24.04 is too old; use the source install there). First install Fcitx5 and GTK / Qt input support with your package manager, for example on Debian / Ubuntu:
 
 ```sh
 sudo apt install fcitx5 fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt6 fcitx5-config-qt
 ```
 
-Download `qingjian-<version>-linux-x86_64.AppImage` from the [download page](https://qingjian.app/download), put it somewhere permanent (such as `~/Applications`), then:
+Download `fengling-<version>-linux-x86_64.AppImage` from the [download page](https://qingjian.app/download), put it somewhere permanent (such as `~/Applications`), then:
 
 ```sh
-chmod +x ~/Applications/qingjian-*-linux-x86_64.AppImage
-~/Applications/qingjian-*-linux-x86_64.AppImage install
+chmod +x ~/Applications/fengling-*-linux-x86_64.AppImage
+~/Applications/fengling-*-linux-x86_64.AppImage install
 ```
 
-You can also make it executable in your file manager and double-click it; the first run installs it and opens Qingjian Settings.
-Installing hooks Qingjian into Fcitx5, makes it start at login and adds "Qingjian Settings" to the application menu; the Qingjian service starts right away, no need to log in again.
-Then restart Fcitx5 (`fcitx5 -r`), untick "Only Show Current Language" in the Fcitx5 configuration tool and add "Qingjian".
+You can also make it executable in your file manager and double-click it; the first run installs it and opens Fengling Settings.
+Installing hooks Fengling into Fcitx5, makes it start at login and adds "Fengling Settings" to the application menu; the Fengling service starts right away, no need to log in again.
+Then restart Fcitx5 (`fcitx5 -r`), untick "Only Show Current Language" in the Fcitx5 configuration tool and add "Fengling".
 
 - **After moving or renaming the AppImage file**, run `install` again: autostart and the menu entry remember where it used to be.
 - **Updating**: replace the old file with the new one (keeping the same path and file name is easiest), log out and back in or run `install` once, then restart Fcitx5.
-- **Uninstalling**: run `qingjian-*-linux-x86_64.AppImage uninstall`, then restart Fcitx5; after that you can delete the file. Your configuration, personal dictionaries and learning data are kept.
-- If you already installed Qingjian from source or from a package, uninstall that copy before installing the AppImage; two copies would replace each other, and the installer will tell you.
+- **Uninstalling**: run `fengling-*-linux-x86_64.AppImage uninstall`, then restart Fcitx5; after that you can delete the file. Your configuration, personal dictionaries and learning data are kept.
+- If you already installed Fengling from source or from a package, uninstall that copy before installing the AppImage; two copies would replace each other, and the installer will tell you.
 - If the system lacks FUSE and says it can't mount, run `export APPIMAGE_EXTRACT_AND_RUN=1` first, then the commands above.
 
 ## Fcitx5 source install
@@ -87,8 +87,8 @@ In the source folder, run:
 tools/release/data-fetch.sh
 apps/linux/scripts/install.sh
 
-# Start Qingjian and keep this terminal open
-~/.local/bin/qingjian-linux-server
+# Start Fengling and keep this terminal open
+~/.local/bin/fengling-linux-server
 ```
 
 - To try out the install process first, use `apps/linux/scripts/install.sh --sample --debug`: it doesn't download the full dictionaries and has only a few sample words (such as 你好).
@@ -110,25 +110,25 @@ In the source folder, run:
 ```sh
 tools/release/data-fetch.sh
 apps/linux/scripts/install.sh --fcitx4
-~/.local/bin/qingjian-linux-server
+~/.local/bin/fengling-linux-server
 ```
 
-Keep the terminal open for the last command. Run `fcitx -r` to restart Fcitx4, and add 青简 (Qingjian) to the input method list in the configuration tool.
+Keep the terminal open for the last command. Run `fcitx -r` to restart Fcitx4, and add 风铃 (Fengling) to the input method list in the configuration tool.
 To try out the install process first, use `apps/linux/scripts/install.sh --fcitx4 --sample --debug`.
-When you switch to Qingjian, the input method icon in the tray shows the Qingjian logo.
+When you switch to Fengling, the input method icon in the tray shows the Fengling logo.
 
 ## Your first input
 
 1. Restart Fcitx, or log out and back in.
-2. Open the Fcitx configuration tool, untick "Only Show Current Language", and add 青简 (Qingjian).
-3. Switch to Qingjian, type `nihao` and press Space to get 你好.
+2. Open the Fcitx configuration tool, untick "Only Show Current Language", and add 风铃 (Fengling).
+3. Switch to Fengling, type `nihao` and press Space to get 你好.
 
-Tap `Shift` to switch between Chinese and English; for keys see the [Key reference](../getting-started/keys.md). Settings are under 青简设置 (Qingjian Settings) in the application menu.
-Closing the terminal you started Qingjian from stops Qingjian; after your next login, run `~/.local/bin/qingjian-linux-server` again.
+Tap `Shift` to switch between Chinese and English; for keys see the [Key reference](../getting-started/keys.md). Settings are under 风铃设置 (Fengling Settings) in the application menu.
+Closing the terminal you started Fengling from stops Fengling; after your next login, run `~/.local/bin/fengling-linux-server` again.
 
 ## Differences from the desktop versions
 
-- **Candidate panel**: Fcitx's candidate panel is used and its look comes from the Fcitx theme, so Qingjian's themes, fonts, expanded horizontal layout and key hints don't apply. The panel shows only the first gloss, with part of speech and Japanese readings.
+- **Candidate panel**: Fcitx's candidate panel is used and its look comes from the Fcitx theme, so Fengling's themes, fonts, expanded horizontal layout and key hints don't apply. The panel shows only the first gloss, with part of speech and Japanese readings.
 - **Chinese/English mode**: each window keeps its own; new windows start in Chinese, or can be set to start in English, see [Chinese and English](../input/english-mode.md#Default-mode-and-per-app-memory). Fcitx5's left `Shift` hotkey needs to be turned off; see the same page.
 - **Tab**: goes to the app when you're not typing; while typing pinyin it accepts the sentence completion, or goes to the next page if there's none; among English candidates it picks the highlighted one.
 - **Digits**: when the current page has no matching candidate, the digit is appended to the pinyin, and `hao6` followed by Enter is output as typed.
@@ -139,31 +139,31 @@ Closing the terminal you started Qingjian from stops Qingjian; after your next l
 
 ## Wubi and custom schemes
 
-Open Qingjian Settings from the application menu or run `qingjian-settings` (`~/.local/bin/qingjian-settings` for source installs). In the Fcitx5 configuration tool, you can also select Qingjian and click the configure icon to open Qingjian Settings directly. Choose 五笔（86） under 输入 → 形码 (Input → Shape-based); turn 拼音 (Pinyin) off for pure Wubi, or keep it on for mixed input. No server restart is needed. Fcitx5, Fcitx4 and IBus share this support.
+Open Fengling Settings from the application menu or run `fengling-settings` (`~/.local/bin/fengling-settings` for source installs). In the Fcitx5 configuration tool, you can also select Fengling and click the configure icon to open Fengling Settings directly. Choose 五笔（86） under 输入 → 形码 (Input → Shape-based); turn 拼音 (Pinyin) off for pure Wubi, or keep it on for mixed input. No server restart is needed. Fcitx5, Fcitx4 and IBus share this support.
 
-Older configuration tools, including `fcitx5-config-qt 5.1.4` shipped with Ubuntu 24.04, show an intermediate window with another configure button. Click that button to open Qingjian Settings. Skipping this window requires a newer configuration tool with direct external-settings launch support; restarting Fcitx5 alone does not change this behavior.
+Older configuration tools, including `fcitx5-config-qt 5.1.4` shipped with Ubuntu 24.04, show an intermediate window with another configure button. Click that button to open Fengling Settings. Skipping this window requires a newer configuration tool with direct external-settings launch support; restarting Fcitx5 alone does not change this behavior.
 
 Unique full-code auto-commit, commit-on-next-code, imported Wubi dictionaries and custom double pinyin / shape-based schemes are supported. Effective scheme changes cancel uncommitted codes; root charts and auxiliary codes remain unsupported. See [Wubi and mixed input](../input/wubi.md). Older installations missing the bundled scheme need the updated installer to copy its resources.
 
 ## Missing letters or a disappearing candidate window
 
-Changes to dictionaries and input schemes are checked and loaded without making you stop typing. If storage is busy, Qingjian keeps using the current settings and dictionaries until the update is ready. Checks do not clear an ongoing composition when the effective scheme has not changed.
+Changes to dictionaries and input schemes are checked and loaded without making you stop typing. If storage is busy, Fengling keeps using the current settings and dictionaries until the update is ready. Checks do not clear an ongoing composition when the effective scheme has not changed.
 
 If letters go missing or the candidate window disappears while using Fcitx5, finish your current composition, then restart Fcitx5 with logging enabled:
 
 ```sh
-log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/qingjian/logs"
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/fengling/logs"
 mkdir -p "$log_dir"
 fcitx5 -r -d >> "$log_dir/fcitx5.log" 2>&1
 ```
 
-Test again and note the approximate time of the problem. Qingjian's new diagnostic entries start with `Qingjian` and record only timing, connection state, and focus or reset reasons, not individual keys, codes, candidates, selected text, or committed text. These diagnostics are independent of the input-log setting. Include the diagnostic entries near that time when reporting the problem; there is no need to share personal dictionaries or input records.
+Test again and note the approximate time of the problem. Fengling's new diagnostic entries start with `Fengling` and record only timing, connection state, and focus or reset reasons, not individual keys, codes, candidates, selected text, or committed text. These diagnostics are independent of the input-log setting. Include the diagnostic entries near that time when reporting the problem; there is no need to share personal dictionaries or input records.
 
 ## Updating and uninstalling
 
-- **deb / rpm packages**: download the new packages and re-run `apt install` / `dnf install` to update; uninstall with `sudo apt remove qingjian qingjian-fcitx5` or `sudo dnf remove qingjian qingjian-fcitx5`.
+- **deb / rpm packages**: download the new packages and re-run `apt install` / `dnf install` to update; uninstall with `sudo apt remove fengling fengling-fcitx5` or `sudo dnf remove fengling fengling-fcitx5`.
 - **AppImage**: replace the old file with the new one and re-run `install` (see "AppImage" above); uninstall with `uninstall` and restart Fcitx5.
-- **Source install**: re-run the matching install command (close any terminal running Qingjian manually first, then restart Fcitx). The installer checks files and keeps installed files you've modified, telling you so; back them up first.
+- **Source install**: re-run the matching install command (close any terminal running Fengling manually first, then restart Fcitx). The installer checks files and keeps installed files you've modified, telling you so; back them up first.
 
 To uninstall a source install:
 
@@ -173,4 +173,4 @@ apps/linux/scripts/uninstall.sh
 apps/linux/scripts/uninstall.sh --prefix /absolute/path/used/when/installing
 ```
 
-Uninstalling stops the login-autostarted Qingjian service; if you started it manually, close that terminal yourself. Then restart Fcitx (or log out and back in for IBus). Uninstalling keeps your settings, personal dictionaries, learning data and other input methods.
+Uninstalling stops the login-autostarted Fengling service; if you started it manually, close that terminal yourself. Then restart Fcitx (or log out and back in for IBus). Uninstalling keeps your settings, personal dictionaries, learning data and other input methods.

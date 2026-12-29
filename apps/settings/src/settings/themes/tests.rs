@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{Cursor, Write};
 use std::path::PathBuf;
 
-use qingjian_render::ThemeLibrary;
+use fengling_render::ThemeLibrary;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -29,12 +29,12 @@ fn build_zip(files: &[(&str, &[u8], bool)]) -> Vec<u8> {
 }
 
 fn theme_json(id: &str, name: &str) -> Vec<u8> {
-    format!(r#"{{ "extends": "qingjian", "meta": {{ "id": "{id}", "name": "{name}" }} }}"#)
+    format!(r#"{{ "extends": "fengling", "meta": {{ "id": "{id}", "name": "{name}" }} }}"#)
         .into_bytes()
 }
 
 fn test_root(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("qingjian-qjt-test-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-qjt-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -139,10 +139,10 @@ fn rejects_unsafe_reserved_and_corrupt_packages() {
     let _ = fs::remove_dir_all(&root);
 }
 
-/// 主题要求的版本比正在用的高时报「需要新版青简」，即使主题里有这一版还读不懂的写法也不报 theme.json 有误；
+/// 主题要求的版本比正在用的高时报「需要新版风铃」，即使主题里有这一版还读不懂的写法也不报 theme.json 有误；
 /// 要求不高于当前版本的照常导入，条件写错的拒绝；主题目录里不留下临时目录。
 #[test]
-fn rejects_themes_that_need_a_newer_qingjian_or_misspell_conditions() {
+fn rejects_themes_that_need_a_newer_fengling_or_misspell_conditions() {
     let root = test_root("min-version");
     let themes_dir = root.join("themes");
     let import = |file: &str, json: &str| {
@@ -153,27 +153,27 @@ fn rejects_themes_that_need_a_newer_qingjian_or_misspell_conditions() {
 
     let future = import(
         "future.qjt",
-        r#"{ "meta": { "id": "future", "name": "未来", "min_qingjian": "99.0.0" },
+        r#"{ "meta": { "id": "future", "name": "未来", "min_fengling": "99.0.0" },
              "windows": { "vertical": { "background": { "unknown": "fill" } } } }"#,
     );
     assert!(matches!(&future, Err(ImportError::NeedsNewer(v)) if v == "99.0.0"));
 
     let current = import(
         "current.qjt",
-        r#"{ "extends": "qingjian", "meta": { "id": "current", "name": "现在", "min_qingjian": "0.1.0" } }"#,
+        r#"{ "extends": "fengling", "meta": { "id": "current", "name": "现在", "min_fengling": "0.1.0" } }"#,
     );
     assert_eq!(current.unwrap().id, "current");
 
     let garbled = import(
         "garbled.qjt",
-        r#"{ "extends": "qingjian", "meta": { "id": "garbled", "name": "乱写", "min_qingjian": "soon" } }"#,
+        r#"{ "extends": "fengling", "meta": { "id": "garbled", "name": "乱写", "min_fengling": "soon" } }"#,
     );
     assert!(matches!(garbled, Err(ImportError::ThemeJson(_))));
 
     // 条件写错的说出写在哪
     let condition = import(
         "condition.qjt",
-        r##"{ "extends": "qingjian", "meta": { "id": "condition", "name": "条件写错" },
+        r##"{ "extends": "fengling", "meta": { "id": "condition", "name": "条件写错" },
              "components": { "cell": { "type": "text", "text": "CN", "font": "candidate", "color": "#000000",
                                        "when": "first !mode.english" } } }"##,
     );
@@ -194,18 +194,18 @@ fn rejects_themes_that_need_a_newer_qingjian_or_misspell_conditions() {
 
 /// 只比主、次、补丁三段：同一版的开发包算满足，旧一版不满足。
 #[test]
-fn compares_min_qingjian_by_release_numbers() {
-    use super::check_min_qingjian;
+fn compares_min_fengling_by_release_numbers() {
+    use super::check_min_fengling;
 
-    assert!(check_min_qingjian("0.4.2", "0.4.2").is_ok());
-    assert!(check_min_qingjian("0.4.2", "0.4.2-dev").is_ok());
-    assert!(check_min_qingjian("0.4.2", "0.5.0-dev+1a2b3c4").is_ok());
+    assert!(check_min_fengling("0.4.2", "0.4.2").is_ok());
+    assert!(check_min_fengling("0.4.2", "0.4.2-dev").is_ok());
+    assert!(check_min_fengling("0.4.2", "0.5.0-dev+1a2b3c4").is_ok());
     assert!(matches!(
-        check_min_qingjian("0.4.2", "0.4.1"),
+        check_min_fengling("0.4.2", "0.4.1"),
         Err(ImportError::NeedsNewer(_))
     ));
     assert!(matches!(
-        check_min_qingjian("0.4", "0.4.1"),
+        check_min_fengling("0.4", "0.4.1"),
         Err(ImportError::ThemeJson(_))
     ));
 }

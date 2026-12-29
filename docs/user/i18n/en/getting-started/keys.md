@@ -1,7 +1,7 @@
 ---
 title: Key reference
 order: 3
-description: "Qingjian's default keys on macOS, Windows and Linux: switching, picking, paging, moving the cursor, glosses, the candidate right-click menu, the symbol panel, AI features and prefix keys."
+description: "Fengling's default keys on macOS, Windows and Linux: switching, picking, paging, moving the cursor, glosses, the candidate right-click menu, the symbol panel, AI features and prefix keys."
 ---
 
 This page only lists keys. In the tables, `⌥` is Option, `⌘` is Command, `⌃` is Control and `⇧` is Shift; "—" means the platform has no such key.
@@ -18,7 +18,7 @@ For keys you can change, see [Changing keys](../personalize/keys-settings.md); A
 | Switch Simplified / Traditional output | — | `Ctrl + Shift + F` can be enabled (off by default) | — |
 | Switch to another input method | `⌃ + Space` (system) | `Win + Space` (system) | Fcitx's switch hotkey |
 
-On macOS, if you turn on the system option that uses Caps Lock to switch to "ABC", the system takes Caps Lock for switching input methods and Qingjian's own English mode is no longer reachable; see [Chinese and English](../input/english-mode.md).
+On macOS, if you turn on the system option that uses Caps Lock to switch to "ABC", the system takes Caps Lock for switching input methods and Fengling's own English mode is no longer reachable; see [Chinese and English](../input/english-mode.md).
 
 On Windows and Linux, the Chinese / English switch can also be a tap of `Ctrl` or `Ctrl + Alt + Space`; see [Chinese and English](../input/english-mode.md#Changing-or-turning-off-the-Chinese-English-switch).
 

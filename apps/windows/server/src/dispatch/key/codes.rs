@@ -1,7 +1,7 @@
 //! 按键分派用的虚拟键码与字符解析。
 
-use qingjian_platform::MAX_PAGE_SIZE;
-use qingjian_platform::protocol::KeyEvent;
+use fengling_platform::MAX_PAGE_SIZE;
+use fengling_platform::protocol::KeyEvent;
 
 use crate::dispatch::Router;
 
@@ -25,7 +25,6 @@ pub(crate) const UP: u32 = 0x26;
 pub(crate) const RIGHT: u32 = 0x27;
 pub(crate) const DOWN: u32 = 0x28;
 pub(crate) const DELETE: u32 = 0x2E;
-pub(crate) const KEY_A: u32 = 0x41;
 
 /// 没在组句时会让光标离开原处的功能键：方向键、翻页、Home / End、Tab 与向后删除。
 pub(crate) fn moves_caret(vk: u32) -> bool {

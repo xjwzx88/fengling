@@ -1,7 +1,7 @@
 //! 中 / 英输入模式：这里写 TSF 的「转换模式」compartment，系统任务栏据此显示「中」或「英」，
 //! 只翻 `TF_CONVERSIONMODE_NATIVE` 位，其它位（全 / 半角等）保留；另读「输入法开 / 关」compartment，
 //! 系统的「输入法/非输入法切换」热键翻的是它，由 [`sink`] 反向同步。转换模式不反向同步：
-//! 它属于线程管理器、每个线程一份，青简的模式所有应用共用一份。
+//! 它属于线程管理器、每个线程一份，风铃的模式所有应用共用一份。
 //! 见 <https://learn.microsoft.com/windows/win32/tsf/predefined-compartments>；模式本身与语言栏按钮在 [`state`] / [`button`]。
 
 mod button;

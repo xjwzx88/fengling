@@ -1,4 +1,4 @@
-//! 样例应用的状态与消息：照青简设置的「候选窗口」页（选项是真实的，只是不落盘）。`update` 是唯一改状态的地方。
+//! 样例应用的状态与消息：照风铃设置的「候选窗口」页（选项是真实的，只是不落盘）。`update` 是唯一改状态的地方。
 
 use bamboo_slip::{Edit, TextEdit};
 
@@ -22,7 +22,7 @@ pub const LAYOUTS: [&str; 2] = ["竖排", "横排"];
 
 pub const PINYIN: [&str; 3] = ["行内 + 窗口", "只在行内", "只在窗口"];
 
-pub const ENGINES: [&str; 2] = ["青简渲染器", "系统绘制"];
+pub const ENGINES: [&str; 2] = ["风铃渲染器", "系统绘制"];
 
 /// 字号可调的范围（点）。
 const SIZES: std::ops::RangeInclusive<u32> = 9..=40;

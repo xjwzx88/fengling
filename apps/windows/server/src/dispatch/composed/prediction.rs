@@ -1,6 +1,6 @@
 //! 组句中的云联想：发请求、收结果并进候选布局，按需联想与光标前文。
 
-use qingjian_core::{CloudWord, SurroundingText};
+use fengling_core::{CloudWord, SurroundingText};
 
 use super::Composed;
 use crate::dispatch::Router;
@@ -17,48 +17,20 @@ impl Router {
         if self
             .candidate_translation
             .as_ref()
-            .is_some_and(|(sequence, _, _)| *sequence == prediction.sequence)
+            .is_some_and(|(sequence, _)| *sequence == prediction.sequence)
         {
-            let (_, candidate, independent_language) =
-                self.candidate_translation.take().expect("刚检查过候选译文");
+            let (_, candidate) = self.candidate_translation.take().expect("刚检查过候选译文");
             let generated = prediction.sentence.filter(|text| !text.trim().is_empty());
-            let updated = if independent_language.is_some() {
-                generated.is_some()
-            } else {
-                generated.as_ref().is_some_and(|generated| {
-                    self.engine
-                        .set_generated_candidate_translation(&candidate, generated)
-                })
-            };
+            let updated = generated.as_ref().is_some_and(|generated| {
+                self.engine
+                    .set_generated_candidate_translation(&candidate, generated)
+            });
             self.notice = Some(if updated {
-                if let Some(language) = independent_language {
-                    self.set_independent_candidate_translation(
-                        &candidate.text,
-                        language,
-                        generated.as_deref().expect("updated 已检查"),
-                    );
-                    format!("已更新「{}」的中文译词", candidate.text)
-                } else {
-                    self.refresh_candidate_translation(&candidate.text);
-                    format!("已更新「{}」的译文", candidate.text)
-                }
+                self.refresh_candidate_translation(&candidate.text);
+                format!("已更新「{}」的译文", candidate.text)
             } else {
                 "模型没有生成可用译文".to_owned()
             });
-            return;
-        }
-        if self.translation.is_some() {
-            match prediction.sentence {
-                Some(text) => {
-                    if let Some(translation) = self.translation.as_mut() {
-                        translation.result = Some(text);
-                    }
-                }
-                None => {
-                    tracing::info!("翻译选中文字：云端没有给出译文");
-                    self.translation = None;
-                }
-            }
             return;
         }
         if let Some(Composed::Candidates {

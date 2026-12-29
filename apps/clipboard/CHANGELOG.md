@@ -1,4 +1,4 @@
-# 青简剪贴板更新日志
+# 风铃剪贴板更新日志
 
 格式同仓库根的 `CHANGELOG.md`：一个版本一节，标题写「版本 · 日期 · 渠道」，正文一行一条、面向用户的措辞。
 推 `clipboard-v<版本>` 标签时，CI 取这一节写进 qingjian-team/qingjian-clipboard 的 Release。

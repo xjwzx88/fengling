@@ -1,18 +1,18 @@
 ---
 title: 数据文件与日志
 order: 2
-description: 青简数据文件夹的位置、每个文件记的是什么、搬到另一台电脑、运行日志的位置，以及换用自己的本地整句模型。
+description: 风铃数据文件夹的位置、每个文件记的是什么、搬到另一台电脑、运行日志的位置，以及换用自己的本地整句模型。
 ---
 
-青简记下的东西概括在 [隐私](../help/privacy.md#本机记了什么)；本页列出具体的文件。
+风铃记下的东西概括在 [隐私](../help/privacy.md#本机记了什么)；本页列出具体的文件。
 
 ## 数据文件
 
 数据文件夹的位置：
 
-- **macOS**：`~/Library/Application Support/Qingjian/`（访达中按 `⇧⌘G` 输入此路径）。
-- **Windows**：`%APPDATA%\Qingjian`（在资源管理器地址栏中直接输入此路径）；下载的词库、模型与缓存在 `%LOCALAPPDATA%\Qingjian`。
-- **Linux**：`~/.local/share/qingjian`；配置文件在 `~/.config/qingjian/`。设置了 `XDG_DATA_HOME` / `XDG_CONFIG_HOME` 时用它们下面的 `qingjian`。
+- **macOS**：`~/Library/Application Support/Fengling/`（访达中按 `⇧⌘G` 输入此路径）。
+- **Windows**：`%APPDATA%\Fengling`（在资源管理器地址栏中直接输入此路径）；下载的词库、模型与缓存在 `%LOCALAPPDATA%\Fengling`。
+- **Linux**：`~/.local/share/fengling`；配置文件在 `~/.config/fengling/`。设置了 `XDG_DATA_HOME` / `XDG_CONFIG_HOME` 时用它们下面的 `fengling`。
 
 「设置 → 高级」的「打开数据目录」直接打开它。里面按用途分成几个文件夹，根下只留配置。文件都是纯文本，可随时打开查看。
 
@@ -64,7 +64,7 @@ description: 青简数据文件夹的位置、每个文件记的是什么、搬�
 | `schemes/` | 自制双拼、形码与辅码方案，见 [自制方案与码表](custom-schemes.md) |
 | `themes/` | 下载、导入与自制的主题，见 [自制主题](custom-themes.md) |
 
-`downloads/`：在「设置」里下载的（Windows 在 `%LOCALAPPDATA%\Qingjian` 下）。
+`downloads/`：在「设置」里下载的（Windows 在 `%LOCALAPPDATA%\Fengling` 下）。
 
 | 文件夹 | 内容 |
 |---|---|
@@ -72,7 +72,7 @@ description: 青简数据文件夹的位置、每个文件记的是什么、搬�
 | `glossaries/` | 下载的释义表 |
 | `models/` | 下载或自己放入的本地整句模型，见下文 |
 
-`cache/`：删掉也没关系，用到时会重新生成（Windows 在 `%LOCALAPPDATA%\Qingjian` 下）。
+`cache/`：删掉也没关系，用到时会重新生成（Windows 在 `%LOCALAPPDATA%\Fengling` 下）。
 
 | 文件 | 内容 |
 |---|---|
@@ -81,9 +81,9 @@ description: 青简数据文件夹的位置、每个文件记的是什么、搬�
 | `theme-images/` | 看过的主题封面与截图 |
 | `update.json` | 上次检查更新的时间与查到的新版本 |
 
-`clipboard/` 是青简剪贴板的历史与设备同步数据，见 [剪贴板同步](../personalize/clipboard-sync.md)。
+`clipboard/` 是风铃剪贴板的历史与设备同步数据，见 [剪贴板同步](../personalize/clipboard-sync.md)。
 
-这些文件每次整体替换，即使输入法中途崩溃也不会留下写到一半的文件。以前的版本把它们平铺在数据文件夹里，升级后第一次启动时自动挪进上面这些文件夹。挪之前会把学到的、记下的和你导入的文件原样复制一份到 `backup-before-0.3.4/`（下载的词库、模型和缓存能重新下载，不复制）；换回旧版本时，先完全退出青简，把这个文件夹里的东西拷回数据文件夹根下就能接着用。确认新版没问题后，这个文件夹可以删掉。
+这些文件每次整体替换，即使输入法中途崩溃也不会留下写到一半的文件。以前的版本把它们平铺在数据文件夹里，升级后第一次启动时自动挪进上面这些文件夹。挪之前会把学到的、记下的和你导入的文件原样复制一份到 `backup-before-0.3.4/`（下载的词库、模型和缓存能重新下载，不复制）；换回旧版本时，先完全退出风铃，把这个文件夹里的东西拷回数据文件夹根下就能接着用。确认新版没问题后，这个文件夹可以删掉。
 
 想让输入习惯从头开始，在「设置 → 词库与短语 → 输入习惯」里点「全部清空…」即可（不需要手动删文件，输入法运行中也会同步清空）；生词本在设置的「生词本」页清空。
 
@@ -94,13 +94,13 @@ description: 青简数据文件夹的位置、每个文件记的是什么、搬�
 - 导出的文件不含自定义短语与屏蔽词（在「词库与短语」的「自定义短语」「屏蔽词」页另行导入导出）、输入习惯（在「词库与短语 → 输入习惯」页可导出为 `.qjz`）、AI 服务的密钥和悬浮状态条在屏幕上的位置；导入时这几样保留这台电脑原来的。
 - 导入会整份换掉其余设置，换之前把原来的配置另存为同目录的 `config.before-import.toml`，导错了可以拷回去。文件里的设置读不通时什么都不改。
 - 输入习惯（含自造词）在「词库与短语 → 输入习惯」页导出成 `.qjz`，在另一台电脑的同一页导入，会与那边已有的合并。
-- 导入的词库、生词本、统计等数据文件不在里面；要全部搬走，在两台电脑都完全退出青简后拷整个数据文件夹（同一版本之间）。
+- 导入的词库、生词本、统计等数据文件不在里面；要全部搬走，在两台电脑都完全退出风铃后拷整个数据文件夹（同一版本之间）。
 
 ## 运行日志
 
-- **macOS**：`~/Library/Logs/Qingjian/`，输入法为「qingjian.log.日期」，设置窗口为「qingjian-settings.日期.log」。
-- **Windows**：`%LOCALAPPDATA%\Qingjian\logs`，后台程序（「server.日期.log」）、各应用里的输入法部分（「tsf.日期.log」）与设置窗口（「qingjian-settings.日期.log」）都在这一个文件夹。
-- **Linux**：`~/.local/state/qingjian/logs`（设置了 `XDG_STATE_HOME` 时在它下面）。
+- **macOS**：`~/Library/Logs/Fengling/`，输入法为「fengling.log.日期」，设置窗口为「fengling-settings.日期.log」。
+- **Windows**：`%LOCALAPPDATA%\Fengling\logs`，后台程序（「server.日期.log」）、各应用里的输入法部分（「tsf.日期.log」）与设置窗口（「fengling-settings.日期.log」）都在这一个文件夹。
+- **Linux**：`~/.local/state/fengling/logs`（设置了 `XDG_STATE_HOME` 时在它下面）。
 
 「设置 → 高级 → 日志文件」的「打开日志目录」直接打开它；「打包到桌面」把日志连同设置（抹去密钥）打成一个 zip，反馈时附上，见 [反馈问题](../help/feedback.md)。
 按天分文件，保留 7 天。缺省不记录输入的内容，只记在哪个应用里打字、每段敲了几个键、上屏了几个字这类计数，以及某个键处理得慢时各环节用了多少毫秒；打开「详细日志」后才逐键记录。
@@ -111,10 +111,10 @@ Windows 后台的启动、受控退出及 Rust panic 位置都写入现有 `serv
 
 本地整句模型含章·通变在 macOS、Windows 与 Linux 上均可从「设置 → 实验功能」下载到下面的目录（Linux 版另随包附带一份，下载目录优先）。要换用自己训练的模型，把 `hanzhang-tongbian-small.qjm` 放进下面的目录，重启输入法后优先使用：
 
-- **macOS**：`~/Library/Application Support/Qingjian/downloads/models/hanzhang-tongbian/`
-- **Windows**：`%LOCALAPPDATA%\Qingjian\downloads\models\hanzhang-tongbian\`
-- **Linux**：`~/.local/share/qingjian/downloads/models/hanzhang-tongbian/`
+- **macOS**：`~/Library/Application Support/Fengling/downloads/models/hanzhang-tongbian/`
+- **Windows**：`%LOCALAPPDATA%\Fengling\downloads\models\hanzhang-tongbian\`
+- **Linux**：`~/.local/share/fengling/downloads/models/hanzhang-tongbian/`
 
 - 知意三档下载后在同一层的 `zhiyi-feather/`、`zhiyi-flash/`、`zhiyi-pumpkin/`（旧版 `zhiyi/` 与 Windows 旧版 `zhiyi-onnx/` 已弃用，升级新版后可删）。含章·知微已下线，`hanzhang-zhiwei/` 不再读取，可以删掉。
-- 青简现已随包附带自训中文三元语言模型「含章·章句」（桌面端完整版、安卓端轻量版），开箱即用于整句转换与联想。以前放进 `%LOCALAPPDATA%\Qingjian\downloads\models\zhiyi-ngram\` 的知意词库模型（`zh.ngram`）不再读取，Windows 版启动时会自动删掉这个文件夹。
+- 风铃现已随包附带自训中文三元语言模型「含章·章句」（桌面端完整版、安卓端轻量版），开箱即用于整句转换与联想。以前放进 `%LOCALAPPDATA%\Fengling\downloads\models\zhiyi-ngram\` 的知意词库模型（`zh.ngram`）不再读取，Windows 版启动时会自动删掉这个文件夹。
 - 直接导出的 `model.safetensors`、`config.json`、`vocab.json` 三个文件也能识别；同一文件夹里两种都有时优先用 `.qjm`。

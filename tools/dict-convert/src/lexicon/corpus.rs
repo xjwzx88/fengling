@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use qingjian_dictionary::{canonical_syllable, split_tone};
+use fengling_dictionary::{canonical_syllable, split_tone};
 
 use crate::error::ConvertError;
 
@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn normalizes_given_pinyin() {
         let path = std::env::temp_dir().join(format!(
-            "qingjian-extra-words-normalize-{}.tsv",
+            "fengling-extra-words-normalize-{}.tsv",
             std::process::id()
         ));
         std::fs::write(&path, "策略\tce lue\t20\n虐待\tnve4 dai4\t10\n回家\t\t30\n").unwrap();

@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use qingjian_core::{CandidateKind, Engine, parser};
-use qingjian_dictionary::canonical_syllable;
+use fengling_core::{CandidateKind, Engine, parser};
+use fengling_dictionary::canonical_syllable;
 
 use crate::error::CliError;
 

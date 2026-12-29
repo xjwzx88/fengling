@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use crate::support::*;
-use qingjian_platform::KeyHintMode;
+use fengling_platform::KeyHintMode;
 
 fn shuangpin_router(mode: KeyHintMode) -> (Router, RecordingCandidates) {
     let mut router = router_with(RouterConfig {

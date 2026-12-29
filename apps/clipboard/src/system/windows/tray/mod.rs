@@ -35,7 +35,7 @@ const ICON_ID: u32 = 1;
 
 const AUTOSTART_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 
-const AUTOSTART_VALUE: PCWSTR = w!("QingjianClipboard");
+const AUTOSTART_VALUE: PCWSTR = w!("FenglingClipboard");
 
 /// 嵌进 exe 的托盘图标资源 id，见 build.rs。
 const ICON_ON_DARK: usize = 2;

@@ -3,7 +3,7 @@
 //! 只在参数里真的打了 `cb` 时才读一次（判定在 `shortcut::clipboard::substitute`），
 //! 读不到文本或内容过长时当作没有，`cb` 退化成普通参数。
 
-use qingjian_core::shortcut::clipboard::Source;
+use fengling_core::shortcut::clipboard::Source;
 
 /// 太长的内容不读：`cb` 是往候选里放文本，几十万字的剪贴板没有意义，也拖慢一次上屏。
 const MAX_CHARS: usize = 4096;

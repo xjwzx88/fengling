@@ -6,9 +6,9 @@ use std::process::Command;
 use crate::i18n::{tr, tr_args};
 use crate::system::{paths, system_info};
 
-pub const WEBSITE_URL: &str = "https://qingjian.app";
+pub const WEBSITE_URL: &str = "https://github.com/xjwzx88/fengling";
 
-pub const REPOSITORY_URL: &str = "https://github.com/qingjian-team";
+pub const REPOSITORY_URL: &str = "https://github.com/xjwzx88/fengling";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -59,7 +59,7 @@ impl Action {
             }
             Self::OpenWebsite => open(WEBSITE_URL).map(|()| String::new()),
             Self::OpenRepository => open(REPOSITORY_URL).map(|()| String::new()),
-            Self::OpenDownload => open(qingjian_update::DOWNLOAD_URL).map(|()| String::new()),
+            Self::OpenDownload => open(fengling_update::DOWNLOAD_URL).map(|()| String::new()),
         };
         match result {
             Ok(message) => (!message.is_empty()).then_some(message),
@@ -73,7 +73,7 @@ impl Action {
 
 fn open_in_editor(path: &Path) -> Result<String, String> {
     if !path.exists() {
-        qingjian_platform::Config::write_template_if_missing(path)
+        fengling_platform::Config::write_template_if_missing(path)
             .map_err(|error| tr_args("action.cant_create_config", &[("error", &error)]))?;
     }
     let path = path.to_string_lossy();
@@ -131,7 +131,7 @@ fn spawn(program: &str, args: &[&str]) -> Result<(), String> {
         })
 }
 
-/// 日志目录里的文件加配置文件与系统信息（[`system_info::report`]）打成桌面上的 `qingjian-logs-<日期>.zip`（不带目录层级）。
+/// 日志目录里的文件加配置文件与系统信息（[`system_info::report`]）打成桌面上的 `fengling-logs-<日期>.zip`（不带目录层级）。
 /// 配置文件里可能写着云服务密钥，打包的是抹掉密钥的副本。
 fn export_logs(config: &Path) -> Result<PathBuf, String> {
     let dir = paths::log_dir().ok_or(tr("action.no_log_dir"))?;
@@ -146,7 +146,7 @@ fn export_logs(config: &Path) -> Result<PathBuf, String> {
     // 共享临时目录里的固定名会被别人抢先建成目录或符号链接，把我们写的东西导到他那儿去；
     // 每次换一个唯一名字，用完就删。
     let staging = std::env::temp_dir().join(format!(
-        "qingjian-export-{}-{}",
+        "fengling-export-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -175,7 +175,7 @@ fn export_logs(config: &Path) -> Result<PathBuf, String> {
         files.push(system);
     }
     let desktop = desktop().ok_or(tr("action.no_desktop"))?;
-    let zip = desktop.join(format!("qingjian-logs-{}.zip", today()));
+    let zip = desktop.join(format!("fengling-logs-{}.zip", today()));
     let _ = std::fs::remove_file(&zip);
     // Windows 10 起自带 bsdtar，`-a` 按扩展名出 zip；macOS 与 Linux 用 zip
     let status = if cfg!(windows) {
@@ -229,14 +229,14 @@ fn today() -> String {
 /// 剪贴板程序：Windows 与设置程序同目录；macOS 是输入法包里另一个 .app，与设置程序的 .app 同在 `Contents/Applications/`。
 #[cfg(not(target_os = "macos"))]
 fn clipboard_program(settings: &std::path::Path) -> std::path::PathBuf {
-    settings.with_file_name("qingjian-clipboard.exe")
+    settings.with_file_name("fengling-clipboard.exe")
 }
 
 #[cfg(target_os = "macos")]
 fn clipboard_program(settings: &std::path::Path) -> std::path::PathBuf {
-    // …/Contents/Applications/QingjianSettings.app/Contents/MacOS/qingjian-settings
+    // …/Contents/Applications/FenglingSettings.app/Contents/MacOS/fengling-settings
     let applications = settings.ancestors().nth(4).unwrap_or(settings);
-    applications.join("QingjianClipboard.app/Contents/MacOS/qingjian-clipboard")
+    applications.join("FenglingClipboard.app/Contents/MacOS/fengling-clipboard")
 }
 
 /// 历史归剪贴板程序管，让它来清；它开着也没关系，SQLite 自己协调。

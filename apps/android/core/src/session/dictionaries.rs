@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
+use fengling_dictionary::{Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
 
 use super::Session;
 use crate::options::InputOptions;
@@ -44,7 +44,7 @@ impl Session {
             options
                 .blocked
                 .iter()
-                .filter_map(|word| qingjian_core::BlockedWord::containing(word))
+                .filter_map(|word| fengling_core::BlockedWord::containing(word))
                 .collect(),
         );
         self.dictionaries = wanted;

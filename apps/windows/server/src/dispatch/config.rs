@@ -1,11 +1,11 @@
-use qingjian_core::TraditionalVariant;
-use qingjian_platform::protocol::{CandidateSkin, KeyModifiers};
-use qingjian_platform::{
+use fengling_core::TraditionalVariant;
+use fengling_platform::protocol::{CandidateSkin, KeyModifiers};
+use fengling_platform::{
     Appearance, AppsConfig, CandidateRenderer, CommitKeys, Config, FontSize, FontSlot,
     HighlightKeys, KeyCombo, KeyHintMode, LayoutMode, LogLevel, NumpadDigit, PageKeys, PreeditMode,
-    QuickSelectKeys, Scheme, SwitchKeys, ThirdInputMethod,
+    QuickSelectKeys, Scheme, SwitchKeys,
 };
-use qingjian_render::{TextWeights, UserFonts};
+use fengling_render::{TextWeights, UserFonts};
 
 use super::RenderSettings;
 
@@ -40,22 +40,22 @@ pub struct RouterConfig {
     /// 横排矩阵展开后翻页键每次逐行移动而不是翻整屏（`[general] grid_page_keys_by_row`）。
     pub grid_page_keys_by_row: bool,
 
-    /// 候选窗口外观（`[general] appearance`，兼容旧写法见 [`qingjian_platform::GeneralConfig::appearance`]）。
+    /// 候选窗口外观（`[general] appearance`，兼容旧写法见 [`fengling_platform::GeneralConfig::appearance`]）。
     pub appearance: Appearance,
 
-    /// 候选窗口 / 状态条由青简渲染器还是 GDI 画（`[general] renderer`）。
+    /// 候选窗口 / 状态条由风铃渲染器还是 GDI 画（`[general] renderer`）。
     pub renderer: CandidateRenderer,
 
-    /// 当前主题选的几处字体（[`FontSlot`]）；只对青简渲染器生效。
+    /// 当前主题选的几处字体（[`FontSlot`]）；只对风铃渲染器生效。
     pub fonts: UserFonts,
 
-    /// 候选窗口主题 id（`[general] theme`）；只对青简渲染器生效。
+    /// 候选窗口主题 id（`[general] theme`）；只对风铃渲染器生效。
     pub theme: String,
 
     /// 候选字、译文字号（`[general] candidate_font_size` / `annotation_font_size`）。
     pub font_sizes: (FontSize, FontSize),
 
-    /// 候选字与译文的字重（`[general] candidate_font_weight` / `annotation_font_weight`）；只对青简渲染器生效。
+    /// 候选字与译文的字重（`[general] candidate_font_weight` / `annotation_font_weight`）；只对风铃渲染器生效。
     pub weights: TextWeights,
 
     /// 过渡动画（`[general] animations`）。
@@ -98,9 +98,6 @@ pub struct RouterConfig {
     /// 中英切换键（`[shortcut] switch_mode`）：由 Server 经协议下发给 DLL，由它认键。
     pub switch_mode: SwitchKeys,
 
-    /// 双击 Shift 切换到的第三输入法。
-    pub double_shift_input: ThirdInputMethod,
-
     /// 候选高亮由哪对方向键移动（`[shortcut] highlight_keys`）。
     pub highlight_keys: HighlightKeys,
 
@@ -113,7 +110,7 @@ pub struct RouterConfig {
     /// 英文模式的那一份（`[general] english_full_width_punctuation`）。
     pub english_full_width: bool,
 
-    /// 中文与日文模式的成对符号自动补全（`[general] pair_punctuation`）。
+    /// 中文模式的成对符号自动补全（`[general] pair_punctuation`）。
     pub pair_punctuation: bool,
 
     /// 英文模式的成对符号自动补全（`[general] english_pair_punctuation`）。
@@ -122,9 +119,6 @@ pub struct RouterConfig {
     /// 组句中可转全角的标点先把高亮候选上屏再补标点（`[general] punct_commits`）；
     /// 关掉恢复老行为：标点进英文直输段。缺省开。
     pub punct_commits: bool,
-
-    /// 大千注音（`[general]` zhuyin）。
-    pub zhuyin: bool,
 
     /// 按应用的设置（`[apps]`），按宿主 exe 名认。
     pub apps: AppsConfig,
@@ -184,14 +178,8 @@ pub struct RouterConfig {
     /// 繁体输出（`[general] traditional_variant`），给候选窗口主题显示简 / 繁。
     pub traditional: bool,
 
-    /// 简繁快捷键从简体切回去的那一档（`[general] last_traditional`）。
+    /// 简繁切换快捷键从简体切回去的那一档（`[general] last_traditional`）。
     pub last_traditional: TraditionalVariant,
-
-    /// 辅码触发键（`[general] aux_code_key`，缺省 `;`）；非法值退回缺省。
-    pub aux_code_key: char,
-
-    /// 候选上是否显示辅码（`[general] aux_code_show`）。随帧下发给候选窗。
-    pub aux_code_show: bool,
 
     /// 译词旁是否显示词性标注（`[general] translation_pos`）。随帧下发给候选窗。
     pub translation_pos: bool,
@@ -264,8 +252,8 @@ impl From<&Config> for RouterConfig {
     fn from(config: &Config) -> Self {
         let mut router = Self {
             page_size: config.general.page_size(),
-            cloud_slots: config.predict.slots,
-            cloud_enabled: config.predict.enabled,
+            cloud_slots: 0,
+            cloud_enabled: false,
             shift_letter_compose: config.general.shift_letter.compose(),
             numpad_digit: config.general.numpad_digit,
             layout: config.general.layout,
@@ -302,7 +290,6 @@ impl From<&Config> for RouterConfig {
             default_english: config.general.default_english,
             remember_mode_per_app: config.general.remember_mode_per_app,
             switch_mode: config.shortcut.switch_mode,
-            double_shift_input: config.general.double_shift_input,
             highlight_keys: config.shortcut.highlight_keys,
             toggle_punctuation: config.shortcut.toggle_punctuation,
             full_width: config.general.full_width_punctuation,
@@ -310,7 +297,6 @@ impl From<&Config> for RouterConfig {
             pair_punctuation: config.general.pair_punctuation,
             english_pair_punctuation: config.general.english_pair_punctuation,
             punct_commits: config.general.punct_commits,
-            zhuyin: config.general.is_zhuyin(),
             apps: config.apps.clone(),
             translation_keys: {
                 let (first, second) = config.shortcut.translation_keys();
@@ -337,8 +323,6 @@ impl From<&Config> for RouterConfig {
             scheme: config.general.scheme(),
             traditional: config.general.traditional() != TraditionalVariant::Off,
             last_traditional: config.general.last_traditional(),
-            aux_code_key: config.general.aux_code_key(),
-            aux_code_show: config.general.aux_code_show,
             translation_pos: config.general.translation_pos,
             show_english_pronunciation: config.general.show_english_pronunciation,
             candidate_diff_highlight: config.general.candidate_diff_highlight,

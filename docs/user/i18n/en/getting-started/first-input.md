@@ -53,4 +53,4 @@ If you notice an earlier pick was wrong, `Backspace` undoes the last pick and tu
 If you'd rather commit each pick right away, turn off 整段确认后上屏 (Commit split selections together) under 设置 → 输入 (Settings → Input).
 
 When you pick a stretch of pinyin in several steps (pick one character first, then commit the rest as a sentence) and type it the same way a second time, the combined word is saved as a user word and from then on comes first when you type that stretch.
-For the other ways Qingjian learns your habits, see [Typing habits](../personalize/habits.md).
+For the other ways Fengling learns your habits, see [Typing habits](../personalize/habits.md).

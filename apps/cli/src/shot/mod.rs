@@ -11,9 +11,9 @@ mod window;
 
 use std::path::{Path, PathBuf};
 
-use qingjian_core::{Engine, MarkedKind};
-use qingjian_platform::glyph_locale::TypedText;
-use qingjian_render::{
+use fengling_core::{Engine, MarkedKind};
+use fengling_platform::glyph_locale::TypedText;
+use fengling_render::{
     FontLibrary, Frame, Mode, Preedit, PreeditSegment, PreeditStyle, Renderer, Theme,
 };
 
@@ -153,7 +153,6 @@ fn frame(engine: &mut Engine, options: &Options) -> (Frame, String, usize) {
                 MarkedKind::Typed => PreeditStyle::Typed,
                 MarkedKind::Rest => PreeditStyle::Rest,
                 MarkedKind::Corrected => PreeditStyle::Struck,
-                MarkedKind::AuxCode => PreeditStyle::AuxCode,
             },
         })
         .collect();

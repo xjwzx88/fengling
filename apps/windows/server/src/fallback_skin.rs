@@ -4,9 +4,9 @@
 //! `fresh` / `cloud` / `accent`，高亮行用 `hl_*`。没有这些变量的旧主题按内置的浅深配色补齐；
 //! 带 alpha 的颜色叠到对应的不透明底色上（GDI 画不出半透明）。
 
-use qingjian_platform::protocol::{CandidatePalette, CandidateSkin};
-use qingjian_platform::{CandidateRenderer, FontSize};
-use qingjian_render::{Color, TextSizes, TextWeights, Theme, ThemeLibrary, UserFonts};
+use fengling_platform::protocol::{CandidatePalette, CandidateSkin};
+use fengling_platform::{CandidateRenderer, FontSize};
+use fengling_render::{Color, TextSizes, TextWeights, Theme, ThemeLibrary, UserFonts};
 
 /// 没有主题变量时沿用的内置配色（与 TSF 回退窗原有的两套一致）。
 #[derive(Clone, Copy)]
@@ -51,10 +51,10 @@ pub(crate) fn resolve(
     font_sizes: (FontSize, FontSize),
     weights: TextWeights,
 ) -> Option<CandidateSkin> {
-    if renderer != CandidateRenderer::Qingjian {
+    if renderer != CandidateRenderer::Fengling {
         return None;
     }
-    let themes = ThemeLibrary::load(qingjian_platform::dirs::themes_dir().as_deref());
+    let themes = ThemeLibrary::load(fengling_platform::dirs::themes_dir().as_deref());
     let base = themes
         .resolve(theme_id, false)
         .with_text_sizes(TextSizes {
@@ -101,7 +101,7 @@ fn installed(font: &str) -> Option<String> {
 fn available_family(name: &str) -> bool {
     #[cfg(windows)]
     {
-        !qingjian_render::system_fonts::family_files(name).is_empty()
+        !fengling_render::system_fonts::family_files(name).is_empty()
     }
     #[cfg(not(windows))]
     {
@@ -180,11 +180,11 @@ fn channel(value: u32, shift: u32) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use qingjian_render::{Color, TextWeights, UserFonts};
+    use fengling_render::{Color, TextWeights, UserFonts};
 
     use super::{LIGHT, over, resolve};
-    use qingjian_platform::protocol::CandidateSkin;
-    use qingjian_platform::{CandidateRenderer, FontSize};
+    use fengling_platform::protocol::CandidateSkin;
+    use fengling_platform::{CandidateRenderer, FontSize};
 
     #[test]
     fn opaque_color_ignores_background() {
@@ -200,13 +200,13 @@ mod tests {
     #[test]
     fn built_in_theme_resolves_to_a_light_and_dark_skin() {
         let skin: CandidateSkin = resolve(
-            CandidateRenderer::Qingjian,
-            "qingjian",
+            CandidateRenderer::Fengling,
+            "fengling",
             &UserFonts::default(),
             (FontSize::default(), FontSize::default()),
             TextWeights::default(),
         )
-        .expect("qingjian renderer should produce a skin");
+        .expect("fengling renderer should produce a skin");
         assert_ne!(skin.light.background, skin.dark.background);
         assert_eq!(skin.corner_radius, 8);
         assert!(skin.font_family.is_none() || skin.font_family.as_deref() != Some("system"));
@@ -218,8 +218,8 @@ mod tests {
     fn annotation_fonts_try_the_latin_choice_first() {
         let families = |fonts: UserFonts| {
             resolve(
-                CandidateRenderer::Qingjian,
-                "qingjian",
+                CandidateRenderer::Fengling,
+                "fengling",
                 &fonts,
                 (FontSize::default(), FontSize::default()),
                 TextWeights::default(),
@@ -245,7 +245,7 @@ mod tests {
     fn system_renderer_keeps_dll_palette() {
         let skin = resolve(
             CandidateRenderer::System,
-            "qingjian",
+            "fengling",
             &UserFonts::default(),
             (FontSize::default(), FontSize::default()),
             TextWeights::default(),
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn unknown_theme_falls_back_to_the_default_builtin() {
         let skin = resolve(
-            CandidateRenderer::Qingjian,
+            CandidateRenderer::Fengling,
             "no-such-theme",
             &UserFonts::default(),
             (FontSize::default(), FontSize::default()),

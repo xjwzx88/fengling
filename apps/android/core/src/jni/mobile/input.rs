@@ -12,7 +12,7 @@ use super::{touch_phase_from_raw, with_handle};
 /// 投递触摸事件，返回打包后的 64 位结果（见 [`crate::mobile_handle::MobileHandle::pack_outcome`]）。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOnTouch<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileOnTouch<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -40,7 +40,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOnTouch<'
 
 /// 驱动长按退格连删等定时器回调，返回打包后的 64 位结果。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOnTick<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileOnTick<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -55,7 +55,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOnTick<'l
 
 /// 取出下一条待执行宿主命令（`C:<text>` / `B` / `N` / `G`），队列空返回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileNextCommand<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileNextCommand<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -70,7 +70,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileNextComma
 
 /// 读取当前组句的拼音/假名串（空串表示不在组句，供 Android 同步 `InputConnection.setComposingText`）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobilePreedit<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobilePreedit<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -88,7 +88,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobilePreedit<'
 
 /// 非组句态按光标前文字刷新邮箱后缀或算式结果补全；候选有变化返回 true。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileComplete<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileComplete<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -103,7 +103,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileComplete<
 
 /// 删除键上滑清空光标前文字后，在候选条放一个「撤销」按钮。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOfferUndoClear<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileOfferUndoClear<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -119,7 +119,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOfferUndo
 
 /// 当前是否处于键盘高度调节手柄模式。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileIsResizing<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileIsResizing<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -130,7 +130,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileIsResizin
 
 /// 投递高度手柄屏幕级上下拖动位移，返回是否产生了待执行命令（`R:<percent>:<commit>`）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileOnResizeDrag<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileOnResizeDrag<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

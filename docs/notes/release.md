@@ -23,8 +23,8 @@
    **更新日志手写，不由提交自动生成**：发版前按上个标签以来的 `git log` 起草几条，人审一遍再定稿。
    标题下可以写一行 `网盘：[夸克网盘](链接)`（GitHub 下载不方便的用户用）：它不算更新条目，Release 说明把它放在最前面，`releases.json` 单独输出成 `mirrors`，官网显示成按钮。
    网盘文件在 CI 跑完后手动上传。
-3. 提交，打注释标签并推：`git tag -a v0.1.4 -m "青简 0.1.4" && git push origin main v0.1.4`。
-4. 标签推出去之后，给历代配置回归测试补一份这一版的模板：`python3 crates/qingjian-platform/tests/config_history/extract.py v<版本> v<版本>`，
+3. 提交，打注释标签并推：`git tag -a v0.1.4 -m "风铃 0.1.4" && git push origin main v0.1.4`。
+4. 标签推出去之后，给历代配置回归测试补一份这一版的模板：`python3 crates/fengling-platform/tests/config_history/extract.py v<版本> v<版本>`，
    新文件随下一个提交进库（`tests/config_history.rs` 要求以后的版本都读得进它）。
 5. CI 跑完、GitHub Release 转正后，`tools/release/gitee-release.sh v<版本>` 在 Gitee 镜像上建同名发行版（官网下载页有它的链接）：
    标题、说明、预发布照搬 GitHub Release，不传安装包。要对 Gitee 仓库有推送权限的 `GITEE_TOKEN`；标签由镜像同步过去，还没到就先在 Gitee 仓库页点同步。
@@ -47,11 +47,11 @@
 
 **单平台补丁**（只修一个平台的急事）：只改那个平台的版本号（连同 `apps/settings/Cargo.toml`，设置程序随每个平台的包一起发），打 `macos-v<版本>` / `windows-v<版本>` / `linux-v<版本>` / `android-v<版本>`，同一套流程只打那一个平台，Release 标题带平台名。
 
-发版后 GitHub Release 上有：`qingjian-<版本>-macos-arm64.pkg`、`-macos-x86_64.pkg`、`-windows-x86_64-setup.exe`、`-android-arm64.apk`、`-linux-x86_64.AppImage`，deb / rpm 各两个（`qingjian-<版本>-linux-x86_64.deb`、`qingjian-fcitx5-<版本>-linux-x86_64.deb`，rpm 同样），`SHA256SUMS`、`build-info.json`、`releases.json` 与 `.sig`。
+发版后 GitHub Release 上有：`fengling-<版本>-macos-arm64.pkg`、`-macos-x86_64.pkg`、`-windows-x86_64-setup.exe`、`-android-arm64.apk`、`-linux-x86_64.AppImage`，deb / rpm 各两个（`fengling-<版本>-linux-x86_64.deb`、`fengling-fcitx5-<版本>-linux-x86_64.deb`，rpm 同样），`SHA256SUMS`、`build-info.json`、`releases.json` 与 `.sig`。
 
 官网由 Cloudflare Workers Builds 按官网仓库的提交自动构建，没有可调用的构建钩子，所以主仓库靠**往官网仓库推一个小提交**来触发：
-`tools/release/bump-website.sh` 把版本标签与文档提交号写进官网的 `src/content/upstream.json` 并提交推送（提交者 qingjian-ci）。
-配了 `QINGJIAN_WEB_TOKEN`（对 qingjian-web 有 Contents: read and write 的 fine-grained PAT）release.yml 末尾自动做；
+`tools/release/bump-website.sh` 把版本标签与文档提交号写进官网的 `src/content/upstream.json` 并提交推送（提交者 fengling-ci）。
+配了 `FENGLING_WEB_TOKEN`（对 fengling-web 有 Contents: read and write 的 fine-grained PAT）release.yml 末尾自动做；
 官网文档只随正式版更新（`docs/user/` 平时改动不推官网，免得文档领先于用户装到的版本）。没配就在官网仓库随便提交一次（或本地跑这个脚本）。
 官网构建时才拉最新 Release 的 `releases.json` 与主仓库 `docs/user`，所以提交内容本身不重要，`upstream.json` 只是留个记录、顺便让文档按记下的提交号拉（版本对得上）。
 
@@ -70,7 +70,7 @@ git push origin v0.4.3-beta.1
 - **版本号**：`<下一个正式版>-beta.<N>`，N 从 1 往后加，全平台与单平台共用一套序号、不重复用；到下一个正式版重新从 1 数。检查更新按 N 比新旧。
 - **单平台**：`macos-v` / `windows-v` / `linux-v` / `android-v` 加版本号，如 `windows-v0.4.3-beta.2`，只打那一个平台。
 - **不改文件**：仓库里一直是 `0.4.3-dev`，各平台 job 用 `tools/release/stamp_version.py` 临时把版本号写进 `Cargo.toml` 与 `Cargo.lock`；CHANGELOG 也不用写。
-- **短哈希**：打包脚本自动接上，安装包叫 `qingjian-0.4.3-beta.1-1a2b3c4-<平台>-<cpu>…`，「关于」页同样带；标签与 `releases.json` 里的版本号不带。
+- **短哈希**：打包脚本自动接上，安装包叫 `fengling-0.4.3-beta.1-1a2b3c4-<平台>-<cpu>…`，「关于」页同样带；标签与 `releases.json` 里的版本号不带。
 - **说明**：标签说明一行一条，写这次重点试什么，成为 Release 说明的开头、`releases.json` 的更新日志；后面自动接上个版本标签以来的提交列表（`tools/release/beta-notes.sh`）。不带说明的标签会被拒绝。
 - **门禁**：除正式版那几条外，仓库里的版本号要是对应的 `-dev`，这个提交在 main 上的 `ci.yml` 要已经通过。CI 还在跑就等它跑完，再重跑 `prepare`。
 - **发到哪**：GitHub 预发布，不抢 latest；进 `releases.json`，只有把更新渠道切到「测试版」的用户收到提示。官网会重新构建，用户文档仍停在上一个正式版。
@@ -78,7 +78,7 @@ git push origin v0.4.3-beta.1
 
 ## 各平台的特别之处
 
-- **Windows**：没有代码签名证书时 workflow 设 `QINGJIAN_UIACCESS=0`：没签名的 exe 带 uiAccess=true 起不来。
+- **Windows**：没有代码签名证书时 workflow 设 `FENGLING_UIACCESS=0`：没签名的 exe 带 uiAccess=true 起不来。
   代价是候选窗在任务栏搜索 / 设置这类 UWP 宿主里可能被盖住，用户文档与 CHANGELOG 已列为已知问题。
   Certum 开源证书办下来后：在 `build.ps1` 加 signtool 一步（`sign-local.ps1` 是本机自签的参考），workflow 去掉那个环境变量；SmartScreen 对无签名安装包的拦截也一并消失。
   Inno Setup 钉 7.1.0（与开发机同版本、钉死 GitHub Release 上的安装程序与哈希）。
@@ -104,23 +104,23 @@ cargo 命令全 `--locked`（含 `bundle.sh` 与 `build.ps1`）。普通 CI 只�
 
 | 文件 | 触发 | 做什么 |
 |---|---|---|
-| `.github/workflows/ci.yml` | push main、PR | Linux 上 `cargo fmt --check` / clippy / test，排除 `qingjian-macos`（IMK 外壳只能在 macOS 编译，macOS runner 计费是 Linux 的 10 倍） |
-| `.github/workflows/clipboard-release.yml` | 推 `clipboard-v*` 标签 | 打青简剪贴板的独立安装包，发到 qingjian-clipboard 的 Release（见下文「青简剪贴板」） |
-| `.github/workflows/release.yml` | 推 `v*`（全部平台）或 `macos-v*` / `windows-v*` / `linux-v*` / `android-v*`（单平台）标签，正式版与 `-beta.<N>` 测试版都是它 | `prepare` 门禁并建草稿 Release → `macos` / `windows` / `linux-packages` / `linux-appimage` / `android` 并行打包上传 → `publish` 合并摘要、转正、生成 `releases.json`、触发官网构建（见上文） |
+| `.github/workflows/ci.yml` | push main、PR | Linux 上 `cargo fmt --check` / clippy / test 与 Shellcheck |
+| `.github/workflows/clipboard-release.yml` | 推 `clipboard-v*` 标签 | 打风铃剪贴板的独立安装包，发到 fengling-clipboard 的 Release（见下文「风铃剪贴板」） |
+| `.github/workflows/release.yml` | 推 `v*`（Windows + Android）或 `windows-v*` / `android-v*`（单平台）标签，正式版与 `-beta.<N>` 测试版都是它 | `prepare` 门禁并建草稿 Release → `windows` / `android` 并行打包上传 → `publish` 合并摘要、转正、生成 `releases.json`、触发官网构建（见上文） |
 
 ## 产品数据从哪来
 
 语言模型、模型与词库都不在 git 里，发在两个数据仓库的 Release 上，主仓库用锁文件钉住标签与 SHA-256，
 跟用到新数据的代码同一个提交进去：checkout 哪个提交就拿到它对应的那版数据，离线自编译的人不会因为我们改了数据而编出坏包。
 
-- 随包模型（桌面端「含章·章句」完整版 `zhangju-full.qjm`、安卓端轻量版 `zhangju-lite.qjm`、Linux 版随包的含章·通变）在模型仓库 [qingjian-models](https://github.com/qingjian-team/qingjian-models) 发版（`hanzhang-zhangju-full-v1.0.0`、`hanzhang-zhangju-lite-v1.0.0`、`hanzhang-tongbian-v1.0.0`，打包与标签约定见那边的 `docs/maintaining.md`），
+- 随包模型（桌面端「含章·章句」完整版 `zhangju-full.qjm`、安卓端轻量版 `zhangju-lite.qjm`、Linux 版随包的含章·通变）在模型仓库 [qingjian-models](https://github.com/xjwzx88/fengling-models) 发版（`hanzhang-zhangju-full-v1.0.0`、`hanzhang-zhangju-lite-v1.0.0`、`hanzhang-tongbian-v1.0.0`，打包与标签约定见那边的 `docs/maintaining.md`），
   `tools/release/models.lock` 钉住每个的标签、压缩包 SHA-256、安装路径与适用平台。`tools/release/models-fetch.py` 按 `manifest.json` 逐块下载、拼回后按锁文件核对，
   解出模型文件放到锁文件写的位置（`data/generated/zhangju-full.qjm`、`data/generated/zhangju-lite.qjm`、`data/models/hanzhang-tongbian/`；压缩包缓存在 `target/release-data/models/`，支持 `--platform` 只拉取指定平台）。
   语言模型重训打包（`dict-convert pack trigram` 打成 `.qjm`）或神经模型重训（`tools/release/pack-model.sh` 打成 `.qjm`）之后，在模型仓库发新版本，再改 `models.lock` 提交。
-- 随包词库（基础词库、成语词库、英文词表、英语与中文释义表、越南语词表与越南语→中文对照）与码表（五笔、笔画）在词库仓库 [qingjian-dicts](https://github.com/qingjian-team/qingjian-dicts) 发版，
+- 随包词库（基础词库、成语词库、英文词表、英语与中文释义表、越南语词表与越南语→中文对照）与码表（五笔、笔画）在词库仓库 [qingjian-dicts](https://github.com/xjwzx88/fengling-dicts) 发版，
   `tools/release/dicts.lock` 钉住每本的标签与 `.qjz` 的 SHA-256。`tools/release/dicts-fetch.py` 核对后解成 `.qj` 放进 `data/generated/`（`.qjz` 缓存在 `target/release-data/dicts/`）。
   词库仓库发了新版或改了随包哪几本，跑 `dicts-fetch.py --update` 按它的 `index.json` 重写锁文件，提交（`chore(data): 随包词库 …`）；
-  换了随包词库的文件名还要同步 `qingjian.iss`、`build.ps1`、安卓的 `build.gradle.kts` 和各壳加载的路径。别的词库与释义表不随包，在设置里下载。
+  换了随包词库的文件名还要同步 `fengling.iss`、`build.ps1`、安卓的 `build.gradle.kts` 和各壳加载的路径。别的词库与释义表不随包，在设置里下载。
 - 两个脚本都是 Gitee 与 GitHub 同时请求、先回来的用（共用 `tools/release/mirror.py`）。`tools/release/data-fetch.sh` 依次调它们，
   `release.yml` 各平台的 job、mac 的 `bundle.sh` 与离线自编译都走它，Windows 的 `build.ps1` 直接调这两个脚本；已下过的只核对，`--verify` 不联网只核对。
   随包语言模型与含章·通变的摘要记进 `build-info.json`（`lm_sha256` / `p2c_model_sha256`）。文件缺失或哈希不符时打包失败，不会静默地发出错数据的包。
@@ -133,29 +133,29 @@ cargo 命令全 `--locked`（含 `bundle.sh` 与 `build.ps1`）。普通 CI 只�
 软件内「检查更新」只认签过名的 `releases.json`（设计见 `docs/design/update.md`）。`publish-releases-json.sh` 生成索引后用 `tools/release-sign` 签出 `releases.json.sig`，
 两个文件一起挂到本次 Release 与 GitHub latest；官网构建时原样拷到 `https://qingjian.app/releases.json` 与 `.sig`。
 
-- 私钥是仓库 Secret `QINGJIAN_INDEX_SIGNING_KEY`（base64 的 32 字节）；没配时 `release.yml` 的门禁直接失败。维护者本机留一份在 `~/.config/qingjian/index-signing.key`（不进仓库）。
-- 换钥：`cargo run -p qingjian-release-sign -- keygen --out <新文件>`，把打印的公钥加进 `crates/qingjian-update/src/index/signature.rs` 的 `PUBLIC_KEYS`（新旧并列），
+- 私钥是仓库 Secret `FENGLING_INDEX_SIGNING_KEY`（base64 的 32 字节）；没配时 `release.yml` 的门禁直接失败。维护者本机留一份在 `~/.config/fengling/index-signing.key`（不进仓库）。
+- 换钥：`cargo run -p fengling-release-sign -- keygen --out <新文件>`，把打印的公钥加进 `crates/fengling-update/src/index/signature.rs` 的 `PUBLIC_KEYS`（新旧并列），
   发一两个版本后再换 Secret、去掉旧公钥。直接换 Secret 会让所有已装版本收不到更新。
 - 改了 CHANGELOG 后用 `publish-releases-json.sh` 重刷索引同样要带这个环境变量。
 
 ## 签名与公证
 
 macOS 的包由 CI 签名、公证、钉票据，用户下载双击即装。仓库 Secrets 里要有 `release.yml` 头部注释列的七个值（.p12 与 .p8 都 base64），缺一个门禁就停下：
-没签名的包会被系统拦下，已装的用户升级后辅助功能授权也会失效。`bundle.sh` 本身通过 `QINGJIAN_SIGN_IDENTITY` /
-`QINGJIAN_INSTALLER_IDENTITY` / `QINGJIAN_NOTARY_PROFILE` 三个环境变量工作，本机有证书也能这样打。
+没签名的包会被系统拦下，已装的用户升级后辅助功能授权也会失效。`bundle.sh` 本身通过 `FENGLING_SIGN_IDENTITY` /
+`FENGLING_INSTALLER_IDENTITY` / `FENGLING_NOTARY_PROFILE` 三个环境变量工作，本机有证书也能这样打。
 
 **Android**：APK 必须签名才装得上，`release.yml` 的 android job 没配密钥库就失败。密钥库只生成一次，**丢了或换了，已装的用户就不能覆盖升级**（只能卸载重装、丢掉学习数据），
 本机与密码管理器各留一份备份。生成与配置：
 
 ```sh
-keytool -genkeypair -v -keystore qingjian-release.jks -alias qingjian -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Qingjian"
-base64 -i qingjian-release.jks | gh secret set QINGJIAN_ANDROID_KEYSTORE
-gh secret set QINGJIAN_ANDROID_KEYSTORE_PASSWORD   # 下面三个按提示粘贴
-gh secret set QINGJIAN_ANDROID_KEY_ALIAS           # qingjian
-gh secret set QINGJIAN_ANDROID_KEY_PASSWORD
+keytool -genkeypair -v -keystore fengling-release.jks -alias fengling -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Fengling"
+base64 -i fengling-release.jks | gh secret set FENGLING_ANDROID_KEYSTORE
+gh secret set FENGLING_ANDROID_KEYSTORE_PASSWORD   # 下面三个按提示粘贴
+gh secret set FENGLING_ANDROID_KEY_ALIAS           # fengling
+gh secret set FENGLING_ANDROID_KEY_PASSWORD
 ```
 
-本机打签名包：把这四个值设成同名环境变量（`QINGJIAN_ANDROID_KEYSTORE` 写 .jks 的路径）再 `./gradlew assembleRelease`；没设时出未签名的 `app-release-unsigned.apk`。
+本机打签名包：把这四个值设成同名环境变量（`FENGLING_ANDROID_KEYSTORE` 写 .jks 的路径）再 `./gradlew assembleRelease`；没设时出未签名的 `app-release-unsigned.apk`。
 
 ## 更新日志的写法
 
@@ -192,7 +192,7 @@ gh secret set QINGJIAN_ANDROID_KEY_PASSWORD
 {
   "schema_version": 1,
   "generated": "2026-09-07T12:00:00Z",
-  "repository": "owner/qingjian",
+  "repository": "owner/fengling",
   "latest": "0.1.3",
   "releases": [
     {
@@ -205,10 +205,10 @@ gh secret set QINGJIAN_ANDROID_KEY_PASSWORD
       "built_at": "2026-09-07T08:38:12Z",
       "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
       "assets": [
-        { "platform": "macos", "arch": "Apple Silicon", "cpu": "arm64", "file": "qingjian-0.1.3-macos-arm64.pkg",
-          "url": "https://github.com/owner/qingjian/releases/download/macos-v0.1.3/qingjian-0.1.3-macos-arm64.pkg",
+        { "platform": "macos", "arch": "Apple Silicon", "cpu": "arm64", "file": "fengling-0.1.3-macos-arm64.pkg",
+          "url": "https://github.com/owner/fengling/releases/download/macos-v0.1.3/fengling-0.1.3-macos-arm64.pkg",
           "size": 35989277, "sha256": "…" },
-        { "platform": "macos", "arch": "Intel", "cpu": "x86_64", "file": "qingjian-0.1.3-macos-x86_64.pkg", "url": "…", "size": 36172871, "sha256": "…" }
+        { "platform": "macos", "arch": "Intel", "cpu": "x86_64", "file": "fengling-0.1.3-macos-x86_64.pkg", "url": "…", "size": 36172871, "sha256": "…" }
       ]
     }
   ]
@@ -217,34 +217,34 @@ gh secret set QINGJIAN_ANDROID_KEY_PASSWORD
 
 - `releases` 从新到旧，`latest` 是第一条的版本号；官网「当前版本」取它，历史版本列表就是整个数组。
 - `channel` 是 `alpha` / `beta` / `rc` / `stable`，显示成什么字由官网定；`commit` / `built_at` / `sha256` 给用户核对下载的包，下载页应显示 sha256 与提交短哈希。
-- 安装包文件名固定为 `qingjian-<版本>-<平台>-<cpu>[-setup].<扩展名>`（全小写，AppImage、deb、rpm 也照这个，deb / rpm 的 fcitx5 插件包是 `qingjian-fcitx5-…`；平台 `macos` / `windows` / `linux` / `android`，cpu `arm64` / `x86_64`，2026-09-17 定，
-  包管理器的地址模板与检查更新都靠它稳定）。平台与架构由文件名判定（`ASSET_KINDS`，同时认 0.1.2 及更早的 `Qingjian-<版本>-arm64.pkg` / `-Setup.exe` 旧名），
+- 安装包文件名固定为 `fengling-<版本>-<平台>-<cpu>[-setup].<扩展名>`（全小写，AppImage、deb、rpm 也照这个，deb / rpm 的 fcitx5 插件包是 `fengling-fcitx5-…`；平台 `macos` / `windows` / `linux` / `android`，cpu `arm64` / `x86_64`，2026-09-17 定，
+  包管理器的地址模板与检查更新都靠它稳定）。平台与架构由文件名判定（`ASSET_KINDS`，同时认 0.1.2 及更早的 `Fengling-<版本>-arm64.pkg` / `-Setup.exe` 旧名），
   `arch` 给人看（Apple Silicon / Intel / x64），`cpu` 给程序比对。
 - `schema_version` 现在是 1：只加字段不用动，改了已有字段的含义或结构才加一。
 - `mirrors` 来自 CHANGELOG 那一节的「网盘：」行，没有就是空数组；官网在下载按钮旁单独显示。
 - `SHA256SUMS` 与 `releases.json` 自己不列进 `assets`。
 - 官网构建时由 `scripts/sync-releases.mjs` 下载这个文件；本地开发时还会把 `CHANGELOG.md` 里未发布的那一节合进去预览。
 
-## 青简剪贴板
+## 风铃剪贴板
 
-剪贴板单独发版，版本号与输入法无关（`apps/clipboard/Cargo.toml`，从 0.1.0 起），源码留在这个仓库，安装包与 issue 在 [qingjian-team/qingjian-clipboard](https://github.com/qingjian-team/qingjian-clipboard)。
+剪贴板单独发版，版本号与输入法无关（`apps/clipboard/Cargo.toml`，从 0.1.0 起），源码留在这个仓库，安装包与 issue 在 [xjwzx88/fengling-clipboard](https://github.com/xjwzx88/fengling-clipboard)。
 输入法的安装包照常内置一份（缺省关闭），独立安装包给只要剪贴板的人：
 - Windows：按用户装、不要管理员，见 `apps/clipboard/installer/clipboard.iss`。
-- macOS：`QingjianClipboard.app` 压成 zip，Apple Silicon 与 Intel 各一个，用户解压后拖进「应用程序」。和输入法包里那份是同一个 bundle id、同一套 `assemble.sh` 装出来的；两份不会同时跑（单实例锁），单独装的那份在菜单栏菜单里多一个「开机启动」（系统登录项）。
+- macOS：`FenglingClipboard.app` 压成 zip，Apple Silicon 与 Intel 各一个，用户解压后拖进「应用程序」。和输入法包里那份是同一个 bundle id、同一套 `assemble.sh` 装出来的；两份不会同时跑（单实例锁），单独装的那份在菜单栏菜单里多一个「开机启动」（系统登录项）。
 
 1. `apps/clipboard/Cargo.toml` 去掉 `-dev`，`cargo update --workspace --offline`；`apps/clipboard/CHANGELOG.md` 顶上那节的「未发布」换成日期。
-2. 提交、合进 main 后打注释标签并推：`git tag -a clipboard-v0.1.0 -m "青简剪贴板 0.1.0" && git push origin main clipboard-v0.1.0`。
-3. `clipboard-release.yml`：`gate` 过门禁（版本号 = 标签、不带 `-dev`、标签在 main 上）后在 qingjian-clipboard 建 `v<版本>` 的**草稿** Release，说明取自 CHANGELOG 那节，附两个平台的未签名提示与源码提交；
+2. 提交、合进 main 后打注释标签并推：`git tag -a clipboard-v0.1.0 -m "风铃剪贴板 0.1.0" && git push origin main clipboard-v0.1.0`。
+3. `clipboard-release.yml`：`gate` 过门禁（版本号 = 标签、不带 `-dev`、标签在 main 上）后在 fengling-clipboard 建 `v<版本>` 的**草稿** Release，说明取自 CHANGELOG 那节，附两个平台的未签名提示与源码提交；
    `windows`、`macos` 并行打包传到草稿上；两边都成功 `publish` 才补上 `SHA256SUMS`、转正。任何一边失败就停在草稿，修好后删掉草稿与标签重推，或重跑失败的 job。
-   跨仓库发布要 Secret `QINGJIAN_CLIPBOARD_TOKEN`（fine-grained PAT，对 qingjian-clipboard 有 Contents: read and write），没配门禁直接失败。
+   跨仓库发布要 Secret `FENGLING_CLIPBOARD_TOKEN`（fine-grained PAT，对 fengling-clipboard 有 Contents: read and write），没配门禁直接失败。
 4. 紧接一个提交把版本号改成下一个 `-dev`，CHANGELOG 顶上加新的「未发布」节。
 
 本机打包：
-- Windows：`powershell -ExecutionPolicy Bypass -File apps\clipboard\installer\build.ps1`，成品在 `target\installer\qingjian-clipboard-<版本>-windows-x86_64-setup.exe`。
-- macOS：`apps/clipboard/macos/build.sh`（`QINGJIAN_TARGET=x86_64-apple-darwin` 打 Intel；设 `QINGJIAN_SIGN_IDENTITY` 用 Developer ID 签并验签，再设 `QINGJIAN_NOTARY_PROFILE` 提交公证并将票据钉进 `.app` 后重打 zip；`clipboard-release.yml` 共用 `release.yml` 的 macOS 签名与公证 Secrets），成品在 `target/installer/qingjian-clipboard-<版本>-macos-<arm64|x86_64>.zip`。
+- Windows：`powershell -ExecutionPolicy Bypass -File apps\clipboard\installer\build.ps1`，成品在 `target\installer\fengling-clipboard-<版本>-windows-x86_64-setup.exe`。
+- macOS：`apps/clipboard/macos/build.sh`（`FENGLING_TARGET=x86_64-apple-darwin` 打 Intel；设 `FENGLING_SIGN_IDENTITY` 用 Developer ID 签并验签，再设 `FENGLING_NOTARY_PROFILE` 提交公证并将票据钉进 `.app` 后重打 zip；`clipboard-release.yml` 共用 `release.yml` 的 macOS 签名与公证 Secrets），成品在 `target/installer/fengling-clipboard-<版本>-macos-<arm64|x86_64>.zip`。
 剪贴板的标签不进 `release.yml`（它只认 `v*` 与各平台前缀），也不进 `releases.json`：输入法的检查更新与官网下载页不认它。
 
 ## 本机打包
 
-`apps/macos/scripts/bundle.sh --pkg` 打本机架构；`QINGJIAN_TARGET=x86_64-apple-darwin` 交叉编译 Intel 包（要先 `rustup target add`，
-本机不需要时不必装，CI 上两个都打）。成品在 `target/pkg/qingjian-<版本>-macos-<arch>.pkg`，每个架构一个工作目录，连着打互不覆盖。
+`apps/macos/scripts/bundle.sh --pkg` 打本机架构；`FENGLING_TARGET=x86_64-apple-darwin` 交叉编译 Intel 包（要先 `rustup target add`，
+本机不需要时不必装，CI 上两个都打）。成品在 `target/pkg/fengling-<版本>-macos-<arch>.pkg`，每个架构一个工作目录，连着打互不覆盖。

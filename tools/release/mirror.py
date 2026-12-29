@@ -15,7 +15,7 @@ TIMEOUT = 20
 
 
 def open_url(url: str):
-    request = urllib.request.Request(url, headers={"User-Agent": "qingjian-build"})
+    request = urllib.request.Request(url, headers={"User-Agent": "fengling-build"})
     return urllib.request.urlopen(request, timeout=TIMEOUT)
 
 

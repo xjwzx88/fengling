@@ -1,8 +1,8 @@
 //! 通过 DLL 协议验证默认模式、应用隔离、重连与设置变更。
 
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::protocol::{ClientMessage, PROTOCOL_VERSION, ServerMessage, SessionId};
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::protocol::{ClientMessage, PROTOCOL_VERSION, ServerMessage, SessionId};
 
 use crate::dispatch::{Router, RouterConfig, StatusEvent};
 
@@ -41,7 +41,6 @@ fn change(router: &mut Router, id: u64, english: bool) {
     router.handle(ClientMessage::ModeChanged {
         session: SessionId(id),
         english,
-        vietnamese: false,
     });
 }
 

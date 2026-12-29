@@ -6,8 +6,8 @@ pub use section::CatalogSection;
 
 use std::path::Path;
 
-use qingjian_core::{PanelGroup, catalog_sections, common_items};
-use qingjian_learning::PanelUsage;
+use fengling_core::{PanelGroup, catalog_sections, common_items};
+use fengling_learning::PanelUsage;
 
 /// 全部分类，按面板里的顺序。
 pub fn catalog() -> Vec<CatalogSection> {

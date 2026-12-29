@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::core::PCWSTR;
 
-use qingjian_platform::protocol::PreeditKind;
+use fengling_platform::protocol::PreeditKind;
 
 use super::{CLOUD_GLYPH, Columns};
 use crate::com::candidates::paint::row::{Row, Tone};

@@ -21,7 +21,7 @@ fn coretext_renders_latin_cjk_and_emoji_with_ink() {
     let st = style(36.0);
     for (label, text) in [
         ("latin", "QWERTY hello 123"),
-        ("cjk_sc", "青简拼音 骨直曜"),
+        ("cjk_sc", "风铃拼音 骨直曜"),
         ("punct", "，。！？「」"),
         ("emoji", "😄👋🇨🇳"),
     ] {
@@ -53,7 +53,7 @@ fn coretext_renders_latin_cjk_and_emoji_with_ink() {
 fn coretext_char_edges_are_monotonic_and_match_width() {
     let mut ct = CoreTextBackend::new("zh-CN");
     let st = style(32.0);
-    let text = "青简ab😄";
+    let text = "风铃ab😄";
     let edges = ct.char_edges(text, &st, None);
     let total = ct.measure(text, &st, None).width;
     assert_eq!(edges.len(), text.chars().count() + 1);

@@ -9,7 +9,7 @@ use ::jni::sys::jstring;
 
 /// [`crate::CatalogSection`] 列表的 JSON；出错返回 null，壳把面板留空。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_panelCatalog<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_panelCatalog<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -24,7 +24,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_panelCatalog<'l
 
 /// 一个 emoji 的五档肤色（JSON 数组，浅到深）；不能接肤色的是空数组。壳长按表情时取。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_skinTones<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_skinTones<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     text: JString<'local>,
@@ -32,7 +32,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_skinTones<'loca
     let Ok(text) = env.get_string(&text).map(String::from) else {
         return std::ptr::null_mut();
     };
-    let Ok(tones) = catch_unwind(|| qingjian_core::skin_tone_variants(&text)) else {
+    let Ok(tones) = catch_unwind(|| fengling_core::skin_tone_variants(&text)) else {
         return std::ptr::null_mut();
     };
     let json = serde_json::to_string(&tones).expect("字符串列表总能序列化");
@@ -43,7 +43,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_skinTones<'loca
 
 /// 「常用」该显示的条目（JSON 数组），用过的在前；`group` 是「符号」或「表情」。壳每次打开面板时取。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_panelCommon<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_panelCommon<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -68,7 +68,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_panelCommon<'lo
 
 /// 面板里点了一格，记一次使用。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_recordPanelUse<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_recordPanelUse<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,

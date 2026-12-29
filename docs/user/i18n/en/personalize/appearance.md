@@ -11,7 +11,7 @@ Linux uses Fcitx's own candidate panel, whose look is set in Fcitx; for Android 
 
 | Theme | Highlighted candidate |
 |---|---|
-| 青简绿 (Qingjian green, default) | Light green background, text colour unchanged |
+| 风铃绿 (Fengling green, default) | Light green background, text colour unchanged |
 | 系统蓝 (System blue) | System blue background, white text |
 | 微信绿 (WeChat green) | WeChat green background, white text; AI candidates in blue |
 | 玻璃 (Glass) | Blue capsule, white text; the horizontal layout is a single capsule. On macOS the window is clear glass that shows what's behind it, and the text turns darker or lighter with the background; on Windows 11 the window is translucent frosted glass, the text follows the system's light or dark mode, and the corners are a little less round than on macOS; on Windows 10, or with the system's Transparency effects turned off, it has a near-white opaque background |
@@ -20,8 +20,8 @@ Linux uses Fcitx's own candidate panel, whose look is set in Fcitx; for Android 
 | 初音未来 (Hatsune Miku) | Cyan chamfered border and equalizer bars, cyan highlight block, gloss on its own line below the word; Hatsune Miku lying on the top edge of the window, clinging to the right side in vertical layout |
 | 波奇酱 (Bocchi) | Pink double border, cream background, an audio cable looped around the window, pink highlight block; Bocchi with her guitar lying on the top edge of the window, hiding on the left in vertical layout |
 
-Click a theme card to switch. 青简绿, 系统蓝, 微信绿 and 玻璃 each have a light and a dark version; choose follow system, light or dark under 外观 (Appearance) on the same page. 樱花, 大肥鱼, 初音未来 and 波奇酱 are light only.
-Themes only apply when 渲染引擎 (Rendering engine) is set to 青简渲染器 (Qingjian renderer, the default).
+Click a theme card to switch. 风铃绿, 系统蓝, 微信绿 and 玻璃 each have a light and a dark version; choose follow system, light or dark under 外观 (Appearance) on the same page. 樱花, 大肥鱼, 初音未来 and 波奇酱 are light only.
+Themes only apply when 渲染引擎 (Rendering engine) is set to 风铃渲染器 (Fengling renderer, the default).
 
 On macOS, turn on Reduce transparency under System Settings → Accessibility → Display to give glass candidate windows an opaque background. Increase contrast adds a high-contrast outline around the opaque window.
 
@@ -34,7 +34,7 @@ To make a theme of your own, see [Custom themes](../advanced/custom-themes.md); 
 - **Find a theme**: search by name, author or description, or filter by style. Click a cover for larger pictures of the horizontal and vertical layouts, symbol panel, key hints and status bar, in light and dark.
 - **Download**: click 下载 (Download). The theme is applied as soon as it's downloaded; a line above the list lets you go back with 撤销 (Undo).
 - **Update**: when installed themes have new versions, the 获取更多主题 row shows how many. Inside, those themes come first; click 更新 (Update). Themes are never updated automatically.
-- **Needs a newer Qingjian**: if a theme says 需要 0.4.2+ (Needs 0.4.2+) or similar, update Qingjian before downloading it.
+- **Needs a newer Fengling**: if a theme says 需要 0.4.2+ (Needs 0.4.2+) or similar, update Fengling before downloading it.
 
 The `.qjt` package is requested from Gitee and GitHub at the same time, downloaded from whichever answers first, and checked against its checksum.
 To install a package someone sent you, click 导入主题 (Import theme).
@@ -42,12 +42,12 @@ To install a package someone sent you, click 导入主题 (Import theme).
 ### Remove themes
 
 Right-click a theme card and choose 移除 (Remove); 查看详情 (Details) has the same button. Built-in themes can't be removed.
-Downloaded themes are removed right away and can be downloaded again; themes you imported yourself ask for confirmation first. Removing the theme in use switches back to 青简绿.
+Downloaded themes are removed right away and can be downloaded again; themes you imported yourself ask for confirmation first. Removing the theme in use switches back to 风铃绿.
 
 ## Layout
 
 - **Vertical or horizontal**: vertical shows one candidate per row; horizontal puts the candidates in one row, with only the highlighted candidate's gloss on a separate line below and the page number at the end of the row.
-- **List upward above the cursor**: when the input box is near the bottom of the screen and the candidate window goes above the cursor, candidates run bottom to top so 1 sits next to the text, and `↑` / `↓` follow the visual direction. Unticked by default (1 is always at the top); available on macOS and Windows (requires the Qingjian renderer on Windows).
+- **List upward above the cursor**: when the input box is near the bottom of the screen and the candidate window goes above the cursor, candidates run bottom to top so 1 sits next to the text, and `↑` / `↓` follow the visual direction. Unticked by default (1 is always at the top); available on macOS and Windows (requires the Fengling renderer on Windows).
 - **Candidates per page**: choose 1 to 9 under 设置 → 候选 (Settings → Candidates).
 - **Pinyin position**: inline and in the window, inline only, or in the window only. "Inline" shows the pinyin you're typing in the app's input box; terminals and some apps don't display inline pinyin well, so choose "in the window only" for them.
 
@@ -74,15 +74,15 @@ For candidates whose reading doesn't match the input (fuzzy pinyin, corrections,
 
 ## Candidate difference highlight
 
-For longer candidates (four or more characters), Qingjian colours the characters in secondary choices that differ from the top candidate using the theme's diff colour so you can spot the difference at a glance.
-If you prefer candidates in a single colour, turn off 候选差异字高亮 (Highlight differing characters) under 设置 → 外观 (Settings → Appearance) on macOS, Windows (`[general] candidate_diff_highlight = false`) and Android. It applies with the Qingjian renderer; Linux uses Fcitx's own candidate panel and does not draw diff highlights.
+For longer candidates (four or more characters), Fengling colours the characters in secondary choices that differ from the top candidate using the theme's diff colour so you can spot the difference at a glance.
+If you prefer candidates in a single colour, turn off 候选差异字高亮 (Highlight differing characters) under 设置 → 外观 (Settings → Appearance) on macOS, Windows (`[general] candidate_diff_highlight = false`) and Android. It applies with the Fengling renderer; Linux uses Fcitx's own candidate panel and does not draw diff highlights.
 
 ## Text
 
-- **渲染引擎 (Rendering engine)**: 青简渲染器 (Qingjian renderer, default) or system drawing. Themes, fonts, key hints and so on only apply with the Qingjian renderer.
+- **渲染引擎 (Rendering engine)**: 风铃渲染器 (Fengling renderer, default) or system drawing. Themes, fonts, key hints and so on only apply with the Fengling renderer.
 - **Rare characters on Windows**: when the system's extended SimSun fonts are installed, the candidate window uses them automatically for rare characters. There is no need to change your theme or font. Characters not covered by the installed fonts may still appear as missing glyphs.
 
-Candidates and glosses each have their own fonts, size and weight. They apply only with the Qingjian renderer. Linux uses Fcitx's own candidate panel, so they don't apply there.
+Candidates and glosses each have their own fonts, size and weight. They apply only with the Fengling renderer. Linux uses Fcitx's own candidate panel, so they don't apply there.
 
 - **候选字体 (Candidate font)**: follows the theme by default (the system font when the theme doesn't set one). The font you pick replaces the theme's own body font, such as 樱花's Songti or a theme's bundled pixel font; decorative text such as 樱花's Georgia italic tagline stays as it is. Numbers, pinyin and page numbers use it too.
 - **候选英文字体 (Candidate Latin font)**: a separate font for Latin letters, digits and English punctuation in the candidate window; the same as the candidate font by default.

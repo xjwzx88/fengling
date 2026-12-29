@@ -9,9 +9,7 @@ const UNDO_LABEL: &str = "撤销";
 impl Session {
     /// 不在组句时按光标前的文字给补全（「用户名@」之后的邮箱后缀、刚打完的算式的结果），放进帧的候选；组句中不动。
     pub fn complete(&mut self, before_cursor: &str) -> Frame {
-        if !self.engine.composition().is_empty()
-            || self.kana.as_ref().is_some_and(|kana| !kana.is_empty())
-        {
+        if !self.engine.composition().is_empty() {
             return self.refresh(String::new());
         }
         // 刚上屏的名字还在光标前：接着给它的电话、邮箱；刚上屏的词还在光标前：接着给联想词；
@@ -30,11 +28,11 @@ impl Session {
             self.offer_follow_ups(&text, &mut frame);
         }
         let mut labels = Vec::new();
-        for completion in qingjian_core::email_completions(before_cursor) {
+        for completion in fengling_core::email_completions(before_cursor) {
             labels.push(completion.domain.to_owned());
             self.completions.push((0, completion.insert));
         }
-        for completion in qingjian_core::calculation_completions(before_cursor) {
+        for completion in fengling_core::calculation_completions(before_cursor) {
             labels.push(completion.label);
             self.completions
                 .push((completion.replace, completion.insert));
@@ -46,12 +44,8 @@ impl Session {
     }
 
     /// 删掉组句里光标前的一个音节（拖删「中文逐字」开着时的一步）：全拼按最优切分，
-    /// 双拼两键一音节，注音、九宫格各按自己的切法；没在组句或已经删空时不动。
+    /// 双拼两键一音节，九宫格各按自己的切法；没在组句或已经删空时不动。
     pub fn delete_syllable(&mut self) -> Frame {
-        if let Some(kana) = &mut self.kana {
-            kana.backspace();
-            return self.refresh(String::new());
-        }
         // 同退格：光标被点到组句开头时从末尾删（屏幕键盘没有方向键挪回去，不能卡住）
         if self.engine.composition().cursor() == 0 {
             self.engine.move_cursor_end();
@@ -61,13 +55,6 @@ impl Session {
     }
 
     pub fn push(&mut self, c: char) -> Frame {
-        if let Some(kana) = &mut self.kana {
-            kana.push(c);
-            return self.refresh(String::new());
-        }
-        if self.engine.code_clears_empty(c) {
-            self.engine.clear();
-        }
         self.engine.push(c);
         self.refresh(String::new())
     }
@@ -75,10 +62,6 @@ impl Session {
     /// `repeat` 是这一记是不是长按重发的：组句删空之后，重发的那几记要停在输入法里
     /// （issue #932），手一下一下点的照删。
     pub fn backspace(&mut self, repeat: bool) -> Frame {
-        if let Some(kana) = &mut self.kana {
-            kana.backspace();
-            return self.refresh(String::new());
-        }
         // 点拼音行把光标放到了开头：屏幕键盘没有方向键挪回去，退格接着从末尾删，不卡住
         if self.engine.composition().cursor() == 0 {
             self.engine.move_cursor_end();
@@ -89,8 +72,7 @@ impl Session {
 
     /// 点了拼音行第 `index` 个字之后（#881）：光标挪过去重查；对不上的写法（双拼外的解码、纠错、辅码）不动。
     pub fn move_caret(&mut self, index: usize) -> Frame {
-        if self.kana.is_none()
-            && let Ok(query) = self.engine.query()
+        if let Ok(query) = self.engine.query()
             && self.engine.move_cursor_to_marked(&query, index)
         {
             return self.refresh(String::new());
@@ -108,16 +90,6 @@ impl Session {
             let mut frame = self.refresh(commit);
             frame.replace = replace;
             return frame;
-        }
-        if let Some(kana) = &mut self.kana {
-            let commit = kana.candidates().get(index).cloned().unwrap_or_default();
-            if !commit.is_empty() {
-                kana.clear();
-            }
-            return self.refresh(commit);
-        }
-        if let Some(commit) = self.select_sentence(index) {
-            return self.refresh(commit);
         }
         let Some(candidate) = self.candidates.items.get(index).cloned() else {
             return self.refresh(String::new());
@@ -155,13 +127,8 @@ impl Session {
         frame
     }
 
-    /// 回车：敲的字母原样上屏；日语上屏转好的平假名（与日文输入法回车确定一致）。
+    /// 回车：敲的字母原样上屏。
     pub fn commit_raw(&mut self) -> Frame {
-        if let Some(kana) = &mut self.kana {
-            let hiragana = kana.hiragana();
-            kana.clear();
-            return self.refresh(hiragana);
-        }
         let raw = self.engine.take_raw();
         self.refresh(raw)
     }
@@ -174,24 +141,14 @@ impl Session {
 
     /// 清空组句（九宫格的「重输」）。
     pub fn clear(&mut self) -> Frame {
-        if let Some(kana) = &mut self.kana {
-            kana.clear();
-        }
         self.engine.clear();
         self.refresh(String::new())
     }
 
-    /// 组句中按空格：注音的音节还缺声调时空格是一声、进缓冲区（与桌面端一致），否则选第一个候选；
-    /// 切不出候选就原样上屏。第一个候选没吃完拼音时选的词留在组句里（见 [`qingjian_core::Engine::take_held`]），接着选后面的。
+    /// 组句中按空格：选第一个候选；切不出候选就原样上屏。
+    /// 第一个候选没吃完拼音时选的词留在组句里（见 [`fengling_core::Engine::take_held`]），接着选后面的。
     pub fn space(&mut self) -> Frame {
-        if self.engine.zhuyin_needs_tone() {
-            return self.push(' ');
-        }
-        let selectable = match &self.kana {
-            Some(kana) => !kana.candidates().is_empty(),
-            None => !self.candidates.items.is_empty(),
-        };
-        if selectable {
+        if !self.candidates.items.is_empty() {
             self.select(0)
         } else {
             self.commit_raw()

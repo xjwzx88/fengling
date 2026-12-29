@@ -5,21 +5,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use std::path::PathBuf;
 pub use std::sync::{Arc, Mutex};
 
-pub use qingjian_core::sentence::SentenceScorer;
-pub use qingjian_core::{Language, ModeKeys, ShuangpinScheme};
-pub use qingjian_platform::protocol::{
+pub use fengling_core::sentence::SentenceScorer;
+pub use fengling_core::{ModeKeys, ShuangpinScheme};
+pub use fengling_platform::protocol::{
     ClientMessage, Frame, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ScreenRect,
     ServerMessage, SessionId,
 };
-pub use qingjian_platform::{
+pub use fengling_platform::{
     AppsConfig, DEFAULT_ENGLISH_CANDIDATES_ON_WINDOWS, HighlightKeys, PreeditMode, Scheme,
 };
-pub use qingjian_render::{Mode, StatusMode};
-pub use qingjian_windows_server::dispatch::{
+pub use fengling_render::Mode;
+pub use fengling_windows_server::dispatch::{
     CandidateMenu, CandidateMouse, CandidateSink, KeyHintContent, KeyHintView, PanelFrame,
     RenderSettings, StatusEvent, StatusSink, StatusView,
 };
-pub use qingjian_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
+pub use fengling_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
 
 pub const SESSION: SessionId = SessionId(1);
 
@@ -31,7 +31,6 @@ pub const CAPS: KeyModifiers = KeyModifiers {
     win: false,
     caps: true,
     english_mode: false,
-    vietnamese_mode: false,
 };
 
 /// 持久英文模式（Caps 灭）。
@@ -42,7 +41,6 @@ pub const ENGLISH: KeyModifiers = KeyModifiers {
     win: false,
     caps: false,
     english_mode: true,
-    vietnamese_mode: false,
 };
 
 /// 样例词库装一个 Router，开好一个会话。
@@ -86,9 +84,7 @@ pub fn router_asking_with(config: RouterConfig) -> Router {
 pub fn router_in(config: RouterConfig, app: Option<String>) -> Router {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let dict = root.join("assets/sample/dict.tsv");
-    let glossary = root.join("assets/sample/glossary-en.tsv");
     let mut engine = assembly::assemble(&AssemblySpec {
-        glossary: Some((Language::English, glossary)),
         english: Some(root.join("assets/sample/english.tsv")),
         ..AssemblySpec::new(dict)
     })
@@ -173,7 +169,6 @@ pub const ALT_OFF: KeyModifiers = KeyModifiers {
     win: false,
     caps: false,
     english_mode: false,
-    vietnamese_mode: false,
 };
 
 /// 两个平台的缺省快捷键都没用 Win，拿来测「没配到的修饰键归应用」。
@@ -253,11 +248,7 @@ impl RecordingStatus {
 
 impl StatusSink for RecordingStatus {
     fn show_status(&self, view: StatusView) {
-        let label = match view.status {
-            StatusMode::Zhuyin => "注".to_owned(),
-            _ => view.mode.input,
-        };
-        self.0.lock().unwrap().push(Some(label));
+        self.0.lock().unwrap().push(Some(view.mode.input));
     }
 
     fn hide_status(&self) {

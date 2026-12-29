@@ -1,5 +1,5 @@
 [package]
-name = "qingjian-windows-tsf"
+name = "fengling-windows-tsf"
 description = "Windows 输入法的 TSF 文本服务 DLL：加载进每个应用进程，把系统按键经 IPC 交给 Server 进程（../server）"
 version = "0.4.3-dev"
 edition.workspace = true
@@ -7,20 +7,20 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
-# cdylib 是产物 qingjian_tsf.dll（regsvr32 与安装脚本都认这个名字）；rlib 给端到端协议测试 `use qingjian_tsf`。
+# cdylib 是产物 fengling_tsf.dll（regsvr32 与安装脚本都认这个名字）；rlib 给端到端协议测试 `use fengling_tsf`。
 [lib]
-name = "qingjian_tsf"
+name = "fengling_tsf"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-qingjian-core.workspace = true
-qingjian-platform.workspace = true
+fengling-core.workspace = true
+fengling-platform.workspace = true
 # 系统界面宿主里的进程内候选窗自己用 GDI 画（`com::candidates::paint`），不链渲染库：
 # 这个 DLL 会被加载进每个应用进程，带上整套渲染库不划算。
 thiserror.workspace = true
 
 [dev-dependencies]
-qingjian-windows-server = { path = "../server" }
+fengling-windows-server = { path = "../server" }
 # `window_renders_a_candidate_frame` 把窗口截图存成 PNG，人工看一眼画出来的候选长什么样。
 png = "0.18"
 

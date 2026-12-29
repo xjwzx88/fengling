@@ -62,7 +62,7 @@ fn rejects_splits_without_known_parts() {
 /// 繁简索引只收两列不同的行，其余字原样返回。
 #[test]
 fn simplified_map_falls_back_to_itself() {
-    let dir = std::env::temp_dir().join("qingjian-chaizi-tests");
+    let dir = std::env::temp_dir().join("fengling-chaizi-tests");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("fanjian.tsv");
     std::fs::write(&path, "謝\t谢\n丁\t丁\n").unwrap();

@@ -65,12 +65,6 @@ impl Pen {
         }
     }
 
-    pub(super) fn curve(&mut self, start: (f32, f32), segments: &[[(f32, f32); 3]]) {
-        if let Some(path) = self.curve_path(start, segments, false) {
-            self.strokes.push(path);
-        }
-    }
-
     /// 曲线连回起点围成的面。
     pub(super) fn fill_curve(&mut self, start: (f32, f32), segments: &[[(f32, f32); 3]]) {
         if let Some(path) = self.curve_path(start, segments, true) {

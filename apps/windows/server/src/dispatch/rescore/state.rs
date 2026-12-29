@@ -4,8 +4,8 @@
 
 use std::time::{Duration, Instant};
 
-/// 全平台桌面壳共用同一份节拍常量（唯一事实源在 `qingjian-core`）。
-pub(super) use qingjian_core::{
+/// 全平台桌面壳共用同一份节拍常量（唯一事实源在 `fengling-core`）。
+pub(super) use fengling_core::{
     RESCORE_DEBOUNCE as DEBOUNCE, RESCORE_MAX_WAIT as MAX_WAIT,
     RESCORE_POLL_INTERVAL as POLL_INTERVAL,
 };

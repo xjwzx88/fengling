@@ -4,7 +4,7 @@
 //! 没有时退回内置的浅 / 深两套。字族也按主题首选取，缺省用 `Microsoft YaHei UI`。
 //! TSF 进程里读不到用户主题目录，所以主题文件本身仍由 Server 读。
 
-use qingjian_platform::protocol::{CandidatePalette, CandidateSkin};
+use fengling_platform::protocol::{CandidatePalette, CandidateSkin};
 use windows::Win32::Foundation::COLORREF;
 use windows::Win32::Graphics::Gdi::{
     CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, CreateFontW, DEFAULT_CHARSET, DeleteObject,
@@ -321,7 +321,7 @@ fn create_font(height: i32, weight: i32, family: &str) -> HFONT {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use qingjian_platform::protocol::{CandidatePalette, CandidateSkin};
+    use fengling_platform::protocol::{CandidatePalette, CandidateSkin};
 
     use super::{Theme, rgb};
 

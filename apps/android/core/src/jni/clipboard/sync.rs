@@ -9,9 +9,9 @@ use std::time::Duration;
 use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jint, jstring};
-use qingjian_clipboard_sync::default_name::default_device_name;
-use qingjian_clipboard_sync::discovery::Found;
-use qingjian_clipboard_sync::{
+use fengling_clipboard_sync::default_name::default_device_name;
+use fengling_clipboard_sync::discovery::Found;
+use fengling_clipboard_sync::{
     Identity, PeerStatus, RecordKind, Replica, SyncEvent, SyncOptions, SyncService,
 };
 use serde_json::json;
@@ -47,7 +47,7 @@ fn identity_path(user_dir: &str) -> std::path::PathBuf {
 
 /// 没起名时显示的默认名。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncDefaultName<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncDefaultName<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -72,7 +72,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncDe
 
 /// 开始同步（已经开着就先停掉重开），成功回真。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncStart<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncStart<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -107,7 +107,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncSt
             reader: HistoryReplica::new(directory, limit),
             events: Arc::new(Mutex::new(events)),
         });
-        Ok::<(), qingjian_clipboard_sync::SyncError>(())
+        Ok::<(), fengling_clipboard_sync::SyncError>(())
     });
     match started {
         Ok(Ok(())) => JNI_TRUE,
@@ -120,7 +120,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncSt
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncStop<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncStop<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) {
@@ -129,7 +129,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncSt
 
 /// 壳注册 NSD 要用的：设备 id 和监听端口（JSON）。没在同步时回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncInfo<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncInfo<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -146,7 +146,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncIn
 
 /// NSD 发现了一台设备。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncFound<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncFound<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     device_id: JString<'local>,
@@ -179,7 +179,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncFo
 
 /// NSD 说一台设备下线了。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncGone<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncGone<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     device_id: JString<'local>,
@@ -196,7 +196,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncGo
 
 /// 本机内容变了。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncChanged<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncChanged<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) {
@@ -232,7 +232,7 @@ fn event_json(event: SyncEvent, reader: Option<&HistoryReplica>) -> serde_json::
 
 /// 等下一个事件，超时或没在同步时回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncPoll<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncPoll<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     timeout_millis: jint,
@@ -262,7 +262,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncPo
 
 /// 设备页要显示的：已配对和附近的设备。没在同步时回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncDevices<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncDevices<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -308,7 +308,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncDe
 
 /// 设备页开了或关了：开着时状态刷新勤一些，并扫一遍同网段。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncWatch<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncWatch<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     watching: jboolean,
@@ -322,7 +322,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncWa
 
 /// 这台显示配对码。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncBeginPairing<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncBeginPairing<
     'local,
 >(
     env: JNIEnv<'local>,
@@ -336,7 +336,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncBe
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncCancelPairing<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncCancelPairing<
     'local,
 >(
     _env: JNIEnv<'local>,
@@ -351,7 +351,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncCa
 
 /// 这台输入配对码，结果走事件。地址写错回假。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncJoin<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncJoin<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     address: JString<'local>,
@@ -380,7 +380,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncJo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardSyncUnpair<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardSyncUnpair<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     device_id: JString<'local>,

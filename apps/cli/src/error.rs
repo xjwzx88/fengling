@@ -1,10 +1,8 @@
-use qingjian_dictionary::DictionaryError;
-use qingjian_learning::LearningError;
-use qingjian_lm::LmError;
-use qingjian_neural::NeuralError;
-use qingjian_platform::ConfigError;
-use qingjian_predict::PredictError;
-use qingjian_translate::GlossaryError;
+use fengling_dictionary::DictionaryError;
+use fengling_learning::LearningError;
+use fengling_lm::LmError;
+use fengling_neural::NeuralError;
+use fengling_platform::ConfigError;
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
     #[error(transparent)]
@@ -15,9 +13,6 @@ pub enum CliError {
 
     #[error(transparent)]
     Neural(#[from] NeuralError),
-
-    #[error(transparent)]
-    Glossary(#[from] GlossaryError),
 
     #[error(transparent)]
     Learning(#[from] LearningError),
@@ -33,20 +28,9 @@ pub enum CliError {
     #[error(transparent)]
     Config(#[from] ConfigError),
 
-    /// `--code` 给的目录不是能用的形码方案（id 不合法、`scheme.toml` 坏了或码表不在，详情在日志里）。
-    #[error("{0} is not a usable code scheme directory")]
-    CodeScheme(std::path::PathBuf),
-
     /// `--shuangpin` 给的目录不是能用的双拼方案（没写 `type = "shuangpin"`、键位写错了，详情在日志里）。
     #[error("{0} is not a usable shuangpin scheme directory")]
     ShuangpinScheme(std::path::PathBuf),
-
-    /// `--aux-table` 给的目录不是能用的辅码方案（没写 `type = "aux"`、码表不在或词码规则写错了，详情在日志里）。
-    #[error("{0} is not a usable aux code scheme directory")]
-    AuxScheme(std::path::PathBuf),
-
-    #[error(transparent)]
-    Predict(#[from] PredictError),
 
     #[error(transparent)]
     LanguageModel(#[from] LmError),

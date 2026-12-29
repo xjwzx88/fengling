@@ -2,8 +2,8 @@
 
 use bamboo_slip::taffy::{AlignItems, FlexDirection, JustifyContent, NodeId, Style};
 use bamboo_slip::{Button, RenderError, ScrollArea, TextField, Ui, Visual};
-use qingjian_clipboard_sync::PeerStatus;
-use qingjian_clipboard_sync::default_name::short_id;
+use fengling_clipboard_sync::PeerStatus;
+use fengling_clipboard_sync::default_name::short_id;
 
 use super::{Context, gap, text_node};
 use crate::app::{Message, now_millis};

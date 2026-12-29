@@ -6,9 +6,9 @@ mod navigation;
 mod prediction;
 mod state;
 
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_core::{Candidate, CandidateLayout, Query};
-use qingjian_platform::protocol::PreeditSegment;
+use fengling_core::candidate::arrows::Focus;
+use fengling_core::{Candidate, CandidateLayout, Query};
+use fengling_platform::protocol::PreeditSegment;
 
 pub(super) use self::state::{Composed, TypedKeys};
 use super::Router;
@@ -66,7 +66,6 @@ impl Router {
     pub(super) fn candidate_count(&self) -> usize {
         match &self.composed {
             Some(Composed::Candidates { layout, .. }) => layout.len(),
-            Some(Composed::Vietnamese { candidates, .. }) => candidates.len(),
             _ => 0,
         }
     }
@@ -75,25 +74,11 @@ impl Router {
     pub(super) fn layout_candidate(&self, index: usize) -> Option<Candidate> {
         match &self.composed {
             Some(Composed::Candidates { layout, .. }) => layout.candidate(index).cloned(),
-            Some(Composed::Vietnamese { candidates, .. }) => candidates.get(index).cloned(),
             _ => None,
         }
     }
 
     pub(super) fn commit_index(&mut self, index: usize) -> Option<String> {
-        if let Some(Composed::Vietnamese { candidates, .. }) = &self.composed {
-            let text = candidates.get(index)?.text.clone();
-            let phrase_prefix = self.vietnamese.phrase_prefix();
-            let phrase =
-                phrase_prefix != self.vietnamese.current() && text.starts_with(phrase_prefix);
-            if phrase {
-                self.vietnamese.choose_phrase(&text, ' ');
-            } else {
-                self.vietnamese.commit_word(Some(&text), ' ');
-            }
-            self.sync_vietnamese_preedit();
-            return Some(String::new());
-        }
         let candidate = self.layout_candidate(index)?;
         Some(self.engine.commit(&candidate))
     }

@@ -1,0 +1,43 @@
+//! 双拼解码结果：把解出来的东西包成引擎内部统一接口。
+
+pub(super) enum EngineDecoded {
+    Shuangpin(crate::shuangpin::Decoded),
+}
+
+impl EngineDecoded {
+    pub fn pinyin(&self) -> &str {
+        match self {
+            Self::Shuangpin(d) => d.pinyin(),
+        }
+    }
+
+    pub fn tail(&self) -> &str {
+        match self {
+            Self::Shuangpin(d) => d.tail(),
+        }
+    }
+
+    pub fn segmentation(&self) -> Option<crate::parser::Segmentation> {
+        match self {
+            Self::Shuangpin(d) => d.segmentation(),
+        }
+    }
+
+    pub fn marked(&self) -> String {
+        match self {
+            Self::Shuangpin(d) => d.marked(),
+        }
+    }
+
+    pub fn keys_for(&self, pinyin_len: usize) -> usize {
+        match self {
+            Self::Shuangpin(d) => d.keys_for(pinyin_len),
+        }
+    }
+
+    pub fn is_complete(&self) -> bool {
+        match self {
+            Self::Shuangpin(d) => d.is_complete(),
+        }
+    }
+}

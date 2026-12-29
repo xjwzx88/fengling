@@ -1,6 +1,6 @@
 //! 键盘设置里影响候选的几项：模糊音、中文标点全半角、成对符号、打拼音时给不给英文词、学习语言、繁体字形、学习开关、附加词库、分次选词留在组句里、拼写纠错、零声母简写、上屏后联想、候选后面配几个 emoji / 颜文字 / 符号。Kotlin 按设置整份交过来。
 
-use qingjian_core::{ENGLISH_CANDIDATES_MAX, FuzzyRules, Language, TraditionalVariant};
+use fengling_core::{ENGLISH_CANDIDATES_MAX, FuzzyRules, Language, TraditionalVariant};
 use serde::Deserialize;
 
 /// 名字与 PC 配置文件一致（`[fuzzy]` 的字段、`[general]` 的同名项）。
@@ -54,15 +54,12 @@ pub struct InputOptions {
     /// 学习输入习惯（PC 的 `[general] learning`）：关了不再记新的，已学的照常参与排序。
     #[serde(default = "default_true")]
     pub learning: bool,
+    /// 本地纯 Rust 神经重排（缺省开；未安装模型时自动回退词库统计）。
+    #[serde(default = "default_true")]
+    pub local_model: bool,
     /// 记录生词本（PC 的 `[general] vocabulary`）：关了候选旁仍显示译词，不再记生词与例句。
     #[serde(default = "default_true")]
     pub vocabulary: bool,
-    /// 是否学习连续上屏的五笔新词，不改变拼音、双拼学习规则。
-    #[serde(default = "default_true")]
-    pub auto_phrase: bool,
-    /// 五笔连续组词的最大汉字数，默认 4，应用时限制在 2～10。
-    #[serde(default = "default_phrase_chars")]
-    pub auto_phrase_max_chars: usize,
 
     /// 打开的随包领域词库（文件名不含扩展名），同 PC 的 `[dictionaries] domains`；缺省只开成语。
     #[serde(default = "default_domains")]
@@ -165,10 +162,6 @@ fn default_true() -> bool {
     true
 }
 
-fn default_phrase_chars() -> usize {
-    4
-}
-
 fn default_domains() -> Vec<String> {
     DEFAULT_DOMAINS.map(str::to_owned).to_vec()
 }
@@ -222,17 +215,19 @@ mod tests {
         assert!(options.pair_punctuation && !options.english_pair_punctuation);
         assert!(!options.zero_initial_abbreviation);
         assert!(options.candidate_diff_highlight);
+        assert!(options.local_model);
         assert_eq!(
             (options.english_max_in_chinese, options.english_min_position),
             (4, 1)
         );
         let options: InputOptions = serde_json::from_str(&format!(
-            r#"{{{base},"emoji":0,"kaomoji":0,"symbols":2,"zero_initial_abbreviation":true,"candidate_diff_highlight":false,"english_max_in_chinese":2,"english_min_position":3}}"#
+            r#"{{{base},"emoji":0,"kaomoji":0,"symbols":2,"zero_initial_abbreviation":true,"candidate_diff_highlight":false,"local_model":false,"english_max_in_chinese":2,"english_min_position":3}}"#
         ))
         .unwrap();
         assert_eq!((options.emoji, options.kaomoji, options.symbols), (0, 0, 2));
         assert!(options.zero_initial_abbreviation);
         assert!(!options.candidate_diff_highlight);
+        assert!(!options.local_model);
         assert_eq!(
             (options.english_max_in_chinese, options.english_min_position),
             (2, 3)

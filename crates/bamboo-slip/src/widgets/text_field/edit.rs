@@ -263,15 +263,15 @@ mod tests {
 
     #[test]
     fn typing_moving_and_deleting_respect_character_boundaries() {
-        let mut edit = TextEdit::new("青简");
+        let mut edit = TextEdit::new("风铃");
         insert(&mut edit, "ab");
-        assert_eq!(edit.text(), "青简ab");
+        assert_eq!(edit.text(), "风铃ab");
         key(&mut edit, KeyCode::ArrowLeft, Modifiers::default());
         key(&mut edit, KeyCode::ArrowLeft, Modifiers::default());
         key(&mut edit, KeyCode::Backspace, Modifiers::default());
-        assert_eq!(edit.text(), "青ab");
+        assert_eq!(edit.text(), "风ab");
         key(&mut edit, KeyCode::Delete, Modifiers::default());
-        assert_eq!(edit.text(), "青b");
+        assert_eq!(edit.text(), "风b");
     }
 
     #[test]

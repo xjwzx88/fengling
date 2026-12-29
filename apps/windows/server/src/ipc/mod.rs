@@ -1,4 +1,4 @@
-//! Server 与 DLL 之间的传输。线上帧格式在 [`qingjian_platform::protocol`]（两端共用），
+//! Server 与 DLL 之间的传输。线上帧格式在 [`fengling_platform::protocol`]（两端共用），
 //! 这层只提供双工字节流上的消息循环（[`serve`]）与具体传输（命名管道 `pipe`）。
 
 mod handled;
@@ -14,14 +14,14 @@ pub mod pipe;
 mod sessions;
 mod work;
 
+pub use fengling_platform::protocol::{CodecError, read_message, write_message};
 pub use handled::Handled;
 use inbound::Inbound;
-pub use qingjian_platform::protocol::{CodecError, read_message, write_message};
 pub use work::Work;
 
 use std::io::{Read, Write};
 
-use qingjian_platform::protocol::ClientMessage;
+use fengling_platform::protocol::ClientMessage;
 
 use self::sessions::ConnectionSessions;
 use crate::dispatch::Router;

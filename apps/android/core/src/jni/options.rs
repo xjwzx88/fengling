@@ -11,7 +11,7 @@ use crate::options::InputOptions;
 
 /// `options` 是 [`InputOptions`] 的 JSON；解不开返回 null（设置保持原样）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setOptions<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setOptions<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -32,7 +32,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setOptions<'loc
 
 /// 中文标点键：返回要上屏的文字；句柄无效时原样返回这个字符。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_punctuate<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_punctuate<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -48,7 +48,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_punctuate<'loca
 
 /// 成对符号：键盘上的符号要上屏前问一次，回 [`crate::session::Session::pair_punctuation`] 的编码；照常上屏时回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pairPunctuation<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_pairPunctuation<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -68,7 +68,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pairPunctuation
 
 /// 没在组句时的退格：刚补完一对时回这一对（两个字），否则 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pairBackspace<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_pairBackspace<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -81,7 +81,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pairBackspace<'
 
 /// 私密输入开关：壳换输入框时按输入框交。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setPrivate<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setPrivate<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -92,7 +92,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setPrivate<'loc
 
 /// [`crate::SettingChoices`] 的 JSON：键盘设置页的选项清单与缺省值，不要句柄。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_settingChoices<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_settingChoices<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {

@@ -2,8 +2,8 @@
 
 use bamboo_slip::taffy::{AlignItems, FlexDirection, NodeId, Style};
 use bamboo_slip::{Button, RenderError, SettingRow, Ui, Visual, group, paragraph};
-use qingjian_dictionary::GENERAL_DICTIONARY;
-use qingjian_download::{Item, Stage};
+use fengling_dictionary::GENERAL_DICTIONARY;
+use fengling_download::{Item, Stage};
 
 use crate::i18n::{tr, tr_args};
 use crate::library::{Entry, Kind};
@@ -18,7 +18,7 @@ use crate::view::parts::lists::{
 use crate::view::parts::menus::anchor;
 
 /// 内置领域词库名字的统一前缀。
-const DOMAIN_PREFIX: &str = "青简领域词库：";
+const DOMAIN_PREFIX: &str = "风铃领域词库：";
 
 pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
     let theme = &page.theme;
@@ -89,19 +89,6 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
         )?);
     }
 
-    for (index, entry) in library.code_words.iter().enumerate() {
-        let toggle = toggle_disabled(Kind::CodeWords, &config.disabled, &entry.stem);
-        rows.push(user_row(
-            ui,
-            page,
-            Kind::CodeWords,
-            index,
-            entry,
-            config.is_enabled(&entry.stem),
-            toggle,
-        )?);
-    }
-
     let import = import_row(
         ui,
         page,
@@ -114,9 +101,7 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
         out.push(group(ui, theme, &rows)?);
     }
 
-    if let Some(confirm) = &page.settings.remove_confirm
-        && confirm.kind != Kind::CodeTable
-    {
+    if let Some(confirm) = &page.settings.remove_confirm {
         confirm_danger(
             ui,
             page,
@@ -234,11 +219,7 @@ fn update_control(
     entry: &Entry,
 ) -> Result<Option<NodeId>, RenderError> {
     let index = page.settings.dict_index.state();
-    let Some(remote) = index
-        .items
-        .iter()
-        .find(|item| item.glossary_language().is_none() && item.stem() == entry.stem)
-    else {
+    let Some(remote) = index.items.iter().find(|item| item.stem() == entry.stem) else {
         return Ok(None);
     };
     let item = Item::Dict(remote.id.clone());
@@ -284,7 +265,7 @@ mod tests {
 
     #[test]
     fn switches_align_between_builtin_and_user_rows_across_looks() {
-        let dir = std::env::temp_dir().join(format!("qingjian-dict-align-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fengling-dict-align-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let config = dir.join("config.toml");
         std::fs::write(&config, "").unwrap();
@@ -300,13 +281,13 @@ mod tests {
             scheme: String::new(),
             broken: false,
         });
-        settings.library.code_words = vec![Entry {
-            stem: "custom-wb".to_owned(),
-            name: "custom-wb".to_owned(),
+        settings.library.dictionaries = vec![Entry {
+            stem: "custom-dict".to_owned(),
+            name: "custom-dict".to_owned(),
             entries: 9_840,
             license: String::new(),
             version: String::new(),
-            scheme: "五笔（86）".to_owned(),
+            scheme: String::new(),
             broken: false,
         }];
 
@@ -353,7 +334,7 @@ mod tests {
                 .rect(Key::ROOT.child(("domain", "base")))
                 .unwrap();
             let (user_x, ..) = interaction
-                .rect(Key::ROOT.child(("entry", Kind::CodeWords, 0_usize)))
+                .rect(Key::ROOT.child(("entry", Kind::Dictionary, 0_usize)))
                 .unwrap();
             assert!(
                 (builtin_x - user_x).abs() <= 0.5,

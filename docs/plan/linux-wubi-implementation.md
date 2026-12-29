@@ -24,7 +24,7 @@
 文件：`apps/linux/server/src/dispatch/key/input.rs`、`key/tests/mod.rs`、新增 `key/tests/code.rs`。
 
 - [x] 为纯五笔、混输、顶字、自动上屏、重码、退格、数字与空格选词编写失败测试。
-- [x] 运行 `cargo test -p qingjian-linux-server --locked dispatch::key::tests::code`，确认失败对应缺失行为。
+- [x] 运行 `cargo test -p fengling-linux-server --locked dispatch::key::tests::code`，确认失败对应缺失行为。
 - [x] 参照 Windows `push_letter`，复用 `code_tops` 与 `commit_unique_code`，不在壳中查询码表。
 - [x] 重跑针对性测试与现有按键测试。
 

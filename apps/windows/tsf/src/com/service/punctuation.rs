@@ -1,7 +1,7 @@
 //! 标点切换键的登记与触发：Server 下发配置，避免读取宿主不可访问的用户目录。
 
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::IndicatorCommand;
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::IndicatorCommand;
 use windows::Win32::UI::TextServices::ITfKeystrokeMgr;
 use windows::core::Interface;
 

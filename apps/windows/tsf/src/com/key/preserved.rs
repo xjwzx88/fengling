@@ -10,8 +10,8 @@ use windows::Win32::UI::TextServices::{
 };
 use windows::core::{GUID, Result};
 
-use qingjian_platform::protocol::{KeyEvent, KeyModifiers};
-use qingjian_platform::{Config, KeyCombo, Modifiers};
+use fengling_platform::protocol::{KeyEvent, KeyModifiers};
+use fengling_platform::{Config, KeyCombo, Modifiers};
 
 use crate::com::log::log;
 
@@ -75,7 +75,7 @@ pub(crate) fn register_traditional(
     tid: u32,
     combo: KeyCombo,
 ) -> Result<()> {
-    let description: Vec<u16> = "切换简繁输出（青简）".encode_utf16().collect();
+    let description: Vec<u16> = "切换简繁输出（风铃）".encode_utf16().collect();
     unsafe { keystroke.PreserveKey(tid, &GUID_TRADITIONAL, &preserved_key(combo), &description) }
 }
 
@@ -86,13 +86,13 @@ pub(crate) fn unregister_traditional(keystroke: &ITfKeystrokeMgr, combo: KeyComb
 /// msctf.h 的 `TF_MOD_LWIN`（windows crate 没导出）。
 const TF_MOD_LWIN: u32 = 0x08;
 
-/// 读 `%APPDATA%\Qingjian\config.toml` 里的「翻译选中文字」与「翻译组」两个组合；读不到 / 解析失败用缺省。
+/// 读 `%APPDATA%\Fengling\config.toml` 里的「翻译选中文字」与「翻译组」两个组合；读不到 / 解析失败用缺省。
 pub(crate) fn load_combos() -> (KeyCombo, KeyCombo) {
     let defaults = (
         KeyCombo::TRANSLATE_DEFAULT,
         KeyCombo::TRANSLATE_PANEL_DEFAULT,
     );
-    let Some(path) = qingjian_platform::dirs::config_path() else {
+    let Some(path) = fengling_platform::dirs::config_path() else {
         return defaults;
     };
     match Config::load(&path) {
@@ -118,7 +118,7 @@ fn switch_mode_key() -> TF_PRESERVEDKEY {
 
 /// 登记 Ctrl + Alt + Space 为中英切换保留键（`switch_mode` 勾了它时）。
 pub(crate) fn register_switch_mode(keystroke: &ITfKeystrokeMgr, tid: u32) -> Result<()> {
-    let description: Vec<u16> = "切换中英文（青简）".encode_utf16().collect();
+    let description: Vec<u16> = "切换中英文（风铃）".encode_utf16().collect();
     unsafe { keystroke.PreserveKey(tid, &GUID_SWITCH_MODE, &switch_mode_key(), &description) }
 }
 
@@ -177,7 +177,6 @@ pub(crate) fn key_event(combo: KeyCombo, english_mode: bool) -> KeyEvent {
             win: m.command,
             caps: false,
             english_mode,
-            vietnamese_mode: false,
         },
     )
 }
@@ -187,7 +186,7 @@ pub(crate) fn register_punctuation(
     tid: u32,
     combo: KeyCombo,
 ) -> Result<()> {
-    let description: Vec<u16> = "切换全半角标点（青简）".encode_utf16().collect();
+    let description: Vec<u16> = "切换全半角标点（风铃）".encode_utf16().collect();
     unsafe { keystroke.PreserveKey(tid, &GUID_PUNCTUATION, &preserved_key(combo), &description) }
 }
 
@@ -203,7 +202,7 @@ fn pair_backspace_key() -> TF_PRESERVEDKEY {
 }
 
 pub(crate) fn register_pair_backspace(keystroke: &ITfKeystrokeMgr, tid: u32) -> Result<()> {
-    let description: Vec<u16> = "空对成对符号退格双删（青简）".encode_utf16().collect();
+    let description: Vec<u16> = "空对成对符号退格双删（风铃）".encode_utf16().collect();
     unsafe {
         keystroke.PreserveKey(
             tid,

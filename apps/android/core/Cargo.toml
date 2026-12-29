@@ -1,6 +1,6 @@
 [package]
-name = "qingjian-android"
-description = "Android 输入法的 Rust 侧：Engine 装配 + JNI 接口，编成 libqingjian_android.so"
+name = "fengling-android"
+description = "Android 输入法的 Rust 侧：Engine 装配 + JNI 接口，编成 libfengling_android.so"
 version = "0.4.3-dev"
 edition.workspace = true
 rust-version.workspace = true
@@ -8,29 +8,26 @@ license.workspace = true
 repository.workspace = true
 
 [lib]
-name = "qingjian_android"
+name = "fengling_android"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
 bamboo-slip.workspace = true
 jiff.workspace = true
 jni = "0.21"
-qingjian-clipboard-sync.workspace = true
-qingjian-core.workspace = true
-qingjian-dictionary.workspace = true
-# 词库仓库的清单与下载；与云联想同理只开 rustls
-qingjian-download = { path = "../../../crates/qingjian-download", default-features = false, features = ["rustls"] }
+fengling-clipboard-sync.workspace = true
+fengling-code.workspace = true
+fengling-core.workspace = true
+fengling-dictionary.workspace = true
+# 词库仓库的清单与下载；Android 无系统 TLS，只开 rustls
+fengling-download = { path = "../../../crates/fengling-download", default-features = false, features = ["rustls"] }
 # 检查更新：与下载词库同理只开 rustls，不拉进桌面配置 crate
-qingjian-update = { path = "../../../crates/qingjian-update", default-features = false, features = ["rustls"] }
-qingjian-format.workspace = true
-qingjian-learning.workspace = true
-qingjian-lm.workspace = true
-# 安卓没有可链的系统 TLS，走 rustls；工作区那份默认开着 native-tls，这里直接引路径才关得掉
-qingjian-predict = { path = "../../../crates/qingjian-predict", default-features = false, features = ["rustls"] }
-qingjian-mobile.workspace = true
-qingjian-render.workspace = true
-qingjian-translate.workspace = true
-qingjian-voice.workspace = true
+fengling-update = { path = "../../../crates/fengling-update", default-features = false, features = ["rustls"] }
+fengling-format.workspace = true
+fengling-learning.workspace = true
+fengling-lm.workspace = true
+fengling-mobile.workspace = true
+fengling-render.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

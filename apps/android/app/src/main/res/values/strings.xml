@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">青简</string>
+    <string name="app_name">风铃</string>
     <string name="subtype_pinyin">拼音</string>
 
     <string name="setup_go">去启用</string>
@@ -37,8 +37,8 @@
     <string name="stats_level_value">见过 %1$d · 看熟 %2$d / 共 %3$d</string>
     <string name="stats_levels_note">深色是看熟的，浅色是见过的</string>
 
-    <string name="voice_unavailable">语音输入还不能用，先在青简的「语音识别」里选好识别服务</string>
-    <string name="voice_no_permission">没有麦克风权限，到系统设置里允许青简使用麦克风</string>
+    <string name="voice_unavailable">语音输入还不能用，先在风铃的「语音识别」里选好识别服务</string>
+    <string name="voice_no_permission">没有麦克风权限，到系统设置里允许风铃使用麦克风</string>
     <string name="voice_done">完成</string>
 
     <string name="page_keyboard">键盘</string>
@@ -69,10 +69,6 @@
     <string name="shuangpin_raw_note">输入框里显示敲的字母（ljse），关掉显示全拼（lan\'se）</string>
     <string name="shuangpin_hints_title">键上显示声韵母</string>
     <string name="shuangpin_hints_note">关掉键面和拼音全键盘一样</string>
-    <string name="wubi_mixed_title">五笔拼音混输</string>
-    <string name="wubi_mixed_note">五笔里也能直接打拼音，打全码的字词排在前面</string>
-    <string name="wubi_clear_on_empty_title">空码续输自动清码</string>
-    <string name="wubi_clear_on_empty_note">单用五笔敲满 4 码没有候选时，再敲字母就清掉错码重起</string>
     <string name="section_clipboard">剪贴板</string>
     <string name="page_clipboard_sync">局域网同步</string>
     <string name="sync_enabled_title">局域网同步</string>
@@ -120,21 +116,21 @@
     <string name="gloss_fill_title">补充译词</string>
     <string name="gloss_fill_note">候选没有译词时，上屏后让云端补一条，以后就有了；只发这个词</string>
     <string name="gloss_fill_unavailable">填好接口地址、模型和密钥后可开启</string>
-    <string name="process_text_label">青简翻译</string>
-    <string name="process_text_title">青简翻译</string>
+    <string name="process_text_label">风铃翻译</string>
+    <string name="process_text_title">风铃翻译</string>
     <string name="process_text_source">原文</string>
     <string name="process_text_result">译文</string>
     <string name="process_text_translating">翻译中…</string>
-    <string name="process_text_failed">翻译失败，检查青简「设置 → 云端大模型」</string>
+    <string name="process_text_failed">翻译失败，检查风铃「设置 → 云端大模型」</string>
     <string name="process_text_timeout">翻译失败，服务没有回应，检查网络</string>
     <string name="process_text_empty">翻译失败，服务没有给出译文</string>
     <string name="process_text_retry">重试</string>
-    <string name="process_text_no_cloud">先在青简「设置 → 云端大模型」里填好接口和密钥</string>
+    <string name="process_text_no_cloud">先在风铃「设置 → 云端大模型」里填好接口和密钥</string>
     <string name="process_text_settings">去设置</string>
     <string name="process_text_copy">复制</string>
     <string name="process_text_replace">替换</string>
     <string name="process_text_copied">已复制译文</string>
-    <string name="translate_no_cloud">快捷翻译要先在青简「设置 → 云端大模型」里填好接口和密钥</string>
+    <string name="translate_no_cloud">快捷翻译要先在风铃「设置 → 云端大模型」里填好接口和密钥</string>
     <string name="translate_needs_setup">快捷翻译要先填写云端大模型，点这里去设置</string>
     <string name="voice_needs_setup">语音输入要先选好识别服务，点这里去设置</string>
     <string name="clipboard_limit_value">%1$d 条</string>
@@ -178,6 +174,8 @@
     <string name="english_candidates_note">要词点候选；空格、数字、标点前照敲的字母上屏。关掉英文键盘直接上屏字母</string>
     <string name="learning_title">学习输入习惯</string>
     <string name="learning_note">常选的词和自己打的新词排在前面；私密输入框里不学</string>
+    <string name="local_model_title">本地神经重排</string>
+    <string name="local_model_note">离线用纯 Rust 本地模型优化整句候选排序；未安装模型时自动回退词库统计</string>
     <string name="traditional_variant_title">繁体字形</string>
     <string name="traditional_variant_note">功能面板里开了「繁体」时用；只换字形，不换说法</string>
     <string name="page_dictionaries">词库</string>
@@ -208,7 +206,7 @@
     <string name="download_retry">重试</string>
     <string name="download_queued">排队中</string>
     <string name="download_installing">安装中</string>
-    <string name="download_needs_app">需更新青简</string>
+    <string name="download_needs_app">需更新风铃</string>
     <string name="download_installed">已装好</string>
     <string name="download_done">「%1$s」已装好</string>
     <string name="download_cancel">取消下载</string>
@@ -219,7 +217,7 @@
     <string name="download_error_network">网络不通，检查网络后再试</string>
     <string name="download_error_corrupt">下到的文件不完整，再试一次</string>
     <string name="download_error_storage">存不下，看看手机剩余空间</string>
-    <string name="download_error_newer">词库列表是新格式，先更新青简</string>
+    <string name="download_error_newer">词库列表是新格式，先更新风铃</string>
     <string name="section_contacts">通讯录</string>
     <string name="contacts_title">通讯录里的名字</string>
     <string name="contacts_note">打名字的拼音或简拼，通讯录里的人排在第一页，右上角带人头</string>
@@ -379,7 +377,7 @@
     <string name="about_version">版本 %1$s · 预览版</string>
     <string name="section_update">更新</string>
     <string name="about_auto_check">自动检查更新</string>
-    <string name="about_auto_check_note">打开青简 App 时查，每天最多一次；有新版本时提示，不自动下载</string>
+    <string name="about_auto_check_note">打开风铃 App 时查，每天最多一次；有新版本时提示，不自动下载</string>
     <string name="about_channel">更新渠道</string>
     <string name="about_channel_note">选测试版时也提示 beta / rc 预览版本</string>
     <string name="update_channel_stable">正式版</string>
@@ -412,11 +410,10 @@
     <string name="layout_qwerty_short">全键盘</string>
     <string name="layout_nine_short">九宫格</string>
     <string name="layout_fourteen_short">14 键</string>
-    <string name="layout_wubi_short">五笔</string>
     <string name="layout_zhuyin_short">注音</string>
     <string name="layout_stroke_short">笔画</string>
     <string name="layout_english_note">英文都用全键盘。</string>
-    <string name="setup_pick_step">切换成青简</string>
+    <string name="setup_pick_step">切换成风铃</string>
     <string name="stats_today_unit">字 · 英文 %1$d 词</string>
     <string name="section_pinyin">拼音</string>
     <string name="section_extras">候选后面</string>
@@ -437,7 +434,7 @@
     <string name="game_glosses_title">显示译词</string>
     <string name="game_look_note">按住键盘顶上那一条拖动，位置按应用记住，下次打开还在原处。顶上左边的半圆按钮换透明度。</string>
     <string name="section_game_apps">用游戏键盘的应用</string>
-    <string name="game_apps_note">列表里只有横屏用青简打过字的应用。也可以在应用里点工具栏的青简标志，用功能面板的「游戏键盘」开关；点悬浮键盘左上角的键盘按钮就换回普通键盘。</string>
+    <string name="game_apps_note">列表里只有横屏用风铃打过字的应用。也可以在应用里点工具栏的风铃标志，用功能面板的「游戏键盘」开关；点悬浮键盘左上角的键盘按钮就换回普通键盘。</string>
     <string name="game_apps_empty">还没有横屏打过字的应用</string>
     <string name="game_on_in_landscape">已给这个应用打开游戏键盘，横屏打字时换成悬浮小键盘</string>
     <string name="game_switched_off">这个应用换回普通键盘了，可在 设置 › 键盘 › 游戏键盘 重新打开</string>
@@ -445,13 +442,13 @@
     <string name="section_cloud_uses">用在哪里</string>
     <string name="stats_quality">打字质量</string>
     <string name="cloud_uses_note">快捷翻译和翻译选中的文字也用这里的服务。</string>
-    <string name="setup_two_left">还差两步就能用青简</string>
-    <string name="setup_one_left">还差一步就能用青简</string>
+    <string name="setup_two_left">还差两步就能用风铃</string>
+    <string name="setup_one_left">还差一步就能用风铃</string>
     <string name="setup_local">打字、词库、学习数据都只在这台手机上</string>
-    <string name="setup_enable_step">在系统里启用青简</string>
-    <string name="setup_enable_step_note">到「语言和输入法」里打开青简</string>
-    <string name="setup_pick_step_note">在输入法列表里选青简</string>
-    <string name="status_using">正在用青简</string>
+    <string name="setup_enable_step">在系统里启用风铃</string>
+    <string name="setup_enable_step_note">到「语言和输入法」里打开风铃</string>
+    <string name="setup_pick_step_note">在输入法列表里选风铃</string>
+    <string name="status_using">正在用风铃</string>
     <string name="try_tap">点这里试打几个字</string>
     <string name="home_today">今天 %1$s 字</string>
     <string name="home_today_speed"> · %1$.0f 字/分</string>

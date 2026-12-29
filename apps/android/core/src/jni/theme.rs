@@ -11,7 +11,7 @@ use crate::handle::Handle;
 
 /// [`crate::appearance::ThemeEntry`] 列表的 JSON，按 PC 设置程序的顺序。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_themes<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_themes<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -24,7 +24,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_themes<'local>(
 
 /// 主题在 `dark` 外观下的键盘配色（[`crate::appearance::KeyboardPalette`] 的 JSON）；没有这个主题时给缺省主题的。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_keyboardPalette<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_keyboardPalette<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     theme: JString<'local>,
@@ -42,7 +42,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_keyboardPalette
 
 /// 主题预览：前 8 个字节是宽、高（大端 u32），后面是预乘 RGBA 像素（`Bitmap.copyPixelsFromBuffer` 直接吃）。画不出返回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_themePreview<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_themePreview<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     theme: JString<'local>,
@@ -68,7 +68,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_themePreview<'l
 
 /// 候选条换主题与字号档（`text_scale` 是候选字与译文一起的倍数）；壳在键盘建起和设置改了时交。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setAppearance<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setAppearance<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

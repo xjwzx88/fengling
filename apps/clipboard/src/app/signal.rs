@@ -1,8 +1,8 @@
 //! 后台线程送来的事：复制、配置变化、呼出快捷键，以及同步服务的事件。
 
 use bamboo_slip::{TextEdit, WindowCommand};
-use qingjian_clipboard::ClipFilter;
-use qingjian_clipboard_sync::{ReceivedItem, SyncEvent};
+use fengling_clipboard::ClipFilter;
+use fengling_clipboard_sync::{ReceivedItem, SyncEvent};
 
 use super::{ClipboardApp, now_millis, system_accent};
 use crate::link::Pairing;

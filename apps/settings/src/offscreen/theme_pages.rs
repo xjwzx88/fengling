@@ -14,11 +14,11 @@ const INDEX: &str = r#"{
   "format": 1,
   "tags": {"温暖": {"en": "Warm"}},
   "themes": [
-    {"id": "dawn", "name": "晨曦", "author": {"name": "青简", "url": "https://qingjian.app"}, "license": "GPL-3.0-or-later",
+    {"id": "dawn", "name": "晨曦", "author": {"name": "风铃", "url": "https://qingjian.app"}, "license": "GPL-3.0-or-later",
      "description": "破晓时分", "version": "0.1.0", "tag": "dawn-v0.1.0", "bytes": 27000, "tags": ["温暖", "风景"],
      "cover": "covers/dawn.webp", "screenshots": ["horizontal.webp"]},
     {"id": "amber", "name": "琥珀", "version": "0.1.0", "tag": "amber-v0.1.0", "bytes": 8000, "tags": ["温暖"],
-     "cover": "covers/amber.webp", "min_qingjian": "99.0.0"}
+     "cover": "covers/amber.webp", "min_fengling": "99.0.0"}
   ]
 }"#;
 

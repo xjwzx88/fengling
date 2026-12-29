@@ -1,7 +1,7 @@
 //! `key_sink` 纯逻辑单测：吃键判定、宽限期、数字直通、按音节首字母预问、发音快捷键与退格删空保护。
 
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::{KeyEvent, KeyModifiers};
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::{KeyEvent, KeyModifiers};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_BACK, VK_RETURN, VK_SPACE};
 
 use super::preflight::{is_direct_key, moves_caret, passthrough_native};
@@ -15,7 +15,7 @@ use crate::com::service::next::Next;
 /// 中文模式（`caps` / `english_mode` 都灭）。
 const CHINESE: (bool, bool) = (false, false);
 
-fn key(vk: u32, caps: bool, english_mode: bool) -> qingjian_platform::protocol::KeyEvent {
+fn key(vk: u32, caps: bool, english_mode: bool) -> fengling_platform::protocol::KeyEvent {
     let mut event = to_key_event(vk, english_mode);
     event.modifiers.caps = caps;
     event.modifiers.english_mode = english_mode;
@@ -119,7 +119,7 @@ fn shifted_letters_without_composition_go_to_the_app() {
         assert!(!eats_key(&nav, false, false, false, true));
     }
     // 纯 Ctrl + 字母走 preflight_syllable_jump：开着时预问，显式快捷键不走预问，关着或带 Shift 不走
-    let mut settings = qingjian_platform::protocol::InputSettings {
+    let mut settings = fengling_platform::protocol::InputSettings {
         syllable_jump: true,
         single_chars: Some(KeyCombo::SINGLE_CHARS_DEFAULT),
         next_word: Some(KeyCombo::NEXT_WORD_DEFAULT),

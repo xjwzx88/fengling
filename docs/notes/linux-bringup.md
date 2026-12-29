@@ -126,7 +126,7 @@ IBUS-CRITICAL: bus_engine_proxy_g_signal: assertion 'arg0 != NULL' failed
 **设置界面单独一个包**是后来拆的：输入法本体只链 libc / libm / libgcc（IBus 走纯 Rust 的 zbus），
 设置界面是这一套里唯一要 GTK4 的东西，合在一起等于让 KDE / Qt 环境装个输入法就拖进整棵 GTK 树。
 
-装到 `/usr/bin/qingjian-linux` + `/usr/share/qingjian/{data,assets}`，组件 XML 落 `/usr/share/ibus/component/`，
+装到 `/usr/bin/fengling-linux` + `/usr/share/fengling/{data,assets}`，组件 XML 落 `/usr/share/ibus/component/`，
 postinst / postrm 调 `ibus write-cache --system` 让 ibus 重扫。
 
 **依赖没走 `dh_shlibdeps`，所以两头都自己算。** 漏了它们的后果不是装不上而是
@@ -139,12 +139,12 @@ postinst / postrm 调 `ibus write-cache --system` 让 ibus 重扫。
   手写的那份不会自己跟上。包名还有 Debian time_t 转换那一层（`libssl3t64` vs `libssl3`），
   所以 `*t64` 的自动写成「或」依赖，两边发行版都装得上。
 
-`qingjian-data` 进 Recommends 同理：缺了它只有几十条样例词库，症状又是「装好了打不出字」。
+`fengling-data` 进 Recommends 同理：缺了它只有几十条样例词库，症状又是「装好了打不出字」。
 
 ## 后来补上的
 
-- **本地整句模型**（`dispatch/rescore/`）：当天打了 `qingjian-model` 这个包，但壳根本没接
-  `qingjian-neural`，装了也不起作用——mac 的 `host/model.rs` 与 Windows 的 `dispatch/rescore/` 都有，
+- **本地整句模型**（`dispatch/rescore/`）：当天打了 `fengling-model` 这个包，但壳根本没接
+  `fengling-neural`，装了也不起作用——mac 的 `host/model.rs` 与 Windows 的 `dispatch/rescore/` 都有，
   Linux 是第三份。接的时候顺带改了主循环：原先是固定一秒的 `tokio::time::interval`，
   而重排要停键 80 ms 请求、20 ms 轮询，所以节拍改成由 `Router::next_tick()` 说了算，按键之后用
   `Notify` 叫醒主循环重算。
@@ -157,7 +157,7 @@ postinst / postrm 调 `ibus write-cache --system` 让 ibus 重扫。
   接法照 Windows 的 `attach_cloud`（第三份）。`CloudPredictor` 自己起工人线程、线程里自建 current-thread 运行时，
   所以不占主循环那个多线程运行时，也不需要壳这边配合。
   **Linux 特有的一处**：密钥不能指望环境变量——引擎进程是 ibus-daemon 拉起来的，用户在终端 export 的东西它看不到，
-  所以启动时用 dotenvy 读一遍 `~/.config/qingjian/.env`（设置界面写密钥也写在那里）。
+  所以启动时用 dotenvy 读一遍 `~/.config/fengling/.env`（设置界面写密钥也写在那里）。
 
 - **Flatpak**（2026-09-16）：给非 Debian 系发行版的一条路，但**它不能像别的应用那样一装就好**。
   动手前先做了一个实验：把组件 XML 分别放进 `$XDG_DATA_HOME/ibus/component` 与 `XDG_DATA_DIRS` 里的
@@ -167,7 +167,7 @@ postinst / postrm 调 `ibus write-cache --system` 让 ibus 重扫。
   `<exec>flatpak run …</exec>` 的组件 XML 把两边接起来。
   另外三处是沙箱的常规代价，都能用 `finish-args` 解决：总线 socket 与地址文件在宿主机上（给只读权限，
   而且 `bus_dir` 要往 `$HOME/.config` 回退一次，因为沙箱改掉了 `XDG_CONFIG_HOME`）、
-  随包数据落在 `/app/share/qingjian`（`resources` 的系统布局里加了这条）、
+  随包数据落在 `/app/share/fengling`（`resources` 的系统布局里加了这条）、
   用户数据进 `~/.var/app/<id>/`，与 `.deb` 装的那份不互通。
 
 - **组句打到一半换输入框**（2026-10-15，评审时报的）：原先在 `FocusOut` 里请 Server 把缓冲原样上屏、
@@ -193,5 +193,5 @@ postinst / postrm 调 `ibus write-cache --system` 让 ibus 重扫。
 - **L3 / L4**：自绘要先把 `renderer-spike` 分支合进 main（那份代码不在这台机器上），
   而 L4 的 `input-method-v2` 只有 wlroots 系实现，GNOME / KDE 验不了。
 - ~~**设置界面**~~：当天之后补上了，GTK4 七页（当时的 `apps/linux/settings`，已随路线删除）；也仍可直接编辑
-  `~/.config/qingjian/config.toml`，热加载即时生效。
+  `~/.config/fengling/config.toml`，热加载即时生效。
 - **`[apps]` 按应用配置**：Wayland 拿不到前台应用标识，X11 可行但只覆盖一半平台，不做。

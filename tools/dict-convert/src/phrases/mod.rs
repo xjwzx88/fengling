@@ -120,7 +120,7 @@ pub fn mine(options: &PhraseOptions, out_dir: &Path) -> Result<(), ConvertError>
     let mut writer = BufWriter::new(File::create(&path)?);
     writeln!(
         writer,
-        "# 由 qingjian-dict-convert phrases 从语料相邻词组合挖出（总次数与对话语料次数都 ≥ {}），读音由成分词拼出。词\\t拼音\\t次数",
+        "# 由 fengling-dict-convert phrases 从语料相邻词组合挖出（总次数与对话语料次数都 ≥ {}），读音由成分词拼出。词\\t拼音\\t次数",
         options.min_count
     )?;
     for phrase in &phrases {

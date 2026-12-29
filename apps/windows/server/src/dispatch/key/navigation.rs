@@ -1,7 +1,7 @@
 //! 方向键与拼音光标：`↑` `↓` `←` `→` 在拼音行与候选之间怎么走，规则与 macOS 壳的 `move_cells` / `two_area_arrow` 同一份。
 
-use qingjian_core::candidate::arrows::{self, Arrow, ArrowAction};
-use qingjian_platform::{HighlightKeys, LayoutMode};
+use fengling_core::candidate::arrows::{self, Arrow, ArrowAction};
+use fengling_platform::{HighlightKeys, LayoutMode};
 
 use super::Effect;
 use crate::dispatch::Router;

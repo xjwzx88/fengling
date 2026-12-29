@@ -9,7 +9,7 @@ use windows::Win32::UI::TextServices::{ITfContext, ITfContextView};
 use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
 use windows::core::BOOL;
 
-use qingjian_platform::protocol::ScreenRect;
+use fengling_platform::protocol::ScreenRect;
 
 use super::anchor::selection_range;
 use crate::com::candidates::immersive_host;

@@ -1,6 +1,6 @@
 //! `index.json` 本身：清单格式版本与各个模型。
 
-use qingjian_download::DownloadError;
+use fengling_download::DownloadError;
 use serde::Deserialize;
 
 use super::ModelEntry;
@@ -29,7 +29,7 @@ impl IndexFile {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use qingjian_download::Install;
+    use fengling_download::Install;
 
     const TEXT: &str = r#"{
   "format": 1,
@@ -62,20 +62,15 @@ mod tests {
     }
 
     #[test]
-    fn picks_the_package_for_this_platform_and_installs_under_the_id() {
+    fn picks_safetensors_package_and_ignores_onnx_on_every_platform() {
         let models = IndexFile::parse(TEXT.as_bytes()).unwrap();
         let target = models[0].target().unwrap();
-        let (tag, archive_dir, bytes) = if cfg!(windows) {
-            ("zhiyi-onnx-v1.0.0", "zhiyi-onnx", 5)
-        } else {
-            ("zhiyi-v1.0.0", "zhiyi", 10)
-        };
-        assert_eq!(target.tag, tag);
-        assert_eq!(models[0].bytes(), bytes);
+        assert_eq!(target.tag, "zhiyi-v1.0.0");
+        assert_eq!(models[0].bytes(), 10);
         assert_eq!(
             target.install,
             Install::Archive {
-                archive_dir: archive_dir.to_owned(),
+                archive_dir: "zhiyi".to_owned(),
                 install_dir: "models/zhiyi".to_owned(),
             }
         );
@@ -134,7 +129,7 @@ mod tests {
 }"#;
         let models = IndexFile::parse(json.as_bytes()).unwrap();
         let root = std::env::temp_dir().join(format!(
-            "qingjian-settings-model-outdated-{}",
+            "fengling-settings-model-outdated-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);
@@ -156,7 +151,7 @@ mod tests {
         assert!(!legacy.outdated_in(&root));
 
         // 写入旧 tag 仍提示更新
-        let tag_file = tb_dir.join(qingjian_download::RELEASE_TAG_FILE);
+        let tag_file = tb_dir.join(fengling_download::RELEASE_TAG_FILE);
         std::fs::write(&tag_file, "hanzhang-tongbian-v1.0.0").unwrap();
         assert!(tongbian.outdated_in(&root));
 

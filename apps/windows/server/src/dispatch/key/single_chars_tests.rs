@@ -1,10 +1,10 @@
 //! 单字模式快捷键（#848）：只在组句时拿走，撞了别的组合键时不用。
 use super::tests::{compose, key};
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::{
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::{
     ClientMessage, Frame, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, SessionId,
 };
 
@@ -77,7 +77,7 @@ fn disabled_or_clashing_single_chars_key_goes_to_the_app() {
         KeyOutcome::Passthrough
     );
 
-    let mut config = qingjian_platform::Config::default();
+    let mut config = fengling_platform::Config::default();
     config.shortcut.single_chars = Some(config.shortcut.predict);
     assert!(RouterConfig::from(&config).single_chars.is_none());
     let (first, _) = config.shortcut.translation_keys();

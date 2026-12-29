@@ -4,12 +4,11 @@
 
 use std::path::PathBuf;
 
-use qingjian_core::Language;
-use qingjian_dictionary::GENERAL_DICTIONARY;
-use qingjian_platform::Config;
+use fengling_dictionary::GENERAL_DICTIONARY;
+use fengling_platform::Config;
 
 use crate::library::Library;
-use qingjian_download::dicts::DictEntry;
+use fengling_download::dicts::DictEntry;
 
 #[derive(Debug, Default)]
 pub struct Restore {
@@ -96,13 +95,6 @@ fn wanted(config: &Config, library: &Library) -> Vec<String> {
         .filter(|stem| !library.domains.iter().any(|entry| entry.stem == *stem))
         .map(dict_id)
         .collect();
-    let general = &config.general;
-    if !general.learning_language_off()
-        && let Ok(language) = general.learning_language.parse::<Language>()
-        && !library.glossary_languages.contains(&language)
-    {
-        ids.push(format!("glossary-{}", language.code()));
-    }
     ids.retain(|id| !installed(library, id));
     ids.dedup();
     ids
@@ -116,13 +108,8 @@ fn dict_id(stem: &str) -> String {
     format!("domain-{}", stem.replace('_', "-"))
 }
 
-/// 已经装上了：附加词库按文件名，释义表按语言。
+/// 已经装上了：附加词库按文件名。
 fn installed(library: &Library, id: &str) -> bool {
-    if let Some(code) = id.strip_prefix("glossary-") {
-        return code
-            .parse::<Language>()
-            .is_ok_and(|language| library.glossary_languages.contains(&language));
-    }
     library
         .dictionaries
         .iter()
@@ -147,30 +134,23 @@ mod tests {
         }
     }
 
-    fn config(domains: &[&str], disabled: &[&str], learning: &str) -> Config {
+    fn config(domains: &[&str], disabled: &[&str]) -> Config {
         let mut config = Config::default();
         config.dictionaries.domains = domains.iter().map(|s| (*s).to_owned()).collect();
         config.dictionaries.disabled = disabled.iter().map(|s| (*s).to_owned()).collect();
-        config.general.learning_language = learning.to_owned();
         config
     }
 
     #[test]
-    fn opened_domains_general_and_missing_glossary_are_wanted() {
+    fn opened_domains_and_general_are_wanted() {
         let library = Library {
             domains: vec![entry("idioms")],
-            glossary_languages: vec![Language::Chinese, Language::English],
             ..Library::default()
         };
-        let config = config(&["idioms", "law", "historical_figures"], &[], "ja");
+        let config = config(&["idioms", "law", "historical_figures"], &[]);
         assert_eq!(
             wanted(&config, &library),
-            [
-                "domain-law",
-                "domain-historical-figures",
-                "general",
-                "glossary-ja"
-            ]
+            ["domain-law", "domain-historical-figures", "general"]
         );
     }
 
@@ -179,10 +159,9 @@ mod tests {
         let library = Library {
             domains: vec![entry("idioms")],
             dictionaries: vec![entry("domain-law")],
-            glossary_languages: vec![Language::English, Language::German],
             ..Library::default()
         };
-        let config = config(&["law", "food"], &["general"], "de");
+        let config = config(&["law", "food"], &["general"]);
         assert_eq!(wanted(&config, &library), ["domain-food"]);
     }
 }

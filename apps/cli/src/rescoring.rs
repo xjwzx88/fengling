@@ -3,7 +3,7 @@
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use qingjian_core::{Engine, Query};
+use fengling_core::{Engine, Query};
 
 /// 最多来回几轮：生成的整句回来后，选词模型还要再给新的一页打分。
 const ROUNDS: usize = 3;

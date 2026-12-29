@@ -1,6 +1,6 @@
 //! 连接循环里一条消息经会话号翻译后的去向（见 [`super::sessions`]）。
 
-use qingjian_platform::protocol::{ClientMessage, SessionId};
+use fengling_platform::protocol::{ClientMessage, SessionId};
 
 /// 一条进来的消息该怎么办。
 pub enum Inbound {

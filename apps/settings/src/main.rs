@@ -1,6 +1,6 @@
-//! 青简设置程序（新）：三平台共用、画在 bamboo-slip 上，读写输入法同一份配置文件，改动即时生效。
+//! 风铃设置程序（新）：三平台共用、画在 bamboo-slip 上，读写输入法同一份配置文件，改动即时生效。
 //!
-//! - `qingjian-settings`：开窗口，读写用户配置（`paths::config_path`）。
+//! - `fengling-settings`：开窗口，读写用户配置（`paths::config_path`）。
 //! - `--config <文件>`：换一份配置文件读写（试用时不碰真配置）。
 //! - `--png <目录>`：不开窗口，拷一份配置到目录里，按脚本点几下，每步存一张截图。
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -20,7 +20,6 @@ mod stats;
 mod support;
 mod system;
 mod view;
-mod vocabulary;
 
 use std::path::PathBuf;
 
@@ -38,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     result
 }
 
-/// 日志同时写 stderr 与输入法日志目录下的 `qingjian-settings.<日期>.log`（留 7 天）：Windows 上没有控制台，打不开时看这个文件。
+/// 日志同时写 stderr 与输入法日志目录下的 `fengling-settings.<日期>.log`（留 7 天）：Windows 上没有控制台，打不开时看这个文件。
 fn init_logging() {
     use tracing_subscriber::fmt::writer::MakeWriterExt;
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
@@ -46,7 +45,7 @@ fn init_logging() {
     let file = paths::log_dir().and_then(|dir| {
         tracing_appender::rolling::Builder::new()
             .rotation(tracing_appender::rolling::Rotation::DAILY)
-            .filename_prefix("qingjian-settings")
+            .filename_prefix("fengling-settings")
             .filename_suffix("log")
             .max_log_files(7)
             .build(dir)
@@ -95,7 +94,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     .custom_titlebar(look == bamboo_slip::Look::Fluent)
     .unified_titlebar(look == bamboo_slip::Look::Mac);
     options.min_size = view::look::min_window_size(look);
-    options.locale = qingjian_platform::glyph_locale::ui_glyph_locale().to_owned();
+    options.locale = fengling_platform::glyph_locale::ui_glyph_locale().to_owned();
     run_window(settings, options)?;
     Ok(())
 }

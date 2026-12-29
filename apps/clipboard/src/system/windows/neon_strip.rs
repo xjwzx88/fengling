@@ -50,7 +50,7 @@ impl Strip {
         let class = WNDCLASSW {
             lpfnWndProc: Some(procedure),
             hInstance: instance.into(),
-            lpszClassName: w!("QingjianClipboardNeon"),
+            lpszClassName: w!("FenglingClipboardNeon"),
             ..WNDCLASSW::default()
         };
         // 重复注册会失败，不要紧
@@ -64,7 +64,7 @@ impl Strip {
                         | WS_EX_TOOLWINDOW.0
                         | WS_EX_NOACTIVATE.0,
                 ),
-                w!("QingjianClipboardNeon"),
+                w!("FenglingClipboardNeon"),
                 w!(""),
                 WS_POPUP,
                 at.0,

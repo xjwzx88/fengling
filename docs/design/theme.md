@@ -1,6 +1,6 @@
 # 主题（预览版）
 
-候选窗口与 Windows 悬浮状态条由青简渲染器（`crates/qingjian-render`）按主题画成位图，mac 与 Windows 用同一个渲染器、同一份主题，画出来逐像素一致。
+候选窗口与 Windows 悬浮状态条由风铃渲染器（`crates/fengling-render`）按主题画成位图，mac 与 Windows 用同一个渲染器、同一份主题，画出来逐像素一致。
 这里记格式全貌与实现，写给维护的人；用户怎么写主题见 `docs/user/advanced/custom-themes.md`。本文只写已经做到的，做不到的列在末尾「预览版的限制」。
 
 ## 主题文件
@@ -8,7 +8,7 @@
 - 一个主题一个目录：`theme.json`，加上它引用的 `images/…`（PNG、JPG、WebP、SVG）与 `fonts/…`（TTF / OTF / TTC）。包内路径一律相对 `theme.json`，拒绝 `..` 与绝对路径。
 - 显示面可以分文件写：`theme.json` 是入口，放 `meta`、`variables`、`text`、`fonts`、`components`、`material`；同目录可选 `candidates.json`（`windows`）、`status_bar.json`（`status_bar`）、`panel.json`（`panel`）、`keyboard.json`（`keyboard`）、`menu.json`（`menu`），文件里直接写那一节的内容，合并到 `theme.json` 的同一节上，规则同 `extends`（对象逐键合并，数组与标量整个替换），合并完再展开 `extends`，所以子主题可以只放一个 `status.json`。
   语法错报文件名加行列号；结构错（类型不对、缺必填项）报文件名加键路径，按路径第一段找回所在文件（`theme/surface_files.rs`）。内置主题仍是单文件。
-- 内置主题十个，随 crate 编进来（`crates/qingjian-render/themes/<id>/theme.json`）：`qingjian` 青简绿（缺省）、`system-blue` 系统蓝、`wechat` 微信绿、`sujian` 素笺、`glass` 玻璃、`slate` 墨岩、`sakura` 樱花、`dafeiyu` 大肥鱼、`miku` 初音未来、`bocchi` 波奇酱；系统蓝、微信绿、素笺 `extends` 青简绿、只改颜色变量，玻璃 `extends` 青简绿、改了窗口与高亮组件并写了 `material`（照 macOS 26 自带简体拼音的胶囊条），墨岩 `extends` 青简绿、换掉整套颜色并把圆角与阴影改成方角，后四个整套重写了窗口、组件与状态条（只有浅色）。
+- 内置主题十个，随 crate 编进来（`crates/fengling-render/themes/<id>/theme.json`）：`fengling` 风铃绿（缺省）、`system-blue` 系统蓝、`wechat` 微信绿、`sujian` 素笺、`glass` 玻璃、`slate` 墨岩、`sakura` 樱花、`dafeiyu` 大肥鱼、`miku` 初音未来、`bocchi` 波奇酱；系统蓝、微信绿、素笺 `extends` 风铃绿、只改颜色变量，玻璃 `extends` 风铃绿、改了窗口与高亮组件并写了 `material`（照 macOS 26 自带简体拼音的胶囊条），墨岩 `extends` 风铃绿、换掉整套颜色并把圆角与阴影改成方角，后四个整套重写了窗口、组件与状态条（只有浅色）。
   内置主题的图片用 `include_bytes!` 编进程序（`theme/mod.rs` 的 `BUILTINS` 里每个主题一张「路径 → 内容」表，与用户主题走同一套解码），不带字体文件、只用系统字体；测试检查内置主题用到的图片都编进去了。用户主题 `extends` 内置主题时，主题目录里没有的图片到那个内置主题编进程序的文件里找（只看顶层 `extends` 那一层）。
 - 用户主题放在 `<用户数据目录>/custom/themes/<id>/`，由 `ThemeLibrary` 与内置主题合成一个列表（内置在前、用户按 id 排）。目录名必须等于 `meta.id`，不能与内置主题重名，
   不能是 `system` / `light` / `dark`；读不进来的跳过并记警告。设置界面（mac 偏好设置、Windows 设置程序「候选窗口」页）按显示名列出，写回 `[general] theme` 的 id。
@@ -28,9 +28,9 @@
 
 | 键 | 内容 |
 |---|---|
-| `extends` | 以某个内置主题为底：对象逐键合并，数组与标量整个替换，两边是不同种的填充或颜色（渐变 / 图片 / 按外观分开 / 条件颜色）时也整个替换；目前只能继承内置主题。不写就以青简绿为底，继承链上每一层都一样（内置主题也是），只有青简绿自己是最底层 |
+| `extends` | 以某个内置主题为底：对象逐键合并，数组与标量整个替换，两边是不同种的填充或颜色（渐变 / 图片 / 按外观分开 / 条件颜色）时也整个替换；目前只能继承内置主题。不写就以风铃绿为底，继承链上每一层都一样（内置主题也是），只有风铃绿自己是最底层 |
 | `schema` | 格式版本，整数，只在不兼容改动时加一；比渲染器认得的新时记警告、按认得的部分画 |
-| `meta` | `id`、`name`、`author`、`license`、`version`（主题自己的版本号，设置程序按它判断有没有更新）；`appearance: "light" \| "dark"` 锁定外观（见下）；`min_qingjian` 最低青简版本（见下） |
+| `meta` | `id`、`name`、`author`、`license`、`version`（主题自己的版本号，设置程序按它判断有没有更新）；`appearance: "light" \| "dark"` 锁定外观（见下）；`min_fengling` 最低风铃版本（见下） |
 | `variables` | 颜色变量，`"#rrggbb[aa]"` 或 `{ "light", "dark" }`，节点里用 `@名字` 引用 |
 | `text` | `gamma`（可分深浅）、`family`（缺省字族）、`styles`（命名样式：`size`、`line_height`、`weight`、`family`、`style`） |
 | `fonts` | 随主题带的字体文件 `[{ "file": "fonts/x.ttf" }]` |
@@ -63,13 +63,13 @@
   整帧：`preedit`、`trailing`、`trailing.cloud`、`page`、`page.previous` / `page.next`（往前 / 往后还有页，壳按页码填）、`candidates`、`annotations`（任一候选有译文）、`highlighted`、`highlighted.annotation`；
   输入状态：`mode.english`、`mode.traditional`、`mode.full_width`、`mode.scheme`（有方案名）、`mode.input`（有指示字）。
   名字以 `renderer/build/context.rs` 的 `flag` 为准，不认识的当不成立：加载时记警告，导入主题时拒绝并指出位置（`Theme::invalid_conditions`）。
-- **绑定**：文字 `index`、`text`（候选项）、`page`、`trailing.text`、`mode.scheme`（方案显示名）、`mode.input`（中 / 英 / 越，壳按 `qingjian_platform::input_indicator` 给，状态条的模式格用同一个字，注音时状态条显示「注」）；译文 `annotation`（候选项）、`highlighted.annotation`；列表 `candidates`。
-- **条件颜色**：`{ "if": "highlighted", "then": "@hl_text", "else": "@text" }`，条件写法同 `when`。系统蓝、微信绿的高亮白字靠它；青简绿里 `hl_*` 与普通颜色同值。
+- **绑定**：文字 `index`、`text`（候选项）、`page`、`trailing.text`、`mode.scheme`（方案显示名）、`mode.input`（中 / 英 / 越，壳按 `fengling_platform::input_indicator` 给，状态条的模式格用同一个字，注音时状态条显示「注」）；译文 `annotation`（候选项）、`highlighted.annotation`；列表 `candidates`。
+- **条件颜色**：`{ "if": "highlighted", "then": "@hl_text", "else": "@text" }`，条件写法同 `when`。系统蓝、微信绿的高亮白字靠它；风铃绿里 `hl_*` 与普通颜色同值。
 - **译文片段**：壳把译文拼成一串带种类（`Tone`）的片段：`gloss` 译文、`fresh` 生词译文、`pos` 词性、`separator` 义项间的 ` · `、`faint` 假名注音、`code` 辅码。
   `tones` 按种类挑、`senses` 按分隔数截前几个义项，词性与译文分两行排就是两个节点；挑完是空的也留着节点，主题给它定高就照样占行。系统绘制的旧路径把 `pos` / `separator` 画成与 `faint` 同色。
 - **输入状态**（`Frame::mode`）：渲染器只给事实（三个布尔、方案名、壳给好的指示字 `input`），显示什么由主题写，渲染器里没有「中 / 英」这类文案；内置主题的模式标签绑定 `mode.input`，新加输入法不用改主题。
   mac 壳组装候选帧时填（中英看 Caps Lock，与菜单栏一致；简繁、标点、方案看配置；英文模式标点算半角）；
-  Windows 由 Router 现算（与状态条同一来源），经 `CandidateSink::show` 交给 UI 线程，不进 Server ↔ DLL 协议。方案名由 `qingjian_platform::scheme_name` 给，单开全拼时也写「全拼」。
+  Windows 由 Router 现算（与状态条同一来源），经 `CandidateSink::show` 交给 UI 线程，不进 Server ↔ DLL 协议。方案名由 `fengling_platform::scheme_name` 给，单开全拼时也写「全拼」。
 - **设置里的字号**：`[general] candidate_font_size` / `annotation_font_size`（0 用主题的，不限范围）由壳经 `Theme::with_text_sizes` 盖到主题上：
   `candidate` 与 `annotation` 换成设置的字号，行高同比例；`index`、`preedit` 与表格 `row_height` 按候选字的比例缩放（`theme/text_sizes.rs`）。
   节点里在样式上写死的字号（`{ "base": "candidate", "size": 19 }`，手机候选条这样写）也按那个样式的比例缩放。
@@ -116,7 +116,7 @@
   探测靠设 `DWMWA_WINDOW_CORNER_PREFERENCE` 成不成功：Windows 10 不认，垫上会是直角模糊块，所以不垫；用户关了「透明效果」（`EnableTransparency`）也不垫。
   亚克力跟不了背后内容的深浅，文字跟系统外观（或主题锁定的外观），着色按深浅取壳里的近白 / 深灰。
 - **锁定外观**：`meta.appearance` 写了就不跟随外观设置切换；用浅色图片做底的主题要锁浅色。
-- **最低版本**：`meta.min_qingjian` 写能正确显示这个主题的最低青简版本。新写法（新的填充种类、新键）一般会让旧版解析失败、整个主题读不进来，而 `schema` 只在不兼容改动时加，管不到这种向后加的写法，所以靠它在导入时拦：设置程序导入 `.qjt` 前先单独读这个键（`Theme::min_qingjian_in_dir`，不依赖整份能解析），只比主、次、补丁三段，`-dev` 开发包算满足同号正式版。旧版不认识这个键，照常尝试读。主题仓库的 `tools/check.py` 按用到的写法核对它，官网主题页按它标出适用版本，设置程序的「获取更多主题」按它拦下载。
+- **最低版本**：`meta.min_fengling` 写能正确显示这个主题的最低风铃版本。新写法（新的填充种类、新键）一般会让旧版解析失败、整个主题读不进来，而 `schema` 只在不兼容改动时加，管不到这种向后加的写法，所以靠它在导入时拦：设置程序导入 `.qjt` 前先单独读这个键（`Theme::min_fengling_in_dir`，不依赖整份能解析），只比主、次、补丁三段，`-dev` 开发包算满足同号正式版。旧版不认识这个键，照常尝试读。主题仓库的 `tools/check.py` 按用到的写法核对它，官网主题页按它标出适用版本，设置程序的「获取更多主题」按它拦下载。
 
 ### 文字
 
@@ -154,9 +154,9 @@
 **装饰层**（`panel.decorations`、`keyboard.decorations`）：排法固定的显示面上另加的普通节点，`back` 画在格子 / 按键之后、底之上，`front` 画在最前；写法与候选窗口同一套（可 `use` 组件、放图片），按空帧实例化（`when` 按无数据算），不参与排版、`action` 不登记成点击区域，用绝对定位相对整块外框摆，负 `inset` 伸出窗口（`renderer/decorations.rs`）。
 结构（格子、按键、点击区域）由引擎定，装饰由主题拼，编辑器把结构显示成锁住的占位、只编装饰。人物主题的面板与键盘只用主题自带的素材，边框与高亮复用候选窗的组件。
 
-手机候选条用窗口模板 `windows.strip`（青简绿里写、其余主题经 `extends` 继承），键盘本身不由主题文件描述：配色从颜色变量推出来（`theme/keyboard.rs` 的 `KeyboardColors`），新主题手机上自动有一套，Android 壳只照着用、不另写颜色。
+手机候选条用窗口模板 `windows.strip`（风铃绿里写、其余主题经 `extends` 继承），键盘本身不由主题文件描述：配色从颜色变量推出来（`theme/keyboard.rs` 的 `KeyboardColors`），新主题手机上自动有一套，Android 壳只照着用、不另写颜色。
 
-- 键面取 `surface`（叠在白 / 黑上成不透明）；按下与首选高亮取 `accent` 叠在键面上，上面的字取 `hl_text` / `hl_gloss`；其余文字取 `text` / `gloss` / `faint` / `fresh` / `cloud`。缺的变量用青简绿的值。
+- 键面取 `surface`（叠在白 / 黑上成不透明）；按下与首选高亮取 `accent` 叠在键面上，上面的字取 `hl_text` / `hl_gloss`；其余文字取 `text` / `gloss` / `faint` / `fresh` / `cloud`。缺的变量用风铃绿的值。
 - 深浅按键面亮度判断（不看外观设置），锁定浅色的主题在深色模式下仍是浅色键盘。
 - 底板与功能键：浅色是键面掺一点 `accent` 的色相再压暗（底板 8% 色相、6% 黑，功能键 12%、13%）；深色是键面提亮 8% 当键面，底板压暗 35%，功能键只掺色相。
 - 回车键（品牌色）：`accent` 去掉不透明度后保持色相与饱和度，按 HSL 亮度调暗到白字对比度 ≥ 3.5。
@@ -175,9 +175,9 @@ theme.json + Frame 数据
 
 - 内部全用像素：主题里的点数进来先乘缩放倍数。文字节点的盒子顶边就是行框顶边，字形在行高里垂直居中。
 - **容错**：加载时检查颜色变量、文字样式、组件引用，找不到的记警告；渲染时颜色退回透明、样式退回 16/19、组件不画。不认识的键直接忽略。
-  读不进来的图片不画，读不进来的字体按回退链往后找。正在用的主题整个读不进来时用青简绿。
+  读不进来的图片不画，读不进来的字体按回退链往后找。正在用的主题整个读不进来时用风铃绿。
 - **热加载**：目录戳（各 `theme.json` 与显示面文件的修改时间与大小）变了就重读。mac 在激活期间每秒的配置检查里 `refresh()`；Windows Server 在热加载轮询里比戳，变了把设置重发给 UI 线程重读。保存后约一秒生效。
-- **配置键**：`[general] appearance` 是外观（system / light / dark），`[general] theme` 是主题 id（缺省 `qingjian`）。2026-09-18 之前外观写在 `theme` 里：
+- **配置键**：`[general] appearance` 是外观（system / light / dark），`[general] theme` 是主题 id（缺省 `fengling`）。2026-09-18 之前外观写在 `theme` 里：
   没写 `appearance` 且 `theme` 是这三个词之一时按外观读、主题用内置的，所以这三个词不能当主题 id。读取一律走 `GeneralConfig::appearance()` / `theme_id()`。
   Server ↔ DLL 帧协议里的字段在 Rust 里改名为 `appearance`，线上仍叫 `theme`，旧 DLL 照常能解析，协议版本不变。
 - **性能**（2026-09-18，mac、release、2 倍屏、字形缓存已热）：内置主题新帧约 6.6 ms；能力展示主题（九宫格 + 十几处阴影）新帧约 15.5 ms、过渡帧约 7.3 ms、
@@ -185,13 +185,13 @@ theme.json + Frame 数据
 
 ## 测试与预览
 
-- 快照测试 `crates/qingjian-render/tests/snapshots.rs`：样例帧（`tests/scenes/`）按浅 / 深色画成位图，与 `tests/snapshots/<os>/` 的基准逐像素比；字体环境与基准不一致时跳过。
-- 能力展示主题 `crates/qingjian-render/tests/themes/showcase/`（程序生成的图片）覆盖九宫格、阴影、伸出装饰、过渡与循环动画。
+- 快照测试 `crates/fengling-render/tests/snapshots.rs`：样例帧（`tests/scenes/`）按浅 / 深色画成位图，与 `tests/snapshots/<os>/` 的基准逐像素比；字体环境与基准不一致时跳过。
+- 能力展示主题 `crates/fengling-render/tests/themes/showcase/`（程序生成的图片）覆盖九宫格、阴影、伸出装饰、过渡与循环动画。
 - 主题功能 `tests/theme/`：
   - `fonts.rs`：系统字族经壳查文件加载、回退链、随主题带的字体；
   - `status.rs`：状态条节点树按 `cells` 展开、点击边界、`mode.*` 分支；
   - `svg.rs`：九宫格四角按倍数、超出主题目录的路径不读；`theme/svg_image.rs` 里测了不读外部文件。
-- 离线预览：`cargo run --release -p qingjian-render --example preview -- --theme <主题目录>`，把样例帧画成 PNG；主题写的系统字族在 `--font-dir` 里按名字找。
+- 离线预览：`cargo run --release -p fengling-render --example preview -- --theme <主题目录>`，把样例帧画成 PNG；主题写的系统字族在 `--font-dir` 里按名字找。
 
 ## 预览版的限制
 

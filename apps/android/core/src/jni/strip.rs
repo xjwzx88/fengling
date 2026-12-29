@@ -10,7 +10,7 @@ use crate::handle::Handle;
 
 /// 画最新一帧，返回 [`crate::StripMeta`] 的 JSON；`highlighted` 为负不高亮，`visible_width` 是候选条视口的像素宽。画不出来返回 null，壳退回空白条。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_renderStrip<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_renderStrip<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -59,7 +59,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_renderStrip<'lo
 
 /// 把上次 `renderStrip` 画的像素拷进壳的直接缓冲区（预乘 RGBA，`Bitmap.copyPixelsFromBuffer` 直接吃）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_copyStrip<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_copyStrip<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

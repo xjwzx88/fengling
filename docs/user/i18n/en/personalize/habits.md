@@ -1,10 +1,10 @@
 ---
 title: Typing habits
 order: 5
-description: "What Qingjian remembers from your typing, how old habits slowly fade, pinning, demoting and deleting candidates from the right-click menu, turning learning off and starting over."
+description: "What Fengling remembers from your typing, how old habits slowly fade, pinning, demoting and deleting candidates from the right-click menu, turning learning off and starting over."
 ---
 
-Qingjian remembers your typing habits so that words you use often rank higher. Everything is recorded on your device and never uploaded.
+Fengling remembers your typing habits so that words you use often rank higher. Everything is recorded on your device and never uploaded.
 
 ## What it remembers
 
@@ -44,4 +44,4 @@ Available on Windows and macOS; not yet on Linux.
 
 - With 学习输入习惯 (Learn typing habits) turned off under 设置 → 候选 (Settings → Candidates), nothing new is recorded, though what's already remembered still affects ranking.
 - Nothing typed in password fields or in input fields an app marks as private is ever recorded.
-- Under 设置 → 词库与短语 → 输入习惯 (Settings → Dictionaries & Phrases → Typing Habits), you can browse, filter by type, search, and delete individual or multiple habits (with up to 50 steps of undo), import or export `.qjz` archives (imports merge automatically while keeping local pinyin; undoing an import takes back only what it added), or click 全部清空… (Clear All…) to start over. On Android you can clear everything with one tap in the Qingjian app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Exporting-and-clearing).
+- Under 设置 → 词库与短语 → 输入习惯 (Settings → Dictionaries & Phrases → Typing Habits), you can browse, filter by type, search, and delete individual or multiple habits (with up to 50 steps of undo), import or export `.qjz` archives (imports merge automatically while keeping local pinyin; undoing an import takes back only what it added), or click 全部清空… (Clear All…) to start over. On Android you can clear everything with one tap in the Fengling app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Exporting-and-clearing).

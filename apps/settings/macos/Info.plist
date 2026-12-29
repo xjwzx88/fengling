@@ -5,19 +5,19 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>CFBundleExecutable</key>
-	<string>qingjian-settings</string>
+	<string>fengling-settings</string>
 	<key>CFBundleIdentifier</key>
-	<string>app.qingjian.settings</string>
+	<string>app.fengling.settings</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>QingjianSettings</string>
+	<string>FenglingSettings</string>
 	<key>CFBundleDisplayName</key>
-	<string>青简设置</string>
+	<string>风铃设置</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleIconFile</key>
-	<string>Qingjian</string>
+	<string>Fengling</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>

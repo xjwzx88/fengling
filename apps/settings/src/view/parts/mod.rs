@@ -8,4 +8,3 @@ pub mod download;
 pub mod lists;
 pub mod menus;
 pub mod search_box;
-pub mod views;

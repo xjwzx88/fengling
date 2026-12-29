@@ -7,7 +7,7 @@ use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{
     Branch, Button, Checkbox, Look, RenderError, SettingRow, Ui, group, section_title,
 };
-use qingjian_platform::{Appearance, CandidateRenderer, LayoutMode, PreeditMode};
+use fengling_platform::{Appearance, CandidateRenderer, LayoutMode, PreeditMode};
 
 use crate::i18n::{tr, tr_args};
 use crate::message::{Message, TextKind};
@@ -131,7 +131,7 @@ pub fn appearance(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Rend
             Some(tr("appearance.diff_highlight_info")),
             ("general", "candidate_diff_highlight"),
             general.candidate_diff_highlight,
-            general.renderer != CandidateRenderer::Qingjian,
+            general.renderer != CandidateRenderer::Fengling,
         )?);
     }
     out.push(section_title(

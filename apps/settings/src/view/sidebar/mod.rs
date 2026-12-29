@@ -209,7 +209,7 @@ pub(in crate::view) fn suggestions(ui: &mut Ui<Message>, page: &Page) -> Result<
     Ok(())
 }
 
-/// 青简的 logo，高 `height` 点、宽按原图比例，放在 `side` 点见方的格子正中；logo 没解析出来时格子空着。
+/// 风铃的 logo，高 `height` 点、宽按原图比例，放在 `side` 点见方的格子正中；logo 没解析出来时格子空着。
 pub(super) fn logo(
     ui: &mut Ui<Message>,
     page: &Page,

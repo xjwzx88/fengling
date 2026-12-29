@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Parser;
-use qingjian_platform::ZhiyiTier;
+use fengling_platform::ZhiyiTier;
 
 /// 按优先级挑一个存在的数据文件：`data/generated/` 里的 `.qj`（dicts-fetch 从词库仓库取的）、那里的 TSV，
 /// 最后是 `assets/sample/` 的样例。
@@ -28,13 +28,13 @@ pub fn default_config_file() -> PathBuf {
     if cfg!(target_os = "macos")
         && let Some(home) = std::env::var_os("HOME")
     {
-        return PathBuf::from(home).join("Library/Application Support/Qingjian/config.toml");
+        return PathBuf::from(home).join("Library/Application Support/Fengling/config.toml");
     }
     PathBuf::from("config.toml")
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "qingjian", about = "青简输入法 Core 测试工具")]
+#[command(name = "fengling", about = "风铃输入法 Core 测试工具")]
 pub struct Args {
     /// 每次查询的 emoji 候选上限，0 关闭；缺省保持最多三个。
     #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u8).range(0..=3))]
@@ -44,12 +44,8 @@ pub struct Args {
     #[arg(long)]
     pub dict: Option<PathBuf>,
 
-    /// 释义表路径。缺省：`data/generated/glossary-<language>.tsv` 存在就用它，否则 assets/sample/ 下的同名文件
-    #[arg(long)]
-    pub glossary: Option<PathBuf>,
-
-    /// 学习语言：en / ja / es / vi / de。也可用环境变量 QINGJIAN_LEARNING_LANGUAGE
-    #[arg(long, env = "QINGJIAN_LEARNING_LANGUAGE", default_value = "en")]
+    /// 学习语言：en / ja / es / vi / de。也可用环境变量 FENGLING_LEARNING_LANGUAGE
+    #[arg(long, env = "FENGLING_LEARNING_LANGUAGE", default_value = "en")]
     pub language: String,
 
     /// 附加词库（.qj 或 TSV），可给多个，与主词库一起查
@@ -60,46 +56,17 @@ pub struct Args {
     #[arg(long)]
     pub general_dict: Option<PathBuf>,
 
-    /// 辅码码表（.qj，或 `词<TAB>码` 的 TSV；也可以是写了 `type = "aux"` 的方案目录，带上它的词码规则），可给多个一起筛。给了之后 `kaifa;kf` 这样的输入
-    /// 按辅码态走：触发键进辅码态、之后的字母按码缩小候选
-    #[arg(long)]
-    pub aux_table: Vec<PathBuf>,
-
-    /// 辅码输入模式：trigger（引导键，缺省）或 direct（双拼万象式直接辅码）
-    #[arg(long)]
-    pub aux_mode: Option<String>,
-
-    /// 双拼直接辅码聚拢键（缺省 `/`）
-    #[arg(long)]
-    pub aux_gather_key: Option<char>,
-
-    /// 查码：打印这些词在已装码表里的全部码（配 --aux-table 用），逗号分隔或多次给；查完即退出
-    #[arg(long, value_delimiter = ',')]
-    pub aux_query: Vec<String>,
-
     /// 英文词表路径（中英混输）。缺省：data/generated/english.qj（或同名 TSV）存在就用它，否则不启用
     #[arg(long)]
     pub english: Option<PathBuf>,
-
-    /// 英文音标表（`english-ipa.qj`，或 `词\t/音标/` 的 TSV）。缺省：data/generated/english-ipa.qj 存在就用它
-    #[arg(long)]
-    pub english_ipa: Option<PathBuf>,
-
-    /// 英文候选与英文译文旁显示音标（配置 `[general] show_english_pronunciation`，缺省关）
-    #[arg(long)]
-    pub show_english_pronunciation: bool,
 
     /// 用户词频文件；给了就在退出时写回，不给则只在本次会话内学习
     #[arg(long)]
     pub user_dict: Option<PathBuf>,
 
-    /// 配置文件路径。缺省：~/Library/Application Support/Qingjian/config.toml（macOS）或 ./config.toml
+    /// 配置文件路径。缺省：~/Library/Application Support/Fengling/config.toml（macOS）或 ./config.toml
     #[arg(long)]
     pub config: Option<PathBuf>,
-
-    /// 启用云联想（无视配置里的 enabled）；密钥来自配置或 QINGJIAN_API_KEY（`api_key_env`）
-    #[arg(long)]
-    pub predict: bool,
 
     /// 模糊音，逗号分隔（z-zh,c-ch,s-sh,n-l,f-h,l-r,an-ang,en-eng,in-ing），`all` 全开；给了就覆盖配置里的 `[fuzzy]`
     #[arg(long, value_delimiter = ',')]
@@ -131,7 +98,7 @@ pub struct Args {
     pub zero_initial_abbreviation: bool,
 
     /// 中文模式下英文候选（精确词 + 补全）最多几个（配置 `[general] english_max_in_chinese`，缺省 4）
-    #[arg(long, default_value_t = qingjian_core::ENGLISH_CANDIDATES_MAX)]
+    #[arg(long, default_value_t = fengling_core::ENGLISH_CANDIDATES_MAX)]
     pub english_max_in_chinese: usize,
 
     /// 有中文候选时英文最高排到第几位（配置 `[general] english_min_position`，缺省 1 即不限制）
@@ -161,11 +128,6 @@ pub struct Args {
     /// 十四键方案：输入写十四键的码（全键盘两两并键，码是键上第一个字母的大写，`BUGAO` → 你好）；与 `--nine-key` 同给时也按十四键
     #[arg(long)]
     pub fourteen_key: bool,
-
-    /// 形码：码表 TSV（`词\t编码\t词频`，按 86 五笔记日志、按键规则全关）或方案目录（`scheme.toml` + 码表）。
-    /// 给了就开着形码；`--wubi` 是旧写法
-    #[arg(long, alias = "wubi", value_name = "码表或方案目录")]
-    pub code: Option<PathBuf>,
 
     /// 神经重打分：字级 Transformer 的 .qjm 文件或导出目录（model.safetensors / config.json / vocab.json），整句前几条路径用它重排
     #[arg(long)]
@@ -199,18 +161,9 @@ pub struct Args {
     #[arg(long, default_value_t = 0.0)]
     pub zhiyi_rank_weight: f64,
 
-    /// 知意选词模型（safetensors 目录，与 macOS 壳同一条路）：接到引擎的选词重排与整句字分布上
-    #[arg(long, conflicts_with_all = ["zhiyi", "zhiyi_onnx"])]
+    /// 知意选词模型（safetensors 目录，纯 Rust SIMD 推理）：接到引擎的选词重排与整句字分布上
+    #[arg(long, conflicts_with = "zhiyi")]
     pub zhiyi_model: Option<PathBuf>,
-
-    /// 知意的 ONNX 版（与 Windows Server 同一条路）：模型目录（含 `laya.int8g.onnx`），接到引擎的选词重排上，
-    /// 查询后等分数回来再取结果；要配 `--onnx-runtime`
-    #[arg(long, requires = "onnx_runtime", conflicts_with = "zhiyi")]
-    pub zhiyi_onnx: Option<PathBuf>,
-
-    /// ONNX Runtime 动态库（Windows 是安装目录里的 `onnxruntime.dll`），配 `--zhiyi-onnx`
-    #[arg(long, requires = "zhiyi_onnx")]
-    pub onnx_runtime: Option<PathBuf>,
 
     /// 显式指定词级三元模型（`.qjm` 或裸 `.ngram`，覆盖默认的随包含章·章句）：选词重排与整句词图改由它打分
     #[arg(long)]
@@ -293,7 +246,7 @@ pub struct Args {
 
     /// 导入无读音词表（每行 `词`、`词<Tab>词频` 或 `词<Tab>读音[<Tab>词频]`）：读音按 --dict、--extra-dict 与随包领域词库取，一个词一条；
     /// 只读、不写文件，配 --import-to 才落盘
-    #[arg(long, value_name = "词表", conflicts_with_all = ["mine_log", "replay", "eval_text", "eval_cold", "check_user_words", "aux_query"])]
+    #[arg(long, value_name = "词表", conflicts_with_all = ["mine_log", "replay", "eval_text", "eval_cold", "check_user_words"])]
     pub import_words: Option<PathBuf>,
 
     /// 落盘目录（配 --import-words）：写 `<词表主干>.qj`，与设置页导入同一套命名
@@ -332,11 +285,11 @@ pub struct Args {
     pub eval_details: Option<PathBuf>,
 
     /// 按全拼检查已加载词库里每个音节的单字是否都在候选里，缺字或重复就报错退出
-    #[arg(long, conflicts_with_all = ["shuangpin", "nine_key", "fourteen_key", "code", "english_mode"])]
+    #[arg(long, conflicts_with_all = ["shuangpin", "nine_key", "fourteen_key", "english_mode"])]
     pub check_char_coverage: bool,
 
     /// 冷启动字词评测：读取 JSONL，不加载个人配置或个人学习文件
-    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "predict", "replay", "eval_text", "english_mode", "shuangpin", "code", "aux_table", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
+    #[arg(long, requires = "cold_output", conflicts_with_all = ["user_dict", "config", "replay", "eval_text", "english_mode", "shuangpin", "tune", "fuzzy", "inputs", "neural_async", "mine_log", "check_user_words", "import_words"])]
     pub eval_cold: Option<PathBuf>,
 
     /// 冷启动逐词结果 JSONL（拒绝覆盖）

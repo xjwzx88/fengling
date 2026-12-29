@@ -9,19 +9,16 @@ pub enum ConvertError {
     Json(#[from] serde_json::Error),
 
     #[error(transparent)]
-    Dictionary(#[from] qingjian_dictionary::DictionaryError),
+    Dictionary(#[from] fengling_dictionary::DictionaryError),
 
     #[error(transparent)]
-    LanguageModel(#[from] qingjian_lm::LmError),
+    LanguageModel(#[from] fengling_lm::LmError),
 
     #[error(transparent)]
-    Glossary(#[from] qingjian_translate::GlossaryError),
+    Neural(#[from] fengling_neural::NeuralError),
 
     #[error(transparent)]
-    Neural(#[from] qingjian_neural::NeuralError),
-
-    #[error(transparent)]
-    Container(#[from] qingjian_format::FormatError),
+    Container(#[from] fengling_format::FormatError),
 
     /// `pack` 少了必填的元数据（只有 `codes` 有缺省值）。
     #[error("pack {kind} needs --name")]

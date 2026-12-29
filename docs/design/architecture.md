@@ -3,7 +3,7 @@
 ## 总体结构
 
 ```text
-                    Qingjian Core
+                    Fengling Core
                          │
         ┌────────────────┼────────────────┐
         ▼                ▼                ▼
@@ -23,7 +23,7 @@
 
 这些是核心设计决定，不要违反。
 
-1. **Core 平台无关。** `qingjian-core` 及其兄弟 crate 不允许依赖任何平台 API。
+1. **Core 平台无关。** `fengling-core` 及其兄弟 crate 不允许依赖任何平台 API。
    平台层里不允许出现排序逻辑、词库访问或翻译调用。
 2. **一个候选词只显示一种辅助语言。** 用户配置 Primary Language + 单个 Learning Language。
    不要设计成 `translations: Vec<Translation>` 或 `HashMap<Lang, String>` 这类多语言并列的数据结构，
@@ -35,25 +35,25 @@
 ## Workspace 结构
 
 ```text
-qingjian/
+fengling/
 ├── crates/
-│   ├── qingjian-core/          # composition / parser / correction / candidate / ranking / sentence / engine …（下面单列）
-│   ├── qingjian-dictionary/    # 词库加载与查询
-│   ├── qingjian-translate/     # 候选翻译 annotation
-│   ├── qingjian-learning/      # 用户词频、用户词、个人英文词、个人 n-gram、个人敲错表、候选降权（user.tsv / user-words.tsv / user-english.tsv / user-ngram.tsv / user-typos.tsv / user-demoted.tsv / user-cloud-blocked.tsv）、输入日志（input-log.jsonl）、输入统计（usage-hourly.tsv）、词汇记录（user-vocab.tsv）
-│   ├── qingjian-predict/       # 云联想：Predictor 的网络实现（OpenAI 兼容接口）
-│   ├── qingjian-voice/         # 语音识别客户端（OpenAI / 豆包等后端，流式与整段转写）
-│   ├── qingjian-lm/            # 整句转换的 bigram 语言模型：LanguageModel 的实现
-│   ├── qingjian-neural/        # 字级 Transformer 的本地推理（candle）：SentenceScorer 的实现，给整句前几条路径重打分
-│   ├── qingjian-format/        # .qj 数据容器：mmap 打开、零拷贝视图、写入器、可落盘的哈希索引（dictionary / lm 依赖它）
-│   ├── qingjian-code/          # 形码 / 辅码码表与编码规则
-│   ├── qingjian-clipboard/     # 剪贴板历史存储（SQLite）、搜索与筛选
-│   ├── qingjian-clipboard-sync/# 剪贴板局域网发现、配对与增量同步协议
-│   ├── qingjian-render/        # 自绘渲染器：候选窗一帧 + 主题 → 位图，各平台贴图
+│   ├── fengling-core/          # composition / parser / correction / candidate / ranking / sentence / engine …（下面单列）
+│   ├── fengling-dictionary/    # 词库加载与查询
+│   ├── fengling-translate/     # 候选翻译 annotation
+│   ├── fengling-learning/      # 用户词频、用户词、个人英文词、个人 n-gram、个人敲错表、候选降权（user.tsv / user-words.tsv / user-english.tsv / user-ngram.tsv / user-typos.tsv / user-demoted.tsv / user-cloud-blocked.tsv）、输入日志（input-log.jsonl）、输入统计（usage-hourly.tsv）、词汇记录（user-vocab.tsv）
+│   ├── fengling-predict/       # 云联想：Predictor 的网络实现（OpenAI 兼容接口）
+│   ├── fengling-voice/         # 语音识别客户端（OpenAI / 豆包等后端，流式与整段转写）
+│   ├── fengling-lm/            # 整句转换的 bigram 语言模型：LanguageModel 的实现
+│   ├── fengling-neural/        # 字级 Transformer 的本地推理（candle）：SentenceScorer 的实现，给整句前几条路径重打分
+│   ├── fengling-format/        # .qj 数据容器：mmap 打开、零拷贝视图、写入器、可落盘的哈希索引（dictionary / lm 依赖它）
+│   ├── fengling-code/          # 形码 / 辅码码表与编码规则
+│   ├── fengling-clipboard/     # 剪贴板历史存储（SQLite）、搜索与筛选
+│   ├── fengling-clipboard-sync/# 剪贴板局域网发现、配对与增量同步协议
+│   ├── fengling-render/        # 自绘渲染器：候选窗一帧 + 主题 → 位图，各平台贴图
 │   ├── bamboo-slip/            # 自绘 UI 引擎：场景树、布局、文字、动画、控件 → 位图；候选窗、设置与剪贴板共用
 │   ├── bamboo-slip-i18n/       # 多语言文案加载与翻译表
-│   ├── qingjian-update/        # 检查更新：读 releases.json、验 ed25519 签名、按平台与渠道挑新版本
-│   └── qingjian-platform/      # 平台层共用的部分：配置文件、用户目录分类、协议类型
+│   ├── fengling-update/        # 检查更新：读 releases.json、验 ed25519 签名、按平台与渠道挑新版本
+│   └── fengling-platform/      # 平台层共用的部分：配置文件、用户目录分类、协议类型
 │
 ├── apps/
 │   ├── cli/                    # 测试工具：查询、逐键计时、输入日志回放评测、整句评测
@@ -77,18 +77,18 @@ qingjian/
 └── README.md
 ```
 
-`qingjian-core` 内部模块：
+`fengling-core` 内部模块：
 
 ```text
-qingjian-core
+fengling-core
 ├── composition     # 输入状态机：拼音缓冲、光标、上屏
 ├── parser          # 拼音切分（全拼 / 简拼 / 双拼 / 模糊音）
 ├── candidate       # 候选数据模型（Candidate / Translation / Sense / PartOfSpeech / Language）；layout 是分页排布（本地候选 + 云端固定槽位），各平台壳共用
 ├── ranking         # 候选排序
 ├── shortcut        # 快捷候选：日期 / 时间 / 星期、v 表达式模式（四则运算、中文数字、中文日期），不查词库
 ├── english         # 英文模式候选：词表精确词 / 前缀补全 / 一处编辑纠正（edit.rs），大小写跟着敲的走
-├── sentence        # 离线整句转换：词图 + bigram Viterbi + 束搜索，LanguageModel trait（qingjian-lm 实现，缺省退化为一元），UserNgram 个人 n-gram（二元 + 三元），Context 上文（前两个词），
-│               #   SentenceScorer trait（qingjian-neural 实现）：convert_paths 出前 K 条路径，Engine（engine/rescoring）按 路径分 + λ·(神经分 − 静态分) 重排，异步时后台线程打分、壳停顿后取
+├── sentence        # 离线整句转换：词图 + bigram Viterbi + 束搜索，LanguageModel trait（fengling-lm 实现，缺省退化为一元），UserNgram 个人 n-gram（二元 + 三元），Context 上文（前两个词），
+│               #   SentenceScorer trait（fengling-neural 实现）：convert_paths 出前 K 条路径，Engine（engine/rescoring）按 路径分 + λ·(神经分 − 静态分) 重排，异步时后台线程打分、壳停顿后取
 ├── emoji           # emoji 候选：EmojiTable（词 → emoji，Unicode CLDR 中文 annotations）
 ├── fuzzy           # 模糊音：FuzzyRules（配置 [fuzzy]）把每个音节扩展成多种写法，Expanded 借出给词库多写法查询
 ├── shuangpin       # 双拼：Scheme 九套方案的键位表，decode 把敲的键解成全拼（音节间带 '），Decoded 把上屏消耗换算回键数；切分之后全部复用全拼
@@ -98,7 +98,7 @@ qingjian-core
 └── storage         # 小文件落盘原语：write_atomic（临时文件 + fsync + 改名）、read_text_lossy；学习 crate 与配置都用它
 ```
 
-词库内存布局（`qingjian-dictionary`）：词文本与拼音键各放一个连续 arena，词目只存 `u32` 偏移 + 词频，
+词库内存布局（`fengling-dictionary`）：词文本与拼音键各放一个连续 arena，词目只存 `u32` 偏移 + 词频，
 键按字节序排好（当年 89 万条的测试词库约 150 MB RSS，比 `String` + `Vec<String>` 的朴素布局省三分之二；现在产品词库 8.7 万条，
 且 `.qj` 是 mmap 直接映射，见「数据文件」）。
 查询接口是 `lookup_pattern(&[SyllablePattern])`（命中音节数 ≥ 模式长度）与 `lookup_exact`（正好等长），每个位置可以是
@@ -129,7 +129,7 @@ qingjian-core
 
 输入法进程随时会被 launchd 杀掉或自己崩掉，用户攒的学习数据和正在打的字都不能因此没了：
 
-- **原子写**（`qingjian_core::storage::write_atomic`）：学习 crate 的六张 TSV、词汇记录 `user-vocab.tsv`、`config.toml`、`.env` 都先写同目录的临时文件，
+- **原子写**（`fengling_core::storage::write_atomic`）：学习 crate 的六张 TSV、词汇记录 `user-vocab.tsv`、`config.toml`、`.env` 都先写同目录的临时文件，
   flush + fsync 后改名覆盖；任何时刻磁盘上要么是旧文件要么是新文件。输入日志 `input-log.jsonl` 与输入统计 `usage-hourly.tsv`、`api-usage-hourly.tsv` 是追加写
   （统计每次上屏 / 每个请求当场追加，不等定时落盘），崩溃最多留半行，读的一方按行跳过坏行；统计文件攒多了才整理成一个时段一行，整理走原子写。
 - **损坏容忍**：学习数据各文件按行解析，格式不对的行记一条警告跳过（下次落盘就清掉了），编码坏掉的字节按替换字符读进来；
@@ -150,29 +150,29 @@ qingjian-core
 
 ## crate 依赖方向
 
-这条方向不是自觉遵守的约定：`deny.toml` 的 `[[bans.deny]] + wrappers` 给每个底层 crate 列了「允许直接依赖它的包」，`cargo deny check bans` 在 CI 里跑，越界就红。点名禁止的边都在里面：`bamboo-slip` 不许认识任何青简 crate、`qingjian-render` 不拿引擎、`qingjian-core` 不碰平台层与渲染层。改这条分层要同时改 `deny.toml` 与本节。
+这条方向不是自觉遵守的约定：`deny.toml` 的 `[[bans.deny]] + wrappers` 给每个底层 crate 列了「允许直接依赖它的包」，`cargo deny check bans` 在 CI 里跑，越界就红。点名禁止的边都在里面：`bamboo-slip` 不许认识任何风铃 crate、`fengling-render` 不拿引擎、`fengling-core` 不碰平台层与渲染层。改这条分层要同时改 `deny.toml` 与本节。
 
 工作区共 17 个库 crate，按职责分五层（箭头指向被依赖方）：
 
 ```text
 基础叶子（零内部依赖）
-  qingjian-format   qingjian-code   bamboo-slip   bamboo-slip-i18n   qingjian-clipboard-sync
+  fengling-format   fengling-code   bamboo-slip   bamboo-slip-i18n   fengling-clipboard-sync
         ▲                 ▲              ▲               ▲                     ▲
 领域层  │                 │              │               │                     │
-  qingjian-dictionary ────┘              │               │                     │
+  fengling-dictionary ────┘              │               │                     │
         ▲                                │               │                     │
-  qingjian-core ─────────────────────────┼───────────────┘                     │
+  fengling-core ─────────────────────────┼───────────────┘                     │
         ▲                                │                                     │
-  qingjian-translate / qingjian-learning / qingjian-predict                    │
-  qingjian-lm / qingjian-neural / qingjian-voice                               │
-  qingjian-clipboard ─────── (qingjian-code) ──────────────────────────────────┘
+  fengling-translate / fengling-learning / fengling-predict                    │
+  fengling-lm / fengling-neural / fengling-voice                               │
+  fengling-clipboard ─────── (fengling-code) ──────────────────────────────────┘
         ▲                                │
-渲染层  │                        qingjian-render（只依赖 bamboo-slip）
+渲染层  │                        fengling-render（只依赖 bamboo-slip）
         │                                ▲
 平台适配│                                │
-  qingjian-platform（core / dictionary / format / predict / bamboo-slip-i18n）
+  fengling-platform（core / dictionary / format / predict / bamboo-slip-i18n）
         ▲                                │
-  qingjian-update（只依赖 platform）     │
+  fengling-update（只依赖 platform）     │
         ▲                                │
 壳层    └────────────────────────────────┘
   apps/*（cli / settings / clipboard / macos / windows/{server,tsf,settings} /
@@ -183,28 +183,28 @@ qingjian-core
 
 | 分层 | crate | 直接内部依赖 |
 | --- | --- | --- |
-| 基础叶子 | `qingjian-format`、`qingjian-code`、`bamboo-slip`、`bamboo-slip-i18n`、`qingjian-clipboard-sync` | 无 |
-| 领域 | `qingjian-dictionary` | `qingjian-format` |
-| 领域 | `qingjian-core` | `qingjian-dictionary`、`qingjian-code`、`bamboo-slip-i18n` |
-| 领域 | `qingjian-translate`、`qingjian-lm`、`qingjian-neural` | `qingjian-core`、`qingjian-format` |
-| 领域 | `qingjian-learning` | `qingjian-core`、`qingjian-dictionary`、`qingjian-format`、`qingjian-translate` |
-| 领域 | `qingjian-predict`、`qingjian-voice` | `qingjian-core` |
-| 领域 | `qingjian-clipboard` | `qingjian-clipboard-sync`、`qingjian-code` |
-| 渲染 | `qingjian-render` | `bamboo-slip` |
-| 平台适配 | `qingjian-platform` | `qingjian-core`、`qingjian-dictionary`、`qingjian-format`、`qingjian-predict`、`bamboo-slip-i18n` |
-| 平台适配 | `qingjian-update` | `qingjian-platform` |
+| 基础叶子 | `fengling-format`、`fengling-code`、`bamboo-slip`、`bamboo-slip-i18n`、`fengling-clipboard-sync` | 无 |
+| 领域 | `fengling-dictionary` | `fengling-format` |
+| 领域 | `fengling-core` | `fengling-dictionary`、`fengling-code`、`bamboo-slip-i18n` |
+| 领域 | `fengling-translate`、`fengling-lm`、`fengling-neural` | `fengling-core`、`fengling-format` |
+| 领域 | `fengling-learning` | `fengling-core`、`fengling-dictionary`、`fengling-format`、`fengling-translate` |
+| 领域 | `fengling-predict`、`fengling-voice` | `fengling-core` |
+| 领域 | `fengling-clipboard` | `fengling-clipboard-sync`、`fengling-code` |
+| 渲染 | `fengling-render` | `bamboo-slip` |
+| 平台适配 | `fengling-platform` | `fengling-core`、`fengling-dictionary`、`fengling-format`、`fengling-predict`、`bamboo-slip-i18n` |
+| 平台适配 | `fengling-update` | `fengling-platform` |
 
 依赖规则：
 
-- **领域层不依赖渲染层与平台适配层**：所有领域 crate 都只依赖基础叶子与其他领域 crate，不碰 `qingjian-render`、`bamboo-slip` 与 `qingjian-platform`。
-- **Core 只靠 trait 扩展**：`qingjian-core` 只依赖 `dictionary`、`code`、`bamboo-slip-i18n`，不依赖 `translate`、`learning`、`predict`、`lm`、`neural`、`voice`；这些能力都通过 trait 注入（`Translator` / `Learner` / `Predictor` / `LanguageModel` / `SentenceScorer` 等，缺省为空操作），单元测试与 CLI 不需要真实数据或网络也能跑。
-- **渲染层干净独立**：`qingjian-render` 只依赖 `bamboo-slip`，`bamboo-slip` 本身零内部依赖，方便独立演进和复用。
+- **领域层不依赖渲染层与平台适配层**：所有领域 crate 都只依赖基础叶子与其他领域 crate，不碰 `fengling-render`、`bamboo-slip` 与 `fengling-platform`。
+- **Core 只靠 trait 扩展**：`fengling-core` 只依赖 `dictionary`、`code`、`bamboo-slip-i18n`，不依赖 `translate`、`learning`、`predict`、`lm`、`neural`、`voice`；这些能力都通过 trait 注入（`Translator` / `Learner` / `Predictor` / `LanguageModel` / `SentenceScorer` 等，缺省为空操作），单元测试与 CLI 不需要真实数据或网络也能跑。
+- **渲染层干净独立**：`fengling-render` 只依赖 `bamboo-slip`，`bamboo-slip` 本身零内部依赖，方便独立演进和复用。
 - **壳之间基本互不依赖**：`apps/*` 按平台装配上述各层；壳之间的路径依赖只有 `apps/windows/tsf` → `apps/windows/server` 一条（共享启动协调等原语，运行时通过命名管道通信）。
-- **`qingjian-platform` 的协议类型必须可序列化（serde）**：macOS 与 Android 上 Core 与壳同进程，Windows 和 Linux 上 Core 在独立 Server 进程，同一套协议类型两边共用；`storage` 只放 Core 自己的持久化原语，用户词频的数据模型归 `qingjian-learning`。
+- **`fengling-platform` 的协议类型必须可序列化（serde）**：macOS 与 Android 上 Core 与壳同进程，Windows 和 Linux 上 Core 在独立 Server 进程，同一套协议类型两边共用；`storage` 只放 Core 自己的持久化原语，用户词频的数据模型归 `fengling-learning`。
 
-`apps/cli` 是 Phase 1 的测试壳：`cargo run -p qingjian-cli -- kaifa` 直接查询，
+`apps/cli` 是 Phase 1 的测试壳：`cargo run -p fengling-cli -- kaifa` 直接查询，
 不带参数进入交互模式（拼音查询、序号上屏、`:q` 退出），`--user-dict` 指定用户词频文件，
-`--language en|ja|es|vi` 或环境变量 `QINGJIAN_LEARNING_LANGUAGE` 选学习语言。
+`--language en|ja|es|vi` 或环境变量 `FENGLING_LEARNING_LANGUAGE` 选学习语言。
 `--typing` 是性能测试模式：把输入当一键一键敲进去，每个前缀查一次并标注译文，一行一键打印各阶段耗时
 （这是输入法每键的真实工作量，联想在后台线程不算），启动日志里带各数据文件的加载耗时。
 性能改动要用 release 构建跑它看数字，目标每键 10 ms 以内。
@@ -228,38 +228,38 @@ Engine 查词的词库是一个列表：主词库（随包 `dict.qj`）、附加
 （它们其实是通用词：医疗器械、侵权行为）；基础词库从 22 万条降到 8.7 万条、`dict.qj` 10 MB → 3 MB，领域词库合计 13 万条 7 MB。
 分词统计语料时仍把 `dicts/*.tsv` 一起当词表，词表与拆分前一致，语言模型不用重跑。
 壳负责装配，附加词库有两处：随包的领域词库在 `.app` 的 `Resources/dicts/`，缺省关闭，配置 `[dictionaries] domains` 列出打开的
-（缺省只有 `idioms`，偏好设置「词库」页可勾选、不能移除）；用户自己导入的放用户目录 `custom/dicts/`、设置里下载的放 `downloads/dicts/`（用户目录的分类见 `qingjian_platform::UserDirs`），
-两处的 `.qj` / TSV 文件全部加载，配置 `[dictionaries] disabled` 列出要关掉的文件名；导入 = `qingjian_dictionary::import`
-把青简 TSV / Rime `.dict.yaml` / `.qj` 转成 `.qj` 放进去（Rime 的 YAML 头只取 `name:`，权重非整数当 1），
+（缺省只有 `idioms`，偏好设置「词库」页可勾选、不能移除）；用户自己导入的放用户目录 `custom/dicts/`、设置里下载的放 `downloads/dicts/`（用户目录的分类见 `fengling_platform::UserDirs`），
+两处的 `.qj` / TSV 文件全部加载，配置 `[dictionaries] disabled` 列出要关掉的文件名；导入 = `fengling_dictionary::import`
+把风铃 TSV / Rime `.dict.yaml` / `.qj` 转成 `.qj` 放进去（Rime 的 YAML 头只取 `name:`，权重非整数当 1），
 移除 = 文件挪到 `dicts/removed/`，开关 = 改配置，三个动作之后 `Host::reload_dictionaries` 重新装配。这也是第三方词库带着自己许可证单独分发的落点：
 `.qj` 的 `META` 里有名称与许可证，偏好设置里直接显示。
 
 ### 数据文件：`.qj` 容器
 
-词库、语言模型这类常驻数据用自己的二进制容器 `.qj`（`crates/qingjian-format`），原则是**内存布局就是文件布局**：
+词库、语言模型这类常驻数据用自己的二进制容器 `.qj`（`crates/fengling-format`），原则是**内存布局就是文件布局**：
 从 TSV 解析出来的几段连续数组（词库的词文本 arena、拼音键 arena、键索引、词目；语言模型的词 arena、词表、哈希索引、
 CSR 偏移与后继）原样落盘，打开时 mmap 整个文件、校验一遍头与分节边界，不反序列化。启动从 0.9 s 降到 50 ms。
 
-- 文件 = 32 字节头（魔数 `QINGJIAN`、格式版本、数据种类 `Kind`、分节数）+ 分节表（4 字节标签 + 偏移 + 长度，正文 8 字节对齐）
+- 文件 = 32 字节头（魔数 `FENGLING`、格式版本、数据种类 `Kind`、分节数）+ 分节表（4 字节标签 + 偏移 + 长度，正文 8 字节对齐）
   + 各分节。第一节固定是 `META`：TOML 的 `Metadata`（名称、许可证 SPDX、署名、来源、版本、条数、生成者），
   偏好设置里的词库列表直接显示它，第三方词库各带各的许可证靠的就是这一节。
 - 数据种类：词库、语言模型、释义表、emoji 表、英文词表，以及本地整句模型 `Kind::Model`——扩展名换成 `.qjm`，
   三节 `CONF` / `VOCB` / `SAFT` 原样装导出的 `config.json` / `vocab.json` / `model.safetensors`（safetensors 是不透明载荷，
-  mmap 后切片给 candle，张量搬上设备后容器即丢；`META.entries` 记参数量）。`qingjian-neural::find_model(dir)` 先找 `.qjm`、没有再认三件套目录，
+  mmap 后切片给 candle，张量搬上设备后容器即丢；`META.entries` 记参数量）。`fengling-neural::find_model(dir)` 先找 `.qjm`、没有再认三件套目录，
   所以开发直接加载训练直出的目录，随包与用户目录只有一个文件；`dict-convert pack model`（`tools/release/pack-model.sh` 带元数据调它）打包。
 - 数值小端、原生对齐，crate 在大端机器上拒绝编译。字符串分节打开时校验一次 UTF-8，之后 `Text::deref` 走 unchecked
   （曾经每次 deref 都重新校验 30 MB，CLI 直接卡死）。定长结构体用 `zerocopy` 派生，`#[repr(C)]` 且手工排字段消灭填充
   （`KeyIndex` 16 字节、`Slot` 12 字节、`WordEntry` 12 字节、`Successor` 8 字节）。
 - 两种视图：`Table<T>`（`Owned(Vec<T>)` / `Mapped`，`Deref<Target = [T]>`）与 `Text`（`Owned(String)` / `Mapped`，
   `Deref<Target = str>`）。解析路径与映射路径产出同一种结构，查询代码不区分。
-- 文件里的哈希索引（`qingjian_format::hash`）：开放寻址、槽里放条目编号、键留在 arena；哈希函数必须跨进程、跨版本稳定
+- 文件里的哈希索引（`fengling_format::hash`）：开放寻址、槽里放条目编号、键留在 arena；哈希函数必须跨进程、跨版本稳定
   （写文件的进程和读文件的进程算出来要一样），用 FNV-1a 64 加 fmix64 终混（FNV 低位对 UTF-8 中文这种字节模式相近的短串分布差，
   只用低位选槽会长链）。**为什么手写而不是用库**：标准库与 foldhash 的哈希器带随机种子，不能用；blake3 / SHA 这类密码学哈希
   一次几百纳秒、且是为抗碰撞设计的，这里每键要算几千次、只要分布均匀；xxh3 / wyhash 这类非密码学库能用，但任何依赖升级
   悄悄改了算法（或换了默认种子）就会让用户机器上所有 `.qj` 失效，而这个函数总共 12 行、有测试钉死输出值，
   自己写风险最小。若以后碰撞或分布出问题，换成 xxh3 并把 `FORMAT_VERSION` 加一。
 - 写文件先写同目录 `.qj.tmp` 再改名；数据文件只整体替换，从不就地修改（mmap 的安全前提）。
-- 生成：`cargo run --release -p qingjian-dict-convert -- pack dict --name … --license … --source …` → `dict.qj`，
+- 生成：`cargo run --release -p fengling-dict-convert -- pack dict --name … --license … --source …` → `dict.qj`，
   `pack trigram --name … --license …` → `.qjm`（含章·章句发在模型仓库，打包时按 `tools/release/models.lock` 取）。`Dictionary::from_path` 按魔数自动选
   `.qj` / TSV 路径；输入法与 CLI 有 `.qj` 就用它。
   释义表、emoji 表、英文词表还是 TSV（加载各 20 ms 以内，等有需要再进容器）。
@@ -267,7 +267,7 @@ CSR 偏移与后继）原样落盘，打开时 mmap 整个文件、校验一遍�
 
 #### 文件后缀的规则
 
-新增一种数据格式时，在 `crates/qingjian-format/src/layout/kind.rs` 增加新的 `Kind` 编号，不新增文件后缀。后缀按用途固定分为几类：
+新增一种数据格式时，在 `crates/fengling-format/src/layout/kind.rs` 增加新的 `Kind` 编号，不新增文件后缀。后缀按用途固定分为几类：
 
 - `.tsv`：用户可读、可手改的纯文本表（自定义短语、屏蔽词、中文释义）
 - `.toml`：配置文件
@@ -303,7 +303,7 @@ bigram 语言模型 + Viterbi，加上简拼、模糊音、双拼。没有整句
 CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但没有词性、释义偏长。
 运行时查不到的词走同一条 LLM 通道补进用户目录的个人释义表（**释义兜底**）：Core `GlossFiller` trait 与 `Predictor` 分开注入——联想是「最新请求优先」、
 防抖会丢旧请求，兜底恰恰要每个词都问到、慢点没关系。词库词 / 云端词**上屏后**发现随包表没有就入队（只在云联想开着时，发出去的只有那个词），
-`qingjian-predict::CloudGlossFiller` 在独立线程攒 1.5 秒或 8 个词发一次请求（提示词与 gloss-gen 同源，只要当前学习语言），问过的本进程内不再问；
+`fengling-predict::CloudGlossFiller` 在独立线程攒 1.5 秒或 8 个词发一次请求（提示词与 gloss-gen 同源，只要当前学习语言），问过的本进程内不再问；
 壳每秒 `Engine::poll_glosses` 把结果经 `Translator::learn` 写进 `PersonalGlossary`（`user-glossary-<语言>.tsv`，格式同随包表，可手改），
 `LayeredTranslator` 个人表优先叠在随包表上，随 `flush_learning` 原子落盘。`Translator::translate` 本身仍不联网。
 
@@ -314,8 +314,8 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   候选与词库、用户词、选择次数、个人出现次数有关，Engine 在 commit / `learner_mut` / 换 Learner 时整个清掉。
   拼写纠错的上千个变体先过无分配的 `parser::is_fully_segmentable`，剩下几个才做真正的切分。
 - 整句转换的语言模型通过 `LanguageModel` trait 注入（`sentence/language_model.rs`）：`log_prob(previous, word)`，
-  模型不认识的词返回 `None`，Core 用词库词频兜底并扣分。随包的是 `qingjian-lm::TrigramModel`（含章·章句三元模型，`.qjm` 零拷贝映射），
-  实现要点见 [notes/crate-notes.md](../notes/crate-notes.md) 的 qingjian-lm 一节。
+  模型不认识的词返回 `None`，Core 用词库词频兜底并扣分。随包的是 `fengling-lm::TrigramModel`（含章·章句三元模型，`.qjm` 零拷贝映射），
+  实现要点见 [notes/crate-notes.md](../notes/crate-notes.md) 的 fengling-lm 一节。
   词图每格只留词频前 6 个词（有简拼位置的格子留 20 个：`h` 下几十个常用字，留少了句子里要的那个进不来），每个位置束宽 8。
   简拼位置就是前缀模式（`SyllablePattern.complete = false`），词库层不区分；每条路径覆盖的简拼位置相同，不需要额外罚分。
 - **个人 n-gram**（`sentence/user_ngram/` 的 `UserNgram`，由 Learner 持有、`Learner::user_ngram()` 暴露）：
@@ -328,7 +328,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   三元不训练、不平滑参数，就是在线计数；它分辨的是二元混在一起的接续（「我想 → 去」与「不想 → 要」）。
   封顶保证没见过的接续最多打折、不会被压死；K = 8 让一次误选翻不过强 bigram，选两次才翻。
   个人出现次数也参与词图每格的前 6 选择，保证用户常用的同音词进得了格子。二元 + 三元超过 20 万条时所有计数减半。
-  持久化在 `qingjian-learning` 的 `user-ngram.tsv`：三列 `前词\t后词\t次数` 是二元，四列 `前二词\t前词\t后词\t次数` 是三元，旧的三列文件照读。
+  持久化在 `fengling-learning` 的 `user-ngram.tsv`：三列 `前词\t后词\t次数` 是二元，四列 `前二词\t前词\t后词\t次数` 是三元，旧的三列文件照读。
   撤销（退格删光重选）、删词（`forget_word`）、减半都同时覆盖二元与三元。
 - **自动造词**：用户自己连着选出的两个词（不是整句路径里的），合起来不超过 4 个字、词库与用户词里都没有，
   且这条转移已记够次数（同一段拼音里连着选的一次，分两段打的三次），就记成用户词并记一次选择。
@@ -357,9 +357,9 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   用户点选的转移记双份（`EXPLICIT_TRANSITION_WEIGHT`），整句路径里顺带的记一份：整句是模型自己算的，按空格接受会把它喂回模型形成回声，
   用户明确改选一次就要能压过去。选择次数在整句路径上的加分取对数并封顶（`viterbi::WEIGHT_CAP`），只管同音词偏好，不许它抬起拆分路径。
 - 联想通过 `Predictor` trait 注入，与翻译一样是异步补充：**不阻塞候选、不重排已有候选**，超时即丢。
-  网络实现放 `qingjian-predict`，Core 不依赖它，也永远不联网。
+  网络实现放 `fengling-predict`，Core 不依赖它，也永远不联网。
   请求带 `reasoning_effort`（配置 `[predict] reasoning_effort`，缺省 `none`）：DeepSeek V4 这类默认思考的模型不关会把 token 预算花光、正文为空；
-  密钥环境变量缺省 `QINGJIAN_API_KEY`（`api_key_env` 可改），名字跟产品不跟供应商，因为 `base_url` 本来就可以指到别家。
+  密钥环境变量缺省 `FENGLING_API_KEY`（`api_key_env` 可改），名字跟产品不跟供应商，因为 `base_url` 本来就可以指到别家。
   接口是非阻塞的 `submit` / `poll`：网络 crate 自己开后台线程做防抖、缓存、超时；壳用定时器轮询结果；
   Engine 给请求编号，只认最新序号的结果。观察窗口在 Core 里裁剪，壳给再多也只发这么多。
 - 只在组句中联想（拼音 ≥ 2 个字母、停键 300 ms 后），一次请求两种产物：
@@ -375,7 +375,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   上屏之后不联想：没有拼音约束的下文联想每次上屏多发一次请求，纯靠猜，已删除。
 - 联想不限语言：模型按光标附近文本的语言续写。
 - **问字模式**（`?` 开头）复用同一条通道：`PredictionRequest.kind = Question`，只带问题拼音（不带应用上下文、不要整句），
-  `qingjian-predict` 按 kind 换系统提示，回复是 `answers`（字 / 短答案 + 带声调读音，放 `CloudWord.reading`）；
+  `fengling-predict` 按 kind 换系统提示，回复是 `answers`（字 / 短答案 + 带声调读音，放 `CloudWord.reading`）；
   Core 在问字模式下不做拼音校验、本地不出候选。
 - 发往云端的上下文默认关闭；开启后 Secure Input 绝不发送，前后观察长度可配置。
   上下文优先从应用读（IMK `attributedSubstringFromRange:`），读不到退回 Core 的本地输入历史（内存环形，可清除）。
@@ -394,11 +394,11 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   `host/` 是进程级单例（一个 Engine + 一个候选窗口，`thread_local`，IMK 回调全在主线程；`mod.rs` 放结构体与 `with`，`init.rs` 启动加载、`config.rs` 热加载、`settings.rs` 菜单 / 偏好设置动作、`dictionaries.rs` 词库管理、`cloud.rs` 云端、`diagnostics.rs` 诊断与日志、`presenting.rs` 呈现），
   `host/` 下是会话状态 `session.rs`、联想轮询定时器 `predict_monitor.rs`、配置文件监视与定时落盘 `config_watch.rs`、
   短提示 `notice.rs`、翻译选中文字的任务 `translation_job.rs`、附加词库装配 `extra_dictionaries.rs` / `dictionary_info.rs`；
-  `imk/`：`controller/`（`mod.rs` 是类定义与按键分发，`text` / `command` / `translate` / `display` / `commit` 各管一段）用 `define_class!` 继承 `IMKInputController`（类名 `QingjianInputController`，
+  `imk/`：`controller/`（`mod.rs` 是类定义与按键分发，`text` / `command` / `translate` / `display` / `commit` 各管一段）用 `define_class!` 继承 `IMKInputController`（类名 `FenglingInputController`，
   与 Info.plist 的 `InputMethodServerControllerClass` 一致），只做按键 → Engine、Engine → 窗口；
   `client.rs` 用 `msg_send!` 封装 IMKTextInput（`setMarkedText:` / `insertText:` /
   `attributesForCharacterIndex:lineHeightRectangle:` 取光标矩形）；`modifiers.rs` / `secure_input.rs` 查系统状态；
-  `candidates/`：`window.rs` 是非激活浮动 NSPanel（level 101、CanJoinAllSpaces；用青简渲染器时收鼠标，点候选 / 译词上屏，
+  `candidates/`：`window.rs` 是非激活浮动 NSPanel（level 101、CanJoinAllSpaces；用风铃渲染器时收鼠标，点候选 / 译词上屏，
   `view/click.rs` 按渲染器给的点击区域认目标，`imk/controller/click.rs` 用 `activateServer:` 记下的控制器上屏，系统绘制时忽略鼠标），
   `view.rs` 自绘顶部拼音行与候选（竖排 / 横排两套画法），`theme.rs` 集中字体颜色间距，`row.rs` 把 Candidate 转成展示片段，
   `preedit/`（`mod.rs` / `segment.rs` / `style.rs`）是拼音行的分段模型（由 Core 的 `MarkedSegment` 转来），`frame.rs` 是一帧的数据；
@@ -406,16 +406,16 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   `menu.rs` / `action.rs` / `target.rs` 是输入法菜单；
   `preferences/`：旧版偏好设置窗口（菜单「旧版设置…」，兜底用；`window.rs` 手排控件、`layout.rs` 逐页排版、`panel.rs` 关窗时切回激活策略、`setting/`（`Setting` 与 `SettingValue`）控件 ↔ 配置项、
   `target.rs` 一个 `changed:` 选择器、`key_recorder.rs` 快捷键录制按钮、`usage_page.rs` 「统计」页（数字格子与「几本《某书》」文案）、`about.rs` 「关于」页文案、`edit_menu.rs` 只有编辑项的主菜单、`file_dialog.rs` 导入词库的打开面板）；
-  `app/`：`paths.rs` 定位 `.app/Contents/Resources/`（词库、随包领域词库 `dicts/`）与 `~/Library/Application Support/Qingjian/`（用户数据），
-  `settings.rs` 是配置文件的运行时状态，`logging/` 只写 `~/Library/Logs/Qingjian/`（自己的 `LogFile` 按天分文件、留 7 天、被删重建），`bundle.rs` 读 Info.plist，
-  `input_source.rs` 是 `qingjian-macos --register`：走 Carbon TIS（`TISRegisterInputSource` + `TISEnableInputSource`，再起子进程 `--finish-register` 回读 `IsEnabled` 并 `TISSelectInputSource`，隔 3 秒二次确认）把 `.app` 注册成输入源并切成当前。两个坑：TIS 状态按进程缓存，本进程回读永远是旧值，只有新进程看得到；刚换过包的 3–5 秒内系统重扫会把刚启用的记录顶掉，所以要二次确认并启用。
+  `app/`：`paths.rs` 定位 `.app/Contents/Resources/`（词库、随包领域词库 `dicts/`）与 `~/Library/Application Support/Fengling/`（用户数据），
+  `settings.rs` 是配置文件的运行时状态，`logging/` 只写 `~/Library/Logs/Fengling/`（自己的 `LogFile` 按天分文件、留 7 天、被删重建），`bundle.rs` 读 Info.plist，
+  `input_source.rs` 是 `fengling-macos --register`：走 Carbon TIS（`TISRegisterInputSource` + `TISEnableInputSource`，再起子进程 `--finish-register` 回读 `IsEnabled` 并 `TISSelectInputSource`，隔 3 秒二次确认）把 `.app` 注册成输入源并切成当前。两个坑：TIS 状态按进程缓存，本进程回读永远是旧值，只有新进程看得到；刚换过包的 3–5 秒内系统重扫会把刚启用的记录顶掉，所以要二次确认并启用。
 - **打包与分发**（`apps/macos/scripts/bundle.sh`）：版本号来自 workspace `Cargo.toml`，构建号是提交数，打包时用 PlistBuddy 写进 Info.plist。
-  `--install` 装到 `~/Library/Input Methods/`（开发用）；`--pkg` 做 `target/pkg/qingjian-<版本>-macos-<arch>.pkg`：`pkgbuild` 组件包装到
+  `--install` 装到 `~/Library/Input Methods/`（开发用）；`--pkg` 做 `target/pkg/fengling-<版本>-macos-<arch>.pkg`：`pkgbuild` 组件包装到
   `/Library/Input Methods/`（macOS 输入法的惯例位置，需要管理员密码；组件描述里关掉 bundle 重定位，否则会装到机器上同 id 的旧副本那里），
-  postinstall 杀旧进程并 `launchctl asuser <uid> sudo -u <登录用户> qingjian-macos --register`（安装器是 root，输入源是每用户的），
+  postinstall 杀旧进程并 `launchctl asuser <uid> sudo -u <登录用户> fengling-macos --register`（安装器是 root，输入源是每用户的），
   `productbuild` 套上欢迎页 / 许可证（`LICENSE`）/ 结束页（`apps/macos/pkg/`）。签名与公证全由环境变量决定：
-  `QINGJIAN_SIGN_IDENTITY`（Developer ID Application，开 hardened runtime）、`QINGJIAN_INSTALLER_IDENTITY`（Developer ID Installer）、
-  `QINGJIAN_NOTARY_PROFILE`（notarytool keychain profile，设了就公证并 staple）；没设就 ad-hoc 签 `.app`、pkg 不签，
+  `FENGLING_SIGN_IDENTITY`（Developer ID Application，开 hardened runtime）、`FENGLING_INSTALLER_IDENTITY`（Developer ID Installer）、
+  `FENGLING_NOTARY_PROFILE`（notarytool keychain profile，设了就公证并 staple）；没设就 ad-hoc 签 `.app`、pkg 不签，
   测试者要在「隐私与安全性」里点「仍要打开」。卸载脚本 `uninstall.sh` 随包放在 Resources。二进制只有本机架构，Intel 要另打。
 - 配置只有一条通路：`Host::apply_config` 把当前 `Config` 推给 Engine（模糊音、模式键、Predictor 重建、释义表切换）与界面
   （每页候选数、翻页键、外观、☁︎ 标识、菜单勾选、设置窗口控件）。启动、菜单开关、设置窗口、`host/config/watch.rs`
@@ -431,16 +431,16 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   而我们的缓冲区和候选框还在（2026-09-03 踩过）。
 - `define_class!` 的类在首次调用 `class()` 时才注册到 ObjC 运行时，而 IMKServer 初始化时就按
   Info.plist 的类名查找，找不到会**静默退回基类**，症状是按键全部透传、像在打英文。
-  必须先 `QingjianInputController::class()` 再建 IMKServer（2026-09-03 踩过）。
+  必须先 `FenglingInputController::class()` 再建 IMKServer（2026-09-03 踩过）。
 - `define_class!` 里返回 `bool` 的方法体内不能 `return`（宏会把返回类型换成 ObjC `BOOL`），
   逻辑放到 inherent impl 里，宏内只做转发。
-- Info.plist 约定：bundle id 是 `app.qingjian.inputmethod`（域名 qingjian.app 的反写 + 产品，其他平台外壳共用 `app.qingjian.` 前缀），`TISInputSourceID` 与它相同，`InputMethodConnectionName` 必须是 `<bundle id>_Connection`；
+- Info.plist 约定：bundle id 是 `app.fengling.inputmethod`（域名 fengling.app 的反写 + 产品，其他平台外壳共用 `app.fengling.` 前缀），`TISInputSourceID` 与它相同，`InputMethodConnectionName` 必须是 `<bundle id>_Connection`；
   `LSBackgroundOnly = true`；ad-hoc `codesign` 之后 Apple Silicon 才会加载。
-  **输入模式**：`ComponentInputModeDict` 里声明单模式 `app.qingjian.inputmethod.Hans`（TextInputSources.h 规定的位置），
+  **输入模式**：`ComponentInputModeDict` 里声明单模式 `app.fengling.inputmethod.Hans`（TextInputSources.h 规定的位置），
   系统登记、启用、切换的都是模式，顶层 ID 只是父项，所以 `--register` 启用的是 `tsVisibleInputModeOrderedArrayKey` 的第一项；
   模式显示名在 `InfoPlist.strings` 按模式 ID 给，缺了对话框里显示裸 ID。没有模式时标准文本视图（备忘录等）切不过去、
   「添加输入法」列表也不出现（#31）。
-  **Caps Lock 切换**：系统设置里的「用大写锁定键切换 ABC」要出现并认青简为目标，除 `TICapsLockLanguageSwitchCapable = true` 外，
+  **Caps Lock 切换**：系统设置里的「用大写锁定键切换 ABC」要出现并认风铃为目标，除 `TICapsLockLanguageSwitchCapable = true` 外，
   顶层与模式级 `…CharacterRepertoireKey` 都不能带 `Latn`——带了系统把输入源归成拉丁类，这个设置项根本不显示（鼠须管 1.0.1 修的同款坑，#211）。
   **图标**：顶层 `tsInputMethodIconFileKey` 与模式里的 Menu / AlternateMenu / Palette 三个图标键都指向同一张 22×16pt 模板 PDF
   （黑色键帽镂空图形，`TISIconIsTemplate` 让系统只取 alpha 按深浅色反色），鼠须管、Fcitx5 同此尺寸与形式，小了整体偏小、
@@ -453,8 +453,8 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   回读都是旧值，所以回读与切换放在子进程（`--finish-register`）里做。
   另外，沙盒应用（微信、备忘录等）各自在 `$DARWIN_USER_CACHE_DIR/<bundle id>/com.apple.IntlDataCache.le*` 存一份输入源表，
   启动时直接载入、不检查有没有新装的输入法；收到系统「输入源已变更」的广播只作废内存里的表，重新载入的还是磁盘上这份。
-  装之前就开着的沙盒应用因此不认得青简：Control+Space 切过来时系统框架查不到这个 ID、对 NULL 调 `CFRelease` 崩溃（#346），
-  或者切换列表里干脆没有青简。所以 postinstall 注册前先删掉这个用户的输入源缓存（共享的与各应用的），注册时系统重建共享表并广播，
+  装之前就开着的沙盒应用因此不认得风铃：Control+Space 切过来时系统框架查不到这个 ID、对 NULL 调 `CFRelease` 崩溃（#346），
+  或者切换列表里干脆没有风铃。所以 postinstall 注册前先删掉这个用户的输入源缓存（共享的与各应用的），注册时系统重建共享表并广播，
   开着的应用找不到磁盘缓存，就从输入法目录重建，不用重启或注销（实测；打开 `AppleTISTraceCacheRebuild` 能看到这条链路的日志）。
 - IMK 无法通过 `cargo run` 验证：需要打包成 `.app`、装到 `~/Library/Input Methods/`、
   注销或重启输入法进程才会生效。Core 的验证靠 CLI 测试工具和单元测试，不依赖跑起真实输入法。
@@ -469,7 +469,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
 
 **已落地（骨架）：**
 
-- **IPC 协议**：`qingjian-platform::protocol`，Server ↔ DLL 两端共用、全部 serde。`ClientMessage`（DLL → Server：
+- **IPC 协议**：`fengling-platform::protocol`，Server ↔ DLL 两端共用、全部 serde。`ClientMessage`（DLL → Server：
   开 / 关会话、按键、上屏、回上下文、回选区、报中英模式）与 `ServerMessage`（Server → DLL：按键结果、上屏结果、异步重绘、请求上下文、请求选区）；
   失焦 / 停用时 DLL 发 `Commit`，Server 回 `Committed { text }`（缓冲区原样交出，对应 macOS 的 `commitComposition`），
   DLL 用最近收键记下的 `ITfContext` 经编辑会话落进文档。**「失焦」有两条路，都汇到 `TextService_Impl::set_focus`**：
@@ -486,7 +486,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   `[general] english_mode` 关掉则整个内置英文模式停用（issue #81）。**模式全局一份、存在 Server**（`Router.english`，与搜狗一致）：
   DLL 里用户切了（切换键、语言栏按钮、右键菜单、系统 Ctrl + Space）用 `ModeChanged` 报上去；激活、线程得到焦点（`com/focus.rs` 的
   `ITfThreadFocusSink`，切窗口时 `ITfKeyEventSink::OnSetFocus` 不触发）和每隔几拍的轮询用 `SyncMode` 取回并跟上
-  （`service/mode.rs::adopt_mode`，不回报）；悬浮状态条上点「中 / 英」直接改 Server 那份。有 DLL 来取模式也就说明青简是当前输入法，
+  （`service/mode.rs::adopt_mode`，不回报）；悬浮状态条上点「中 / 英」直接改 Server 那份。有 DLL 来取模式也就说明风铃是当前输入法，
   状态条据此显示，`ImeSwitched` 收起。之前模式各应用各记一份、Server 只采纳「前台会话」的上报，后台线程激活、新应用继承都会让
   各处对不上，改成全局后这些都不存在了。
   单击判定在**击键 sink** 里（`com/key/tap.rs`，喂 `OnTestKeyDown` / `OnTestKeyUp`：按下切换键到抬起之间没有别的键插进来就是一次单击；
@@ -511,7 +511,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   （`com/mode/button.rs`，图标是设计稿 SVG 预栅格化的四档 alpha 蒙版，`mode/icon.rs` 按系统 DPI 挑档、按任务栏 `SystemUsesLightTheme` 填黑或白，Caps Lock 亮着显示「A」；第三方 TIP 单写转换模式 compartment 不出这个指示器），另外顺带写一份转换模式 compartment
   （`GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION` 的 `TF_CONVERSIONMODE_NATIVE` 位，`com/mode/mod.rs`）。这条 compartment **只写不跟**：
   它属于线程管理器、每个线程一份（[微软文档](https://learn.microsoft.com/windows/win32/tsf/predefined-compartments)），系统会把 profile 存的值写回来，
-  别的程序也会改，而青简的模式所有应用共用一份，跟了就会因为一个线程的写入把所有应用一起切成英文。
+  别的程序也会改，而风铃的模式所有应用共用一份，跟了就会因为一个线程的写入把所有应用一起切成英文。
   前台没在组句时每 320 ms 核对一次，不一致就写回当前模式（`service/mode.rs::restore_indicator`）。Caps Lock 只管大小写，
   亮着无论中英模式都直接出大写英文（微软拼音式）。`KeyModifiers` 因此带 `caps`（大小写）与 `english_mode`（持久模式）两个非物理位，
   字母大小写按 `shift XOR caps`。Router（`dispatch/key/input.rs`）里 `english = caps || english_mode`、候选只在 `english_mode && !caps && 应用允许` 时给，
@@ -541,41 +541,41 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   在**自绘候选窗**里以选区矩形为锚显示单条译文（先「翻译中…」，云端回来再换），评审态吃走所有键：回车 / 空格接受、Esc 保留原文、其余键放弃并交回应用。
   替换选区不另加协议——接受时 Server 把译文当 `commit` 回给 DLL，DLL 无活动组句时 `InsertTextAtSelection` 正好替换当前选区。DLL 用 `Shared::translating` 标志让评审期吃键、轮询定时器照常拉云端译文、失焦收窗。
   一次要绘制的状态是 `Frame`（preedit 分段 + 候选页 + 可选的整句补全 `sentence` 与删候选提示 `notice`，后两者不参与 `Frame::is_empty`），preedit 用 `PreeditSegment`（Core `MarkedSegment` 的可序列化镜像，
-  协议不耦合 Core 内部枚举），候选直接嵌 `qingjian_core::CandidateList`。同词干类型收进子目录：`key/{event,outcome}`、`frame/preedit/{kind,segment}`。
-- **Server 进程**：`apps/windows/server`（package `qingjian-windows-server`，bin `qingjian-server`）。`dispatch::Router` 按 `SessionId` 分派多会话（Windows 一个 Server 服务多个应用进程，
+  协议不耦合 Core 内部枚举），候选直接嵌 `fengling_core::CandidateList`。同词干类型收进子目录：`key/{event,outcome}`、`frame/preedit/{kind,segment}`。
+- **Server 进程**：`apps/windows/server`（package `fengling-windows-server`，bin `fengling-server`）。`dispatch::Router` 按 `SessionId` 分派多会话（Windows 一个 Server 服务多个应用进程，
   每会话各持组句状态，不同于 macOS 的进程级单例）。会话开 / 关、按键与上屏、Engine 装配、命名管道传输都已跑通，Windows 上端到端测过。
-  管道名是 `\\.\pipe\qingjian-<用户 SID>-<登录会话号>`（`qingjian_platform::pipe`），两端各按自己的令牌算；安全描述符只给本用户全权，AppContainer 只能读写数据、建不了实例；连上后 Server 模拟客户端核对是同一个用户，DLL 核对管道所有者是自己、对面进程是同目录的 `qingjian-server.exe`（AppContainer 宿主打不开桌面进程，只核对所有者）；一个客户端进程最多 64 条连接。升级后没重启的应用里还是老 DLL，Server 过渡期也在旧名字 `\\.\pipe\qingjian` 上服务（同样核对用户）。
+  管道名是 `\\.\pipe\fengling-<用户 SID>-<登录会话号>`（`fengling_platform::pipe`），两端各按自己的令牌算；安全描述符只给本用户全权，AppContainer 只能读写数据、建不了实例；连上后 Server 模拟客户端核对是同一个用户，DLL 核对管道所有者是自己、对面进程是同目录的 `fengling-server.exe`（AppContainer 宿主打不开桌面进程，只核对所有者）；一个客户端进程最多 64 条连接。升级后没重启的应用里还是老 DLL，Server 过渡期也在旧名字 `\\.\pipe\fengling` 上服务（同样核对用户）。
   DLL 报的会话号只在它那条连接内有效：管道层（`ipc/sessions.rs`）按连接换成 Server 分配的全局号再交给 Router，碰本连接没开过的会话就断开，别的进程拿猜到的线程 id 读不到、也动不了别人的组句（#699）。
-- **候选窗口（Server 进程自绘 + uiAccess）**：候选窗从前在**应用进程内的 DLL** 自绘，普通置顶窗被微软商店 / 任务栏搜索这些**更高 z-band** 的宿主盖住。现改由 **Server 进程**自绘（`server/src/ui/`：一条专用 UI 线程注册窗口类 + 建 GDI 分层窗 + 跑消息循环，HWND 只在该线程碰；工人线程经 `Sender<UiCommand>` + `PostThreadMessageW(WM_APP)` 把「显示(`Frame`+屏幕矩形) / 隐藏」marshal 过去；进程级 `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` 按物理像素对齐应用报来的矩形）。DLL 只量光标屏幕矩形（`GetTextExt`，退鼠标）发 `PositionCandidates{rect}`，并在组句于 DLL 侧结束（应用终止组句 / 断线，`OnCompositionTerminated` 这条 Server 无从知晓）时发 `HideCandidates`；Server 握着 `Frame` 直接自绘，云端异步更新也直接刷自己的窗、不回传 DLL（渲染代码——词性 + 译文 + 分页 + 柔和阴影，对齐 macOS——整块从 DLL 搬到 Server）。**盖过高 z-band 宿主**靠 Server exe 的 `uiAccess="true"` manifest（`server/build.rs` 用 embed-manifest 嵌）+ 代码签名 + 装 Program Files 三者齐备（`SetWindowPos(HWND_TOPMOST)` 才自动升进 UIAccess 高带）：开发自签 + 本机受信任根（`installer/sign-local.ps1`），发版换 Certum 开源代码签名证书；uiAccess exe 不能 CreateProcess 拉起（报 740），装完 / 登录都走 ShellExecute（安装器完成页 `ShellExecAsOriginalUser` + `{commonstartup}` 启动快捷方式由 Explorer 拉起才授 uiAccess，故不用计划任务）。搜索页可能在候选窗创建后弹出并排到它前面，因此每次显示候选都用 `SetWindowPos(HWND_TOPMOST)` 重新升到当前置顶序列首位，并带 `SWP_NOACTIVATE` 保留应用焦点。候选窗每显示一页，Server 调 `Engine::note_displayed`（收窗传空）告知当前页——生词「看到轮次」据此推进、橙色标记满 `FRESH_UNTIL` 轮才毕业，对齐 macOS 壳的 `render`。 **系统界面宿主（开始屏幕 / 任务栏搜索 / Shell 浮层）改走 TSF 进程内候选窗**（`tsf/src/com/candidates/`）：这些宿主的 z-band 比普通顶层窗高，Server 的无 uiAccess 浮层会被盖住；DLL 按宿主进程名白名单判沉浸式 Shell（`immersive_host`，商店 / UWP 与普通桌面应用保留 Server 自绘），是就把候选窗建在 DLL 进程里、owner 设成宿主窗口继承 z-band，不再向 Server 报 `PositionCandidates`。DLL 里自带一套轻量 GDI 画法（`com/candidates/paint/`：协议帧先换成展示数据，再量尺寸、GDI 落笔到 32bpp DIB、`UpdateLayeredWindow` 贴上去），不链 `qingjian-render`：这个 DLL 会被加载进每个应用进程，带上整套渲染库不划算；TSF 进程里也读不到用户主题目录（AppContainer 宿主尤其读不到），皮肤本来就画不出来。外观与 Server 窗口不必一致（系统字族 + 内置浅 / 深配色），选词、翻页、高亮、矩阵这些行为一致；字号 / 字重 / 倒排取 Server 下发的 `InputSettings`，摆位与 DPI 在 DLL 里算（`GetDpiForMonitor` + 工作区夹取）。落笔时记下命中区，点候选 / 译词经 `CandidateHit` 报回 Server，走与自绘窗点击同一条 `handle_click`；滚轮照样翻页。普通应用仍由 Server 自绘，行为不变。
+- **候选窗口（Server 进程自绘 + uiAccess）**：候选窗从前在**应用进程内的 DLL** 自绘，普通置顶窗被微软商店 / 任务栏搜索这些**更高 z-band** 的宿主盖住。现改由 **Server 进程**自绘（`server/src/ui/`：一条专用 UI 线程注册窗口类 + 建 GDI 分层窗 + 跑消息循环，HWND 只在该线程碰；工人线程经 `Sender<UiCommand>` + `PostThreadMessageW(WM_APP)` 把「显示(`Frame`+屏幕矩形) / 隐藏」marshal 过去；进程级 `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` 按物理像素对齐应用报来的矩形）。DLL 只量光标屏幕矩形（`GetTextExt`，退鼠标）发 `PositionCandidates{rect}`，并在组句于 DLL 侧结束（应用终止组句 / 断线，`OnCompositionTerminated` 这条 Server 无从知晓）时发 `HideCandidates`；Server 握着 `Frame` 直接自绘，云端异步更新也直接刷自己的窗、不回传 DLL（渲染代码——词性 + 译文 + 分页 + 柔和阴影，对齐 macOS——整块从 DLL 搬到 Server）。**盖过高 z-band 宿主**靠 Server exe 的 `uiAccess="true"` manifest（`server/build.rs` 用 embed-manifest 嵌）+ 代码签名 + 装 Program Files 三者齐备（`SetWindowPos(HWND_TOPMOST)` 才自动升进 UIAccess 高带）：开发自签 + 本机受信任根（`installer/sign-local.ps1`），发版换 Certum 开源代码签名证书；uiAccess exe 不能 CreateProcess 拉起（报 740），装完 / 登录都走 ShellExecute（安装器完成页 `ShellExecAsOriginalUser` + `{commonstartup}` 启动快捷方式由 Explorer 拉起才授 uiAccess，故不用计划任务）。搜索页可能在候选窗创建后弹出并排到它前面，因此每次显示候选都用 `SetWindowPos(HWND_TOPMOST)` 重新升到当前置顶序列首位，并带 `SWP_NOACTIVATE` 保留应用焦点。候选窗每显示一页，Server 调 `Engine::note_displayed`（收窗传空）告知当前页——生词「看到轮次」据此推进、橙色标记满 `FRESH_UNTIL` 轮才毕业，对齐 macOS 壳的 `render`。 **系统界面宿主（开始屏幕 / 任务栏搜索 / Shell 浮层）改走 TSF 进程内候选窗**（`tsf/src/com/candidates/`）：这些宿主的 z-band 比普通顶层窗高，Server 的无 uiAccess 浮层会被盖住；DLL 按宿主进程名白名单判沉浸式 Shell（`immersive_host`，商店 / UWP 与普通桌面应用保留 Server 自绘），是就把候选窗建在 DLL 进程里、owner 设成宿主窗口继承 z-band，不再向 Server 报 `PositionCandidates`。DLL 里自带一套轻量 GDI 画法（`com/candidates/paint/`：协议帧先换成展示数据，再量尺寸、GDI 落笔到 32bpp DIB、`UpdateLayeredWindow` 贴上去），不链 `fengling-render`：这个 DLL 会被加载进每个应用进程，带上整套渲染库不划算；TSF 进程里也读不到用户主题目录（AppContainer 宿主尤其读不到），皮肤本来就画不出来。外观与 Server 窗口不必一致（系统字族 + 内置浅 / 深配色），选词、翻页、高亮、矩阵这些行为一致；字号 / 字重 / 倒排取 Server 下发的 `InputSettings`，摆位与 DPI 在 DLL 里算（`GetDpiForMonitor` + 工作区夹取）。落笔时记下命中区，点候选 / 译词经 `CandidateHit` 报回 Server，走与自绘窗点击同一条 `handle_click`；滚轮照样翻页。普通应用仍由 Server 自绘，行为不变。
   候选窗只在候选与译词的点击区域收鼠标（`WM_NCHITTEST` 回 `HTCLIENT`，其余 `HTTRANSPARENT` 穿透，`MA_NOACTIVATE` 不抢焦点，`ui/candidates/click.rs`）；
   点中的目标经工人通道交给 Router（`dispatch/key/click.rs`，与数字键 / 译词键同一套上屏），Server 写不了文档，上屏的字挂在焦点会话上，
   DLL 下一拍 `Poll` 随 `Update.commit` 取走、开编辑会话写进去（协议 v8 起；更老的 DLL 不收点击），赶在轮询前来的键把它接在结果前面。
-- **悬浮状态条（Server 进程自绘，可拖动 / 记位置）**：桌面上常驻的小浮窗，显示当前中 / 英，与任务栏的中 / 英指示器（语言栏按钮）并存。跟候选窗**同一条 UI 线程**、复用同一套分层窗口合成器（`server/src/ui/layered/`：圆角背景 + 四周柔和阴影，从候选窗的 `surface.rs` 抽出来两边共用）与主题（字体 / 配色 / DPI / 深浅）；自己一个窗口类与窗口过程（`server/src/ui/status/`）：三格 `[中 / 英][，。/ ,.][⚙]`：按下鼠标先 `DragDetect`，挪出阈值就交给系统移动循环（`WM_NCLBUTTONDOWN` + `HTCAPTION`，结束时 `WM_EXITSIZEMOVE` 报新位置），没挪就是点击、按 x 落进哪格；`WM_MOUSEACTIVATE` 回 `MA_NOACTIVATE` 点它不抢应用焦点；窗口过程按 HWND 从 thread_local 表查到对象。点格 / 拖动结束经 `StatusEvent`（`dispatch/status/`）投回工人线程（工人循环收的是 `ipc::Work`：DLL 消息或状态条事件），Router 写回配置（`[status_bar] x/y`、`[general] full_width_punctuation`，热加载再读回）；齿轮由 UI 线程直接起设置程序。中英模式全局一份、存在 Server（见上文「中英模式」）：DLL 里用户切了用 `ModeChanged` 报来，状态条上点「中 / 英」直接改 Server 那份，各 DLL 激活、得到焦点时和轮询定时器（没组句、本线程前台时每几拍）用 `SyncMode` 取走跟上；有 DLL 来取模式就说明青简是当前输入法，状态条据此显示。会话号用线程 id（`com::session_id`）——TSF 的 client id 各进程都是同样那几个值，拿它当会话号会撞。前台线程没连着 Server 时（登录后 Server 起得比第一个应用晚、Server 重启过）轮询那一拍顺带补连，连上报一次当前模式（重启过的 Server 不知道）。状态条**常驻桌面**，只跟「当前输入法是不是青简」走：第一次 `ModeChanged` 显示，DLL 挂 `ITfInputProcessorProfileActivationSink`（`com/profile.rs`）在别的 TIP 或键盘布局被激活时用一条临时连接发 `ImeSwitched` 收起（`ITfActiveLanguageProfileNotifySink` 跨语言切到纯键盘布局不报，所以不用它）（此时自己已被停用、会话连接已关），应用退出（`CloseSession`）不收。双拼方案 Server 从自己的 `[general] shuangpin` 配置知道，不必带。开关与记住的位置在 `[status_bar]`（`enabled` / `x` / `y`），热加载即时生效；uiAccess 高 z-band 与候选窗同进程天然继承。画法沿用本项目已有的 GDI 分层窗那套，保持视觉语言一致，并记住位置。
-- **帧编解码**：长度前缀 JSON 帧的 `read_message` / `write_message` 与缺省管道名放在 `qingjian-platform::protocol`，Server 与 DLL 共用（DLL 不必依赖整个 Server 库）。
-- **TSF DLL**：`apps/windows/tsf`（package `qingjian-windows-tsf`，`cdylib`，产物 `qingjian_tsf.dll`，依赖官方 `windows` crate 的 COM `implement` 宏）。「引擎层」不是 Engine 而是连 Server 的**管道客户端** `EngineClient`（平台无关、可端到端测）；
+- **悬浮状态条（Server 进程自绘，可拖动 / 记位置）**：桌面上常驻的小浮窗，显示当前中 / 英，与任务栏的中 / 英指示器（语言栏按钮）并存。跟候选窗**同一条 UI 线程**、复用同一套分层窗口合成器（`server/src/ui/layered/`：圆角背景 + 四周柔和阴影，从候选窗的 `surface.rs` 抽出来两边共用）与主题（字体 / 配色 / DPI / 深浅）；自己一个窗口类与窗口过程（`server/src/ui/status/`）：三格 `[中 / 英][，。/ ,.][⚙]`：按下鼠标先 `DragDetect`，挪出阈值就交给系统移动循环（`WM_NCLBUTTONDOWN` + `HTCAPTION`，结束时 `WM_EXITSIZEMOVE` 报新位置），没挪就是点击、按 x 落进哪格；`WM_MOUSEACTIVATE` 回 `MA_NOACTIVATE` 点它不抢应用焦点；窗口过程按 HWND 从 thread_local 表查到对象。点格 / 拖动结束经 `StatusEvent`（`dispatch/status/`）投回工人线程（工人循环收的是 `ipc::Work`：DLL 消息或状态条事件），Router 写回配置（`[status_bar] x/y`、`[general] full_width_punctuation`，热加载再读回）；齿轮由 UI 线程直接起设置程序。中英模式全局一份、存在 Server（见上文「中英模式」）：DLL 里用户切了用 `ModeChanged` 报来，状态条上点「中 / 英」直接改 Server 那份，各 DLL 激活、得到焦点时和轮询定时器（没组句、本线程前台时每几拍）用 `SyncMode` 取走跟上；有 DLL 来取模式就说明风铃是当前输入法，状态条据此显示。会话号用线程 id（`com::session_id`）——TSF 的 client id 各进程都是同样那几个值，拿它当会话号会撞。前台线程没连着 Server 时（登录后 Server 起得比第一个应用晚、Server 重启过）轮询那一拍顺带补连，连上报一次当前模式（重启过的 Server 不知道）。状态条**常驻桌面**，只跟「当前输入法是不是风铃」走：第一次 `ModeChanged` 显示，DLL 挂 `ITfInputProcessorProfileActivationSink`（`com/profile.rs`）在别的 TIP 或键盘布局被激活时用一条临时连接发 `ImeSwitched` 收起（`ITfActiveLanguageProfileNotifySink` 跨语言切到纯键盘布局不报，所以不用它）（此时自己已被停用、会话连接已关），应用退出（`CloseSession`）不收。双拼方案 Server 从自己的 `[general] shuangpin` 配置知道，不必带。开关与记住的位置在 `[status_bar]`（`enabled` / `x` / `y`），热加载即时生效；uiAccess 高 z-band 与候选窗同进程天然继承。画法沿用本项目已有的 GDI 分层窗那套，保持视觉语言一致，并记住位置。
+- **帧编解码**：长度前缀 JSON 帧的 `read_message` / `write_message` 与缺省管道名放在 `fengling-platform::protocol`，Server 与 DLL 共用（DLL 不必依赖整个 Server 库）。
+- **TSF DLL**：`apps/windows/tsf`（package `fengling-windows-tsf`，`cdylib`，产物 `fengling_tsf.dll`，依赖官方 `windows` crate 的 COM `implement` 宏）。「引擎层」不是 Engine 而是连 Server 的**管道客户端** `EngineClient`（平台无关、可端到端测）；
   连不上 Server 时 DLL 自己把它拉起来（`com/service/launch.rs`）：Server 只在登录时由「启动」文件夹的快捷方式拉起，中途挂了以前只能等下次登录、期间静默吞键。
-  用 `ShellExecuteW`（`uiAccess=true` 的 exe 用 `CreateProcess` 报 740），与 DLL 同目录的 `qingjian-server.exe`；
-  进程内 5 秒冷却 + 跨进程命名互斥体（`Local\QingjianServerLaunch`）保证多个应用同时发现 Server 不在时只起一个。
+  用 `ShellExecuteW`（`uiAccess=true` 的 exe 用 `CreateProcess` 报 740），与 DLL 同目录的 `fengling-server.exe`；
+  进程内 5 秒冷却 + 跨进程命名互斥体（`Local\FenglingServerLaunch`）保证多个应用同时发现 Server 不在时只起一个。
   COM 层：`DllGetClassObject` → `IClassFactory` → `#[implement(ITfTextInputProcessor, ITfKeyEventSink, ITfDisplayAttributeProvider)]` → `Activate` 挂击键 sink + 登记翻译保留键 + 语言栏中英按钮 + 连管道 → `OnKeyDown` 转发按键、经异步编辑会话（`TF_ES_READWRITE`，不带 SYNC）写组句 / 上屏；`DllRegisterServer` 写 InprocServer32 并经 `ITfInputProcessorProfiles` / `ITfCategoryMgr` 注册文本服务与各能力类别。
   组句拼音的**内联下划线**（对应 macOS marked text 下划线）走 TSF 显示属性协议（`com/display_attribute/`）：注册 `GUID_TFCAT_DISPLAYATTRIBUTEPROVIDER` 类别 + 一个自定义显示属性 GUID（细实线、`TF_ATTR_INPUT`），
   `ITfDisplayAttributeProvider`（实现在 TextService 上）把 GUID 对应的 `TF_DISPLAYATTRIBUTE` 交给系统；收键写组句时用 `ITfCategoryMgr::RegisterGUID` 把 GUID 换成 atom，`SetValue` 进组句范围的 `GUID_PROP_ATTRIBUTE` 属性，宿主据此在拼音底下画线。
-  收键与运行细节记进 `%LOCALAPPDATA%\Qingjian\logs\tsf.<日期>.log`（与 Server / 设置程序同目录，按天一个文件、留 7 天；多进程追加同一文件）。这份日志跟随 Server 下发的 `[general] log_level = "debug"` 热开关（`InputSettings::tsf_log`），缺省 `info` 下不落盘；开启后也不记用户打的内容（可打印键只记类别、拼音与上屏文字只记长度、功能键才记键码，`com::log::key_label`），且在私密 / 密码上下文静音；候选窗口不再由 DLL 自绘（已搬到 Server 进程，见上「候选窗口」），DLL 侧只做 preedit 内联 + 上报光标矩形；云联想已接。
-- **交叉编译验证**：`qingjian-core` / `-dictionary` / `-format` / `-lm` / `-platform` / `apps/windows/{server,tsf}` 已能
-  `cargo check --target x86_64-pc-windows-gnu` 通过（借此修掉 `qingjian-format` 里 unix 专有的 `Mmap::advise` 未 `cfg` 的移植 bug）；
-  本机只 `check`，真正编译在 Windows 机器上做（`qingjian-neural` 的 candle 后端在 Windows 走 CPU，已接进 Server，见下「本地整句模型」）。
-- **本地整句模型（Server 进程，与 macOS 的 `host/model/mod.rs` 对齐）**：`server/src/dispatch/rescore/`。启动时 `find_model` 找 `%LOCALAPPDATA%\Qingjian\downloads\models\hanzhang-tongbian\`（设置里下载的）与随包 `data\models\hanzhang-tongbian\`（安装包不带，开发时用）；选的模型没下载就不用模型，不再回退。接受 `.qjm` 单文件或三件套目录；`[model] enabled` 开着就起线程加载并预热（`ModelLoader`），下一次按键 / tick 接上 `set_async_sentence_scorer`。
+  收键与运行细节记进 `%LOCALAPPDATA%\Fengling\logs\tsf.<日期>.log`（与 Server / 设置程序同目录，按天一个文件、留 7 天；多进程追加同一文件）。这份日志跟随 Server 下发的 `[general] log_level = "debug"` 热开关（`InputSettings::tsf_log`），缺省 `info` 下不落盘；开启后也不记用户打的内容（可打印键只记类别、拼音与上屏文字只记长度、功能键才记键码，`com::log::key_label`），且在私密 / 密码上下文静音；候选窗口不再由 DLL 自绘（已搬到 Server 进程，见上「候选窗口」），DLL 侧只做 preedit 内联 + 上报光标矩形；云联想已接。
+- **交叉编译验证**：`fengling-core` / `-dictionary` / `-format` / `-lm` / `-platform` / `apps/windows/{server,tsf}` 已能
+  `cargo check --target x86_64-pc-windows-gnu` 通过（借此修掉 `fengling-format` 里 unix 专有的 `Mmap::advise` 未 `cfg` 的移植 bug）；
+  本机只 `check`，真正编译在 Windows 机器上做（`fengling-neural` 的 candle 后端在 Windows 走 CPU，已接进 Server，见下「本地整句模型」）。
+- **本地整句模型（Server 进程，与 macOS 的 `host/model/mod.rs` 对齐）**：`server/src/dispatch/rescore/`。启动时 `find_model` 找 `%LOCALAPPDATA%\Fengling\downloads\models\hanzhang-tongbian\`（设置里下载的）与随包 `data\models\hanzhang-tongbian\`（安装包不带，开发时用）；选的模型没下载就不用模型，不再回退。接受 `.qjm` 单文件或三件套目录；`[model] enabled` 开着就起线程加载并预热（`ModelLoader`），下一次按键 / tick 接上 `set_async_sentence_scorer`。
   Server 没有定时器：缓冲变化后 `schedule_rescoring` 起防抖，工人循环 `recv_timeout(router.next_tick())` 按 `RescoreState` 的节拍醒来（防抖 30 ms → `request_rescoring`；后台线程交了结果经 `Engine::set_rescoring_wake` 往工人循环投 `Work::Wake` 马上收，另有 20 ms 一次的 `poll_rescoring` 兜底，最多等 2 s），DLL 组句期间每 80 ms 的 `Poll` 也顺带 `tick`。分到了重查一次、重建候选布局（云端词与整句补全留着）、由 Server 自绘的候选窗直接重画，DLL 下一次 `Poll` 拿到新帧更新内联 preedit；翻过页 / 动过高亮不动。热加载 `[model]` 变了才重载 / 卸载。
   前文：DLL 在**起组句的那次读写编辑会话**里顺手读选区起点前 64 个 UTF-16 单元（`com/edit/surrounding.rs::text_before_caret`，拼音还没插进去、不用再开一次会话），随 `ClientMessage::Surrounding` 单向送来。**密码框与私密输入**（2026-09-12 查了微软文档 / SampleIME / Chromium 源码后定）：
   TSF 规定键盘类 TIP 必须看上下文的 `GUID_COMPARTMENT_KEYBOARD_DISABLED`（微软文档明说密码框应禁用文本服务、`IS_PASSWORD` 只是标注不提供保护；Chromium 给密码框的上下文设的就是它），
   DLL 在 `OnTestKeyDown` / `OnKeyDown` / 保留键里始终先查它（连同 `EMPTYCONTEXT`，`com/context.rs`），非零即清掉本地残留组句态并放行、不组句（按键不记日志，只在标记变化时记一行是哪个标记）——与 macOS 的 Secure Input 同一语义；
   输入范围（`GUID_PROP_INPUTSCOPE`）只在起组句那次编辑会话里读一次（`com/edit/surrounding.rs::input_context`）：含 `IS_PRIVATE` / 密码 / PIN 之一算**私密**——Chromium 源码里密码框与不学习的输入框映射成 `IS_PRIVATE`（含义「别学」；2026-09-12 box 实测 Edge InPrivate 的网页文本框报的仍是 `IS_SEARCH`，`IS_PRIVATE` 只在密码框见过，这条是兜底）——私密时不读前文，并随 `ClientMessage::Privacy` 告诉 Server（客户端只在变了时发；记事本等不支持该属性的应用 `GetValue` 失败按不私密）。
-  Server 按会话记 `private`、焦点切换时重设，Core `Engine::set_private`：学习器与输入日志外面各套一层 `Muted*`（写吞掉、读照常，排序不变），联想 / 翻译 / 释义兜底不发。协议版本见 `qingjian-platform::protocol::PROTOCOL_VERSION`。
+  Server 按会话记 `private`、焦点切换时重设，Core `Engine::set_private`：学习器与输入日志外面各套一层 `Muted*`（写吞掉、读照常，排序不变），联想 / 翻译 / 释义兜底不发。协议版本见 `fengling-platform::protocol::PROTOCOL_VERSION`。
 - **版本与发布**：各平台壳版本号独立（见 `docs/notes/release.md`）；`apps/windows/server/Cargo.toml` 写死自己的 `version`，
-  发布标签见 `docs/notes/release.md`（0.1.4 起三个平台共用 `v<版本>`）。`qingjian-windows-tsf` 是同一 Windows 产品的另一半（各自 `Cargo.toml` 记版本；两个 package 同放 `apps/windows/` 下，是一个产品的两个产物——不合成一个 crate，因为 DLL 不能带 Engine 的依赖树）。
+  发布标签见 `docs/notes/release.md`（0.1.4 起三个平台共用 `v<版本>`）。`fengling-windows-tsf` 是同一 Windows 产品的另一半（各自 `Cargo.toml` 记版本；两个 package 同放 `apps/windows/` 下，是一个产品的两个产物——不合成一个 crate，因为 DLL 不能带 Engine 的依赖树）。
 
 ### Linux：Fcitx5 / IBus（2026-09-15 定，PR #90 在做）
 
-- 与 Windows 同构：Core 跑在独立的 Rust Server 进程（Unix socket，复用 `qingjian-platform` 的协议），壳只转发按键、上屏与光标位置。
+- 与 Windows 同构：Core 跑在独立的 Rust Server 进程（Unix socket，复用 `fengling-platform` 的协议），壳只转发按键、上屏与光标位置。
   词库、语言模型、神经模型、渲染器和字体都在 Server 里，不进 Fcitx5 这个所有输入法共用的进程；Server 崩了不带倒 Fcitx5。
 - Fcitx5 壳是一层薄 C++ 插件（addon ABI 是 C++ 虚类，纯 Rust 做不了），只做转发，判断都在 Server。
 - 候选窗自绘：Server 出位图并自己开窗（X11 / XWayland 先行），插件只报光标矩形与焦点。

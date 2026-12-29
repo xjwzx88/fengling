@@ -7,18 +7,18 @@
 
 长版与理由见 [design/architecture.md](design/architecture.md)。
 
-- **依赖方向由 CI 断言，不靠人记。** `deny.toml` 的 `[[bans.deny]] + wrappers` 点名了「哪些包可以直接依赖某个 crate」，`cargo deny check bans` 会发现越界的依赖（UI 引擎不认识青简概念、渲染层不拿引擎、Core 不碰平台层与更新层）。要新增一条边，先改 `deny.toml` 与 [design/architecture.md](design/architecture.md) 那一节。
+- **依赖方向由 CI 断言，不靠人记。** `deny.toml` 的 `[[bans.deny]] + wrappers` 点名了「哪些包可以直接依赖某个 crate」，`cargo deny check bans` 会发现越界的依赖（UI 引擎不认识风铃概念、渲染层不拿引擎、Core 不碰平台层与更新层）。要新增一条边，先改 `deny.toml` 与 [design/architecture.md](design/architecture.md) 那一节。
   本地确认这条门禁真的会红（改完 `deny.toml` 时做一次就够）：
 
   ```bash
   cargo install cargo-deny --version 0.20.2 --locked   # 与 CI 同一版本
   cargo deny check bans                               # 应 ok，且没有 unused-wrapper 噪音
-  # 故意加一条不该有的依赖，例如给 crates/bamboo-slip/Cargo.toml 加 qingjian-core，再跑一次：
-  #   error[banned]: crate 'qingjian-core = 0.1.1' is explicitly banned
+  # 故意加一条不该有的依赖，例如给 crates/bamboo-slip/Cargo.toml 加 fengling-core，再跑一次：
+  #   error[banned]: crate 'fengling-core = 0.1.1' is explicitly banned
   # 验完删掉那条依赖，再跑一次确认回到 ok。
   ```
 
-- **Core 与平台层严格解耦。** `qingjian-core` 及其兄弟 crate 必须平台无关：词库、拼音解析、候选生成、排序、学习、翻译、文本变换全部属于 Core。
+- **Core 与平台层严格解耦。** `fengling-core` 及其兄弟 crate 必须平台无关：词库、拼音解析、候选生成、排序、学习、翻译、文本变换全部属于 Core。
   平台层（IMK / TSF / IBus-Fcitx）只做两件事：把系统输入事件翻译成 Core 的输入，把 Core 返回的帧画到候选窗口。
   **平台层里不允许出现排序逻辑、词库访问、翻译调用或文本变换。** 判断标准：把 IMK 换成 TSF，不应该需要改 Core 的任何一行。
 - **一个候选词只显示一种辅助语言。** 用户配置 Primary Language + 单个 Learning Language。不要设计成 `translations: Vec<Translation>` 或
@@ -72,7 +72,7 @@
 ## 提交信息
 
 - [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)：第一行 `<类型>(<范围>): <说明>`，类型与范围英文小写，说明用中文，例如
-  `fix(core): 修自绘输入框吞数字`、`feat(windows): 三进程日志统一到 %LOCALAPPDATA%\Qingjian\logs`、`docs(changelog): 补 0.1.3 条目`。
+  `fix(core): 修自绘输入框吞数字`、`feat(windows): 三进程日志统一到 %LOCALAPPDATA%\Fengling\logs`、`docs(changelog): 补 0.1.3 条目`。
   - 类型：`feat` 新功能 / `fix` 修 bug / `docs` 只改文档 / `refactor` 不改行为的整理 / `perf` 性能 / `test` 只改测试 /
     `build` 打包与构建脚本 / `ci` 工作流 / `chore` 版本号、依赖、仓库杂务 / `style` 只改格式 / `revert` 还原。
   - 范围：crate 或壳的名字——`core` `platform` `render` `dictionary` `translate` `learning` `predict` `lm` `neural` `format` `cli`
@@ -91,9 +91,9 @@
 ## 提交前检查
 
 - 钩子：`.githooks/pre-commit`（禁装饰性分隔注释 + 文件长度 + fmt + clippy）、`.githooks/commit-msg`（提交信息格式）、`.githooks/pre-push`（全 workspace 测试）；`git config core.hooksPath .githooks` 启用一次。
-  两个跑编译的钩子按 `uname` 划平台范围：**非 Apple 平台排除 `qingjian-macos`**（IMK 壳依赖 objc2，在别的平台上是硬 `compile_error!`，
+  两个跑编译的钩子按 `uname` 划平台范围：**非 Apple 平台排除 `fengling-macos`**（IMK 壳依赖 objc2，在别的平台上是硬 `compile_error!`，
   排除不掉就整条命令失败），与 [ci.yml](../.github/workflows/ci.yml) 里 core / macos / windows 三个 Rust job 的划分一致；Server 的 uiAccess 缺省不带
-  （没签名的 exe 带 uiAccess=true 起不来，os error 740），只有 `build.ps1 -Sign` 设 `QINGJIAN_UIACCESS=1` 打开。
+  （没签名的 exe 带 uiAccess=true 起不来，os error 740），只有 `build.ps1 -Sign` 设 `FENGLING_UIACCESS=1` 打开。
 - **在 Linux / Windows 上改 macOS 壳**：排除之后等于盲改，编译错误要到 CI 才看得到。
   `rustup target add aarch64-apple-darwin` 一次，之后 pre-commit 在「这次提交碰了 `apps/macos/`、`crates/` 或依赖」时
   会对 darwin 目标跑一遍 clippy（只做类型检查、不链接，与 CI 的 macOS job 同一道门；第一次约半分钟，之后一两秒）；
@@ -105,7 +105,7 @@
 
 - CI 七个 job，全部 `--locked`：`core`（Linux 全量：fmt / 文件长度 / 文档 / clippy / rustdoc / test / 两个 Fcitx 壳 / 安装脚本，外加 Android 那条 rustls TLS 路径的 lint 与测试）、
   `release`（release profile 下的 clippy）、`shellcheck`、`macos`（IMK 壳）、`linux-22_04`（最老受支持发行版）、`android`（debug APK）、
-  `windows`（Windows 五个 crate（含青简剪贴板）+ `qingjian-platform` + 32 位 DLL）。Dependabot 升 actions。
+  `windows`（Windows 五个 crate（含风铃剪贴板）+ `fengling-platform` + 32 位 DLL）。Dependabot 升 actions。
 - 依赖方向由 `cargo deny check bans` 守着（规则写在 `deny.toml` 的 `[[bans.deny]] + wrappers`，只读清单，不编译）。
 - 依赖门禁分两处，同一份豁免清单：`cargo deny check` 在 `core` job 里当**合并门禁**（每个 PR 查许可证 / 来源 / 重复版本 / RustSec 漏洞 / yanked），
   `audit.yml` 的 `audit-check` 每周一次定时查漏洞并开 issue（没人提 PR 时也能发现新披露的）。两处的 `RUSTSEC-*` 清单由 CI 机械校验必须一致。
@@ -129,4 +129,4 @@
     每段录屏开头先打开设置的「关于」页，拍到版本号后面的提交短哈希，再切去录正式内容，整段不剪辑。录屏用的包要从已经推到 PR 上的提交打，「关于」页的哈希要能在 PR 的提交里找到（工作区有没提交的改动时哈希后面会带 `+`，这种包不算）；拿正式版录对照时，「关于」页显示的就是正式版本号。
     仓库里的打包脚本打开发版时都会把哈希写进去：macOS 的 `apps/macos/scripts/bundle.sh`、Windows 的 `apps/windows/installer/build.ps1`、Linux 的 `apps/linux/scripts/install.sh` 与 `package.sh`、Android 的 Gradle 构建，「关于」页显示成 `0.4.2-dev-1a2b3c4d5` 这样；直接 `cargo build` 出来的设置程序不带。
   - 不改行为的改动（日志、注释、文档）与有测试 / 回放兜底的 Core 逻辑不受此限。
-- `crates/qingjian-render`、`crates/bamboo-slip` 与 `crates/bamboo-slip-i18n` 是双许可（GPL-3.0-or-later 或商业许可，见各自目录的 `LICENSE.md`）。**向这几个目录提交改动，即表示你同意以 [MIT-0](https://opensource.org/license/mit-0) 许可你的这部分贡献**：版权仍归你，你也可以照常以任何许可在别处使用它；这样维护者才能把它一起放进 GPL 与商业许可。贡献里有别人的代码或素材时，在 PR 里写清来源与许可。仓库其他部分的贡献只按 GPL-3.0-or-later。
+- `crates/fengling-render`、`crates/bamboo-slip` 与 `crates/bamboo-slip-i18n` 是双许可（GPL-3.0-or-later 或商业许可，见各自目录的 `LICENSE.md`）。**向这几个目录提交改动，即表示你同意以 [MIT-0](https://opensource.org/license/mit-0) 许可你的这部分贡献**：版权仍归你，你也可以照常以任何许可在别处使用它；这样维护者才能把它一起放进 GPL 与商业许可。贡献里有别人的代码或素材时，在 PR 里写清来源与许可。仓库其他部分的贡献只按 GPL-3.0-or-later。

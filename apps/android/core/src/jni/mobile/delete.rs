@@ -8,7 +8,7 @@ use super::with_handle;
 
 /// 宿主在 `PrepareBackspace` 时回传删除键按下前的光标前正文快照（null 表示清空）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetBeforeBackspace<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSetBeforeBackspace<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -30,7 +30,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetBefore
 
 /// 删除键下滑删整行：传入当前光标前正文，返回还需删除的后缀并在内部挂好「撤销」。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDeleteLine<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileApplyDeleteLine<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -52,7 +52,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDele
 
 /// 删除键快速左划删一词：传入当前光标前正文，返回还需删除的后缀并在内部挂好「撤销」。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDeleteWord<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileApplyDeleteWord<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -74,7 +74,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDele
 
 /// 删除键左拖在非组句态删一格：返回 null 表示删不动停循环，否则返回需删除的后缀（可能为空串代表首删已吞）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDeleteDragStep<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileApplyDeleteDragStep<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -101,7 +101,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileApplyDele
 
 /// 删除键左拖在非组句态松手结算：净删除非空时挂「撤销」并返回 true 表示候选条需重绘。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileFinishDeleteDrag<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileFinishDeleteDrag<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

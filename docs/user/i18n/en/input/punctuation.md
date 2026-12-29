@@ -27,22 +27,22 @@ Typing an opening bracket, quote or title mark also adds the closing one, with t
 - This covers brackets （） 【】 〔〕 ［］ ｛｝ 〖〗, corner quotes 「」 『』, title marks 《》 〈〉 ＜＞ and curly quotes “” ‘’ 〝〞; 「」 『』 in Japanese mode are closed too. On Android, tapping a paired mark in the symbol panel auto-closes it as well.
 - 成对符号自动补全 (Auto-close paired punctuation) in 设置 → 输入法切换 (Settings → Input Method Switching) is the master switch covering Chinese and Japanese modes; it's on by default on Windows and Android and off on macOS. 英文模式也补全 (Also in English mode) covers half-width ( ) [ ] { } and " in English mode and is off by default (disabled when the master switch is off): code editors and browser address bars already do this, and doing it twice leaves an extra mark. The single quote ' and < aren't paired (apostrophes in don't, comparison signs).
 - Available on macOS, Windows and Android for now.
-- On macOS you need to give Qingjian permission first, see [Permission for paired punctuation on macOS](#Permission-for-paired-punctuation-on-macOS); without it only the opening mark is inserted.
+- On macOS you need to give Fengling permission first, see [Permission for paired punctuation on macOS](#Permission-for-paired-punctuation-on-macOS); without it only the opening mark is inserted.
 
 ### Permission for paired punctuation on macOS
 
-After adding the closing mark, Qingjian presses ← for you to move the cursor back between the pair, so the system has to allow it to control other apps. The permission prompt appears when you turn on 成对符号自动补全 (Auto-close paired punctuation). To change it later, find Qingjian in System Settings.
+After adding the closing mark, Fengling presses ← for you to move the cursor back between the pair, so the system has to allow it to control other apps. The permission prompt appears when you turn on 成对符号自动补全 (Auto-close paired punctuation). To change it later, find Fengling in System Settings.
 
 On macOS 27.3 and later, go to System Settings → Privacy & Security → System & App Protection Override. There are two choices:
 
-| Option | Qingjian can control | Paired punctuation |
+| Option | Fengling can control | Paired punctuation |
 |---|---|---|
 | Override System Protections | Every app | Closed everywhere |
 | Choose Apps | Only the apps you add | Closed in those apps; other apps get just the opening mark |
 
 With Choose Apps, an app you add starts as Ask First. Change it to Always, or pairs won't be closed there.
 
-On earlier versions, turn on Qingjian under System Settings → Privacy & Security → Accessibility. It applies to every app.
+On earlier versions, turn on Fengling under System Settings → Privacy & Security → Accessibility. It applies to every app.
 
 ## Typing punctuation while typing pinyin
 
@@ -55,7 +55,7 @@ Either way:
 
 - `'` is the syllable separator (`xi'an`).
 - Symbols that don't turn full-width (`-` `/` `@`) always enter direct English input.
-- Typing an email: after `qingjian@` the candidates list full addresses at common providers (qq.com, 163.com, gmail.com…); type `g` and only gmail.com is left. Move the highlight onto an address with the arrow keys and press `Space`, or click it, to enter that address without a trailing space; `Enter` still enters what you typed.
+- Typing an email: after `fengling@` the candidates list full addresses at common providers (qq.com, 163.com, gmail.com…); type `g` and only gmail.com is left. Move the highlight onto an address with the arrow keys and press `Space`, or click it, to enter that address without a trailing space; `Enter` still enters what you typed.
 - To follow a candidate with half-width punctuation, switch to English mode first, or set Chinese punctuation to half-width.
 - If you've chosen a pair of punctuation keys as paging keys (such as `,` `.`), those two keys page while you type pinyin; see [Changing keys](../personalize/keys-settings.md#Paging-keys).
 
@@ -89,7 +89,7 @@ When one of the first few candidates has a matching emoji, kaomoji or symbol, it
 | `delta` (English candidate) | delta δ Δ |
 | `smile` in English mode | smile 🙂 😊 |
 
-After the same word they come in the order emoji, kaomoji, symbols. Each has its own limit: under emoji, 颜文字 (Kaomoji) and 符号 (Symbols) in 设置 → 候选 (Settings → Candidates), choose not to show them or to show at most 1–3 (by default 3 emoji and 1 each of kaomoji and symbols). On Android, choose under 输入 → 候选后面 (Input → After candidates) in the Qingjian app.
+After the same word they come in the order emoji, kaomoji, symbols. Each has its own limit: under emoji, 颜文字 (Kaomoji) and 符号 (Symbols) in 设置 → 候选 (Settings → Candidates), choose not to show them or to show at most 1–3 (by default 3 emoji and 1 each of kaomoji and symbols). On Android, choose under 输入 → 候选后面 (Input → After candidates) in the Fengling app.
 When you type just the reading of a number from one to ten (`yi`, `er`, `shi`), ① to ⑩ takes the ninth place, so the homophones in front of it stay where they are. It doesn't appear when the number itself isn't among the first eight, or on the nine-key keyboard. Turning symbols off turns this off too.
 
 Committing these candidates isn't recorded as a typing habit.

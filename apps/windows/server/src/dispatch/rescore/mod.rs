@@ -11,9 +11,9 @@ mod state;
 
 use std::time::Duration;
 
-use qingjian_core::CandidateLayout;
-use qingjian_platform::LocalModelConfig;
-use qingjian_platform::protocol::SessionId;
+use fengling_core::CandidateLayout;
+use fengling_platform::LocalModelConfig;
+use fengling_platform::protocol::SessionId;
 
 pub(crate) use self::loader::ModelLoader;
 use self::loader::{Loaded, LoadedModel};
@@ -124,7 +124,7 @@ impl Router {
     }
 
     /// 后台模型交了结果就调 `wake`（往工人循环投一条 [`crate::ipc::Work::Wake`]），收结果不必等轮询那一拍。
-    pub fn set_rescoring_wake(&self, wake: qingjian_core::Wake) {
+    pub fn set_rescoring_wake(&self, wake: fengling_core::Wake) {
         self.engine.set_rescoring_wake(Some(wake));
     }
 
@@ -179,7 +179,7 @@ impl Router {
 
     /// 防抖到点就发请求；在等结果就收一次，收到了重查并重画当前页。
     fn advance_rescoring(&mut self) {
-        if self.engine.composition().is_empty() || self.translation.is_some() {
+        if self.engine.composition().is_empty() {
             self.rescore.stop();
             return;
         }

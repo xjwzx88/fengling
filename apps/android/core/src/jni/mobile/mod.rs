@@ -1,10 +1,9 @@
-//! Android 全自绘移动端键盘的 JNI 出口（`qingjian-mobile` + `AndroidBitmap_lockPixels` 零拷贝直写）。
+//! Android 全自绘移动端键盘的 JNI 出口（`fengling-mobile` + `AndroidBitmap_lockPixels` 零拷贝直写）。
 //!
 //! 热路径（触摸、定时、脏矩形贴屏）全程零 JSON、零临时像素缓冲分配；每个出口均拦 panic。
 
 mod bench;
 mod bitmap;
-mod cloud;
 mod config;
 mod delete;
 mod frame;
@@ -13,7 +12,6 @@ mod lifecycle;
 mod overlays;
 mod panel;
 mod top_bar;
-mod voice;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
@@ -22,14 +20,14 @@ use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{JNI_TRUE, jboolean, jfloat, jint, jlong, jstring};
 use bamboo_slip::TouchPhase;
-use qingjian_mobile::KeyboardMode;
+use fengling_mobile::KeyboardMode;
 
 use crate::mobile_handle::MobileHandle;
 
 /// 运行 M2 实机基准测试（真实词库 + `AndroidBitmap_lockPixels` 零拷贝脏矩形贴屏），返回指标汇总文本。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileBench<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileBench<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     data_dir: JString<'local>,

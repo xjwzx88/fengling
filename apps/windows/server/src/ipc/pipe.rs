@@ -1,4 +1,4 @@
-//! 命名管道传输：在按用户与登录会话命名的管道上服务 DLL 客户端（名字与身份校验见 [`qingjian_platform::pipe`]），
+//! 命名管道传输：在按用户与登录会话命名的管道上服务 DLL 客户端（名字与身份校验见 [`fengling_platform::pipe`]），
 //! 字节模式，帧由协议 codec 切。
 //!
 //! 每个应用进程各开一条连接且失焦后连接仍在，所以不能串行服务（新聚焦的应用连不上会阻塞 UI 线程、
@@ -25,8 +25,8 @@ use windows::Win32::System::Pipes::{
 };
 use windows::core::{HRESULT, HSTRING};
 
-use qingjian_platform::pipe::{UserSid, client_is_same_user, legacy_pipe_sddl, pipe_sddl};
-use qingjian_platform::protocol::{ClientMessage, ServerMessage};
+use fengling_platform::pipe::{UserSid, client_is_same_user, legacy_pipe_sddl, pipe_sddl};
+use fengling_platform::protocol::{ClientMessage, ServerMessage};
 
 use super::limit::ConnectionLimit;
 use super::listener::Listener;
@@ -56,7 +56,7 @@ pub fn serve_pipe(
         Ok(first) => first,
         Err(error) if error.raw_os_error() == Some(ERROR_ACCESS_DENIED.0 as i32) => {
             return Err(io::Error::other(
-                "named pipe already exists (another qingjian-server, or another process holding the name), exiting",
+                "named pipe already exists (another fengling-server, or another process holding the name), exiting",
             ));
         }
         Err(error) => return Err(error),

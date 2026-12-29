@@ -27,7 +27,7 @@
 四字词能完整显示），不按视口里可见的几行实测，所以滚动、移动高亮时列宽不变；超出的候选截尾加「…」，高亮到它时网格下方的信息行给出完整文本和译文，
 页码在信息行末尾，信息行放不下的同样截断，不撑开窗口；信息行始终保留，在靠后的页展开时视口往上补齐 6 行。9 列时网格最宽约 756 pt。
 另有开关 `[general] grid_page_keys`（2026-10-29，#805，缺省关）：横排时翻页键也展开（换到下一行），给不想把手挪到方向键的人。它只管展开，回车、空格的作用不变。开关 `[general] grid_page_keys_by_row`（#846，缺省关）：矩阵已展开时，翻页键改为每次上下移动一行而不是一次翻一整屏（6 行）。
-第一版按视口实测列宽、单格 6 个字宽，滚一行窗口就跳一下，最宽能到 1100 pt。两条系统绘制路径（macOS 的 `view/matrix.rs`、Windows GDI 的 `candidates/view.rs`）同一套规则；青简渲染器（`qingjian-render` 的 `renderer/build/matrix.rs`）列宽与截尾相同，没有单独的信息行，高亮候选的译文由主题决定画不画，见 `docs/notes/crate-notes.md`。
+第一版按视口实测列宽、单格 6 个字宽，滚一行窗口就跳一下，最宽能到 1100 pt。两条系统绘制路径（macOS 的 `view/matrix.rs`、Windows GDI 的 `candidates/view.rs`）同一套规则；风铃渲染器（`fengling-render` 的 `renderer/build/matrix.rs`）列宽与截尾相同，没有单独的信息行，高亮候选的译文由主题决定画不画，见 `docs/notes/crate-notes.md`。
 
 横排时候选排成一行，只给高亮的那个在下面单独一行显示译文（每个都带译文会把窗口拉得很宽），页码在行尾：
 
@@ -110,14 +110,14 @@ collection behavior 是 CanJoinAllSpaces + FullScreenAuxiliary + Stationary。�
 | 修饰键 + 数字（⌥ / ⇧⌥ 上屏译词） | **只在组句中认**。不在组句时 ⇧4 就是普通的 `$`，走中文标点规则出 ￥（⇧1 ！、⇧6 ……、⇧9 ⇧0 （ ））；曾经在这里被截走后原样还给应用，全角转换就漏了 |
 | 按住 Shift 打的大写字母 | 进拼音缓冲区，与小写一样参与匹配（`⇧C` + `pan` → C盘），拼音行按敲的样子显示大写；原样上屏（回车 / 无候选）时还原大写。macOS 壳仍是「先把拼音原样上屏，再把这个大写字母交给应用」 |
 | ⌥ + 1–9 / ⇧⌥ + 1–9 | 上屏当前页第 N 个候选的**译词**而不是候选本身：⌥ 第一条，⇧⌥ 第二条（候选右侧有两个译词时）；日文不带注音；学习与拼音消耗同选了那个候选。没那条译词的候选吞掉按键不动。两组修饰键在配置 `[shortcut] translation` / `translation_second`（任意修饰键组合，偏好设置「快捷键」页点按钮录制），两组相同或为空整个退回缺省；说明里提醒避开 ⌃+数字（系统切桌面）和 ⌘+数字（应用切标签页）。控制器在 `handleEvent:client:` 里按键码认数字（修饰键会把数字变成 ¡™£），其余按键自己分发成 `handle_text` / `handle_command`。不能改用第二层协议 `inputText:key:modifiers:client:`：那会把回车、方向键当文本送来 |
-| 右键候选（或 ⌃ 点按） | **候选右键菜单**（0.3 起，取代原来的 ⇧ + 数字删候选，⇧ + 数字回到普通符号）：哪几项由平台层 `candidate_menu::actions` 按候选定，菜单本体是 bamboo-slip 的 `PopupMenu`，`qingjian-render` 的 `render_menu` 画成位图，壳只给一块不抢焦点的弹出窗、贴在鼠标处、管悬停与点击。**置顶**：`custom_phrase::pin` 给当前作用域（必须是合法输入码）加一条比同码短语都高的自定义短语（封顶 999，打平时挪到同码最前），写回配置；**取消置顶**删这条。**降权**：`Learner::demote` 记进 `user-demoted.tsv`（输入串、词、次数），查询排好后 `Engine::apply_demotions` 让它往后挪次数那么多格，自定义短语不参与；**取消降权**清掉。**删除**：自己造的词、云端选过的词（用户词）整个删掉；词库里的词清掉对它的全部学习，回到原来的排序（`Engine::forget` → `Learner::forget` / `forget_english`）；云联想候选另记进 `user-cloud-blocked.tsv`（`Learner::block_cloud`），云联想再给同一词句时滤掉。做完重新查一遍，结果那句话灰字显示在拼音行右侧，敲下一键就没了；菜单开着时 Esc 只关菜单，其他键关菜单后照常处理，候选窗重画或收起也关。Linux 的候选窗是 Fcitx 画的，暂无此菜单 |
+| 右键候选（或 ⌃ 点按） | **候选右键菜单**（0.3 起，取代原来的 ⇧ + 数字删候选，⇧ + 数字回到普通符号）：哪几项由平台层 `candidate_menu::actions` 按候选定，菜单本体是 bamboo-slip 的 `PopupMenu`，`fengling-render` 的 `render_menu` 画成位图，壳只给一块不抢焦点的弹出窗、贴在鼠标处、管悬停与点击。**置顶**：`custom_phrase::pin` 给当前作用域（必须是合法输入码）加一条比同码短语都高的自定义短语（封顶 999，打平时挪到同码最前），写回配置；**取消置顶**删这条。**降权**：`Learner::demote` 记进 `user-demoted.tsv`（输入串、词、次数），查询排好后 `Engine::apply_demotions` 让它往后挪次数那么多格，自定义短语不参与；**取消降权**清掉。**删除**：自己造的词、云端选过的词（用户词）整个删掉；词库里的词清掉对它的全部学习，回到原来的排序（`Engine::forget` → `Learner::forget` / `forget_english`）；云联想候选另记进 `user-cloud-blocked.tsv`（`Learner::block_cloud`），云联想再给同一词句时滤掉。做完重新查一遍，结果那句话灰字显示在拼音行右侧，敲下一键就没了；菜单开着时 Esc 只关菜单，其他键关菜单后照常处理，候选窗重画或收起也关。Linux 的候选窗是 Fcitx 画的，暂无此菜单 |
 | ⌃⌥T（可改） | **翻译选中的文字**：不在组句中、应用里有选区（≤ 500 字符）时，把选区交给云端翻译（`PredictionKind::Translate`，`Engine::request_translation`）：选区主要是汉字译成学习语言，有假名或拉丁字母不少于汉字就译成中文（Core `prediction::translation_target` 按字符统计定方向，提示词兜底「已是目标语言就译成中文」），候选窗口先显示「翻译中…」，译文到了作为唯一候选显示；回车 / 空格 / 1 用译文替换选区（`insertText:replacementRange:`），Esc 保留原文，其他键放弃并照常交给应用。云服务关着、密码框、应用不支持读选区（部分 Electron）时快捷键原样交回应用。快捷键在 `[shortcut] translate_selection`（修饰键 + 一个字母或数字，任意组合，偏好设置「快捷键」页录制；缺省 ⌃⌥T 避开了 ⌘T 这类应用常用键） |
 
 ### 整句转换（离线）
 
 最优切分至少两个音节、且最优路径不止一个词时，整句放在第一位（空格上屏的就是它），`CandidateKind::Sentence`：
 `jintiantianqihenhao` → 今天天气很好，`womenyiqiqukaifa` → 我们一起去开发。整段本身是词库里的词时不出整句。
-打分是静态 bigram（`qingjian-lm`）与个人 n-gram（二元 + 三元，看前两个词）插值。简拼位置照转（`jttqhh` → 今天天气很好，`wjdzjsg` → 我觉得自己是个），
+打分是静态 bigram（`fengling-lm`）与个人 n-gram（二元 + 三元，看前两个词）插值。简拼位置照转（`jttqhh` → 今天天气很好，`wjdzjsg` → 我觉得自己是个），
 每个简拼格子按前缀多留一些词、由语言模型挑读音；两字母简拼多半还是词（`sj` 时间），单词路径得分高就不出句子。
 全拼句子末尾未打完的音节至少两个字母才算进句子（`woxiangs` 多半是没打完的 shuo），前面已有简拼的句子末尾单字母就是一个音节（`wxq`）。
 有音节连单字都查不到（只能拿拼音占位）的不出句子；英文词的位置看 `Engine::chinese_first`（配置 `[general] chinese_first`，缺省关）：
@@ -141,8 +141,8 @@ collection behavior 是 CanJoinAllSpaces + FullScreenAuxiliary + Stationary。�
 并记进个人英文词表。回放（2026-09-08，4867 条）与改前持平：词 86.0% / 整句 89.3% / 英文 69.8%。
 只认句末，夹在中间的英文（`wozaidebugzhege`）要等词图上加英文边。
 
-**越用越像自己**：连续上屏的词（整句里的、或一个个选的）都记成「前词 → 后词」，同时记「前二词 前词 → 后词」；`qingjian` 里选过两次 青 + 简，
-再打 `qingjian` 整句就直接出 青简（个人转移压过静态模型里的 请见）。三元分辨二元混在一起的接续：「我想」后面选过几次 区，
+**越用越像自己**：连续上屏的词（整句里的、或一个个选的）都记成「前词 → 后词」，同时记「前二词 前词 → 后词」；`fengling` 里选过两次 青 + 简，
+再打 `fengling` 整句就直接出 风铃（个人转移压过静态模型里的 请见）。三元分辨二元混在一起的接续：「我想」后面选过几次 区，
 `woxiangqu` 就出 我想区，而「不想」后面照旧。标点、回车上屏拼音、切应用都断句，之后的词按句首记。
 **自动造词**：自己连着选出的两个词合起来词库里没有（不超过 4 个字），同一段拼音里连着选一次、或分两段打三次，
 就记成用户词（`user-words.tsv`），之后按词出、靠选择次数排前。
@@ -299,19 +299,19 @@ Core 按 `prediction::restates_question` 剔掉：与本地转出的问题相同
 |---|---|
 | 云联想（勾选） | 写 `[predict] enabled`。配置开了但 Predictor 没接上（多半是没密钥）时不打勾，标题改成「云联想（启用失败，见日志）」 |
 | 模糊音 ▸ 九条（勾选） | 写 `[fuzzy]` 对应键 |
-| 设置… | 打开设置程序（`Qingjian.app/Contents/Applications/QingjianSettings.app`，见 [settings.md](settings.md)）；包里没有时退回旧版偏好设置 |
+| 设置… | 打开设置程序（`Fengling.app/Contents/Applications/FenglingSettings.app`，见 [settings.md](settings.md)）；包里没有时退回旧版偏好设置 |
 | 旧版设置… | 打开下面这个原生偏好设置窗口，留一个版本作回退 |
-| 打开日志目录 | 访达打开 `~/Library/Logs/Qingjian/` |
+| 打开日志目录 | 访达打开 `~/Library/Logs/Fengling/` |
 | 有新版本 x.y.z…（查到新版才出现） | 打开下载页，见 [update.md](update.md) |
 | （配置文件有错误：…） | 只在配置解析失败时出现，灰显；此时沿用上一份能用的配置，不让输入法退出 |
-| 青简 0.1.0 | 版本，灰显 |
+| 风铃 0.1.0 | 版本，灰显 |
 
 旧版偏好设置窗口（原生 AppKit，兜底用；无「保存」按钮，改完立即写回并生效）是 **NSTabView 八页**（通用 / 候选窗口 / 快捷键 / 模糊音 / 词库 / 云服务 / 高级 / 关于），每页一列自上而下，窗口高度取最高的一页：
 「通用」（学习语言：只列打进包里有释义表的语言；每页候选数 1–10（调到 10 时数字键 `0` 选第 10 个）；双拼方案；英文模式候选开关与「终端 / 编辑器里不给」）、「候选窗口」（外观 跟随系统 / 浅色 / 深色；
 排布 竖排 / 横排；拼音显示 行内 + 窗口 / 只在行内 / 只在窗口）、「快捷键」（翻页键对与模式键仍是下拉预设；上屏第一 / 第二个译词的修饰键、翻译选中文字的组合键是**录制按钮**：
 点一下再按组合键，Esc 取消，`preferences/key_recorder.rs` 的 `KeyRecorder`，NSButton 子类接管 `mouseDown:` / `keyDown:`；
-页底「恢复默认快捷键」一键把翻页键、模式键、三个组合键写回缺省）、「模糊音」（九个勾选，三列摆）、「词库」（「导入词库…」走系统打开文件对话框，接受青简 TSV / Rime `.dict.yaml` / `.qj`，
-`qingjian_dictionary::import` 转成 `.qj` 放进用户目录 `dicts/`；下面列出每本附加词库：先是随包的 11 本领域词库（标「随包」，勾选写 `[dictionaries] domains`，
+页底「恢复默认快捷键」一键把翻页键、模式键、三个组合键写回缺省）、「模糊音」（九个勾选，三列摆）、「词库」（「导入词库…」走系统打开文件对话框，接受风铃 TSV / Rime `.dict.yaml` / `.qj`，
+`fengling_dictionary::import` 转成 `.qj` 放进用户目录 `dicts/`；下面列出每本附加词库：先是随包的 11 本领域词库（标「随包」，勾选写 `[dictionaries] domains`，
 缺省只勾成语，不能移除），再是导入的（勾选写 `disabled`，名字 · 条数 · 许可证，「移除」把文件挪到 `dicts/removed/` 不真删）；
 列表在 `sync` 时按 Host 给的 `DictionaryInfo` 重建，放在 NSScrollView 里全部列出、一屏 10 行超出可滚）、
 「云服务」（开关、云端词格数 0–4、接口地址、模型、API 密钥）、
@@ -325,7 +325,7 @@ Core 按 `prediction::restates_question` 剔掉：与本地转出的问题相同
 输入法进程是 `LSBackgroundOnly`，开窗前把激活策略切成 Accessory、关窗切回 Prohibited，否则文本框拿不到键盘焦点；
 开窗前还装一份只有「编辑」项的主菜单（永远不显示），否则文本框里 ⌘C / ⌘V / ⌘A 没有菜单快捷键可分发，密钥粘不进去。
 
-「关于」页：版本与构建号（`bundle.sh` 打包时把 git 短哈希与日期塞进环境变量 `QINGJIAN_BUILD`，编译期 `option_env!` 读，直接 `cargo build` 的显示「本地构建」）、
+「关于」页：版本与构建号（`bundle.sh` 打包时把 git 短哈希与日期塞进环境变量 `FENGLING_BUILD`，编译期 `option_env!` 读，直接 `cargo build` 的显示「本地构建」）、
 许可说明（与仓库 `LICENSE` 一致）、随包数据的来源与署名（第三方数据的许可证要求署名在分发物里可见，文案在 `preferences/about.rs`，改数据来源时与 `bundle.sh` 的 `pack` 署名一起改）、
 检查更新（开关、渠道、立即检查，见 [update.md](update.md)）、隐私说明（不上传任何数据；云联想 / 翻译发给用户自己在「云服务」页填的 AI 服务商，不经过作者）与反馈方式：「打开日志目录」「复制诊断信息」
 （版本、系统、加载的数据、抹掉密钥的配置原文、日志目录，写进剪贴板）。

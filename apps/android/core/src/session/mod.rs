@@ -1,24 +1,21 @@
 //! 一个输入法服务实例对应的输入会话：结构与重画在这里，操作按职责分在子模块。
 
 mod clipboard;
-mod cloud;
 mod contacts;
 mod dictionaries;
 mod display;
 mod follow_up;
 mod keys;
 mod options;
-mod prediction;
 mod scheme;
 mod swipe;
-mod voice;
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use qingjian_core::{
-    CandidateList, Engine, NoTranscriber, RomajiComposer, ShapeDecoder, SurroundingText,
-    SwipeDecoder, SwipeLexicon, TraditionalVariant, Transcriber, differs_from_lead,
+use fengling_core::{
+    CandidateList, Engine, ShapeDecoder, SwipeDecoder, SwipeLexicon, TraditionalVariant,
+    differs_from_lead,
 };
 
 use crate::frame::{Frame, FrameCandidate};
@@ -44,16 +41,10 @@ pub struct Session {
     /// 不在组句时候选条上的补全（邮箱后缀、算式结果）：上屏前删掉光标前几个字符、要上屏的文字，下标同帧里的候选；空即没在补全。
     completions: Vec<(usize, String)>,
 
-    /// 日语罗马音模式的缓冲区；`Some` 时敲键、选词都走它，不经拼音引擎（还没有日语词库，见 Core 的 `japanese`）。
-    kana: Option<RomajiComposer>,
-
-    /// 五笔码表的位置（随包数据里的 `wubi86.qj`）；切到五笔时才读。
-    code_table: PathBuf,
-
-    /// 随包数据目录，换学习语言时从这里装释义表。
+    /// 随包数据目录。
     data_dir: PathBuf,
 
-    /// 学习数据目录（个人释义表在这里）。
+    /// 学习数据目录。
     user_dir: PathBuf,
 
     /// 功能面板「繁体」开着时用的字形（键盘设置里选）。
@@ -61,15 +52,6 @@ pub struct Session {
 
     /// 挂着的附加词库，见 [`Self::sync_dictionaries`]。
     dictionaries: Vec<Mounted>,
-
-    /// 挂着的学习语言释义表文件，变了就重挂；不翻译时为 `None`。
-    glossary: Option<Mounted>,
-
-    /// 这段组句的光标前后文，发云联想时用；见 [`Self::set_surrounding`]。
-    surrounding: Option<SurroundingText>,
-
-    /// 插进候选的整句补全在第几个；选它走 `accept_prediction`。
-    sentence_at: Option<usize>,
 
     /// 上屏通讯录里的名字后给不给这个人的电话、邮箱（键盘设置里的开关）。
     contact_details: bool,
@@ -86,17 +68,11 @@ pub struct Session {
     /// 候选条上放着联想词时，刚上屏的那段文字；光标前的文字不再以它结尾、或有别的操作就清掉。
     after_commit: Option<String>,
 
-    /// 联想词在 `completions` 里从第几个开始；选到这之后的走 [`qingjian_core::Engine::commit_follow_up`]。
+    /// 联想词在 `completions` 里从第几个开始；选到这之后的走 [`fengling_core::Engine::commit_follow_up`]。
     follow_up_at: Option<usize>,
 
     /// 删除键上划刚清掉的文字，候选条上放着「撤销」；光标前又有字、或有别的操作就清掉。
     cleared: Option<String>,
-
-    /// 快捷翻译、常用语编辑这些工具框开着：打的字不进应用，不发云联想。
-    tools_open: bool,
-
-    /// Rust 侧的语音识别方（云端、离线模型）；系统识别器在壳里，不经这里。
-    transcriber: Box<dyn Transcriber>,
 
     /// 滑行轨迹的解码。
     swipe_decoder: Box<dyn SwipeDecoder>,
@@ -106,12 +82,16 @@ pub struct Session {
 
     /// 滑行解英文时比的词（英文词表），同样用到才建。
     swipe_english: OnceLock<SwipeLexicon>,
+
+    /// 本地纯 Rust SIMD 神经模型状态（缺省开，无模型时自动回退）。
+    local_model: fengling_mobile::LocalModelState,
 }
 
 impl Session {
-    pub fn new(engine: Engine, code_table: PathBuf, data_dir: PathBuf, user_dir: PathBuf) -> Self {
+    pub fn new(mut engine: Engine, data_dir: PathBuf, user_dir: PathBuf) -> Self {
+        let mut local_model = fengling_mobile::LocalModelState::default();
+        local_model.sync(true, &mut engine, Some(&data_dir), Some(&user_dir));
         Self {
-            code_table,
             data_dir,
             user_dir,
             engine,
@@ -121,13 +101,8 @@ impl Session {
             preedit_pinned: (0, 0),
             pinyin_choices: Vec::new(),
             completions: Vec::new(),
-            kana: None,
             traditional_variant: TraditionalVariant::Taiwan,
             dictionaries: Vec::new(),
-            glossary: None,
-            surrounding: None,
-            sentence_at: None,
-            tools_open: false,
             contact_details: false,
             after_contact: None,
             follow_ups: true,
@@ -135,16 +110,17 @@ impl Session {
             after_commit: None,
             follow_up_at: None,
             cleared: None,
-            transcriber: Box::new(NoTranscriber),
             swipe_decoder: Box::new(ShapeDecoder),
             swipe_pinyin: OnceLock::new(),
             swipe_english: OnceLock::new(),
+            local_model,
         }
     }
 
     /// 输入框换了或键盘收起：丢掉组句、断开上文、学习数据落盘。
     pub fn reset(&mut self) {
         self.engine.clear();
+        self.local_model.stop_rescoring();
         self.engine.break_chain();
         self.engine.note_displayed(std::iter::empty());
         self.engine.flush_learning();
@@ -152,19 +128,15 @@ impl Session {
         self.preedit.clear();
         self.preedit_cursor = 0;
         self.pinyin_choices.clear();
-        self.surrounding = None;
-        self.sentence_at = None;
         self.completions.clear();
         self.after_contact = None;
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
-        if let Some(kana) = &mut self.kana {
-            kana.clear();
-        }
     }
 
     fn refresh(&mut self, commit: String) -> Frame {
+        self.local_model.poll_loaded(&mut self.engine);
         self.pinyin_choices.clear();
         self.preedit_pinned = (0, 0);
         self.completions.clear();
@@ -172,28 +144,6 @@ impl Session {
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
-        if let Some(kana) = &self.kana {
-            self.preedit = kana.preedit();
-            self.preedit_cursor = self.preedit.chars().count();
-            let candidates = kana
-                .candidates()
-                .iter()
-                .map(|text| FrameCandidate::plain(text))
-                .collect();
-            self.candidates.items.clear();
-            return Frame {
-                commit,
-                replace: 0,
-                preedit: self.preedit.clone(),
-                preedit_cursor: self.preedit_cursor,
-                preedit_pinned: (0, 0),
-                notice: String::new(),
-                pinyin_choices: Vec::new(),
-                candidates,
-                expression: false,
-                single_chars: false,
-            };
-        }
         if self.engine.composition().is_empty() {
             self.candidates.items.clear();
             self.preedit.clear();
@@ -219,7 +169,6 @@ impl Session {
                 }
             }
         }
-        self.request_prediction();
         self.frame(commit)
     }
 

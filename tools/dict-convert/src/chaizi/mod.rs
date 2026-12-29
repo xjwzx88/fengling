@@ -1,4 +1,4 @@
-//! 拆字表：開放詞典網的拆字字典（简体 + 繁体，CC BY 3.0）+ 青简词库的单字读音与字频 + 繁简索引
+//! 拆字表：開放詞典網的拆字字典（简体 + 繁体，CC BY 3.0）+ 风铃词库的单字读音与字频 + 繁简索引
 //! → `chaizi.tsv`（`字\t读音\t拆法部件\t拆法读音\t来源`），数据在词库仓库 `official/chars/chaizi`，问字模式按部件读音找字用。
 //!
 //! 第 3 列是部件本身（`林` 写成 `木木`），Core 拿它查每个部件自己的笔顺，于是「部件读音与笔画混着打」能成立；
@@ -192,8 +192,8 @@ pub fn convert(options: &ChaiziOptions, out_dir: &Path) -> Result<Summary, Conve
     let mut out = BufWriter::new(std::fs::File::create(out_dir.join("chaizi.tsv"))?);
     writeln!(
         out,
-        "# 拆字表，由 qingjian-dict-convert chaizi 从 ../qingjian-dicts/official/upstream/chaizi（開放詞典網拆字字典，CC BY 3.0）\
-         与青简词库生成。字\t读音\t拆法部件\t拆法读音\t拆法来源（部件间 '，同一部件多读音用 ,；\
+        "# 拆字表，由 fengling-dict-convert chaizi 从 ../qingjian-dicts/official/upstream/chaizi（開放詞典網拆字字典，CC BY 3.0）\
+         与风铃词库生成。字\t读音\t拆法部件\t拆法读音\t拆法来源（部件间 '，同一部件多读音用 ,；\
          来源 jt 简体字典、ft 繁体字典，与拆法一一对应，简体设置下 ft 排在后面）"
     )?;
     let mut splits = 0;

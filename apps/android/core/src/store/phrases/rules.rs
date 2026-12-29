@@ -1,4 +1,4 @@
-//! 常用语编辑框要守的规则，与 `qingjian_learning::PhraseBook` 落盘时的一致。
+//! 常用语编辑框要守的规则，与 `fengling_learning::PhraseBook` 落盘时的一致。
 
 use serde::Serialize;
 

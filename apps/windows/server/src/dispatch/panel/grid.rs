@@ -1,6 +1,6 @@
 //! 面板里当前分类的格子：条目按每行几格排开，视口固定几行，高亮跟着方向键、滚轮与点击走。
 
-use qingjian_core::{Candidate, CandidateLayout, Cell, Grid};
+use fengling_core::{Candidate, CandidateLayout, Cell, Grid};
 
 use super::PanelCell;
 

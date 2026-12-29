@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
-    打青简剪贴板的独立安装包：release 构建 qingjian-clipboard.exe，再用 Inno Setup 编 clipboard.iss。
+    打风铃剪贴板的独立安装包：release 构建 fengling-clipboard.exe，再用 Inno Setup 编 clipboard.iss。
 .DESCRIPTION
     版本号读 apps\clipboard\Cargo.toml（-dev 版接 git 短哈希，工作区有改动加 +）；
-    成品在 target\installer\qingjian-clipboard-<版本>-windows-x86_64-setup.exe。找 ISCC 的顺序与输入法的 build.ps1 相同。
+    成品在 target\installer\fengling-clipboard-<版本>-windows-x86_64-setup.exe。找 ISCC 的顺序与输入法的 build.ps1 相同。
 .PARAMETER SkipBuild
     跳过 cargo build（只改了 .iss 时用）。
 #>
@@ -18,11 +18,11 @@ $Iss  = Join-Path $PSScriptRoot 'clipboard.iss'
 if (-not $SkipBuild) {
     Push-Location $Repo
     try {
-        cargo build --release --locked -p qingjian-clipboard-app
+        cargo build --release --locked -p fengling-clipboard-app
         if ($LASTEXITCODE -ne 0) { throw "cargo build 失败（退出码 $LASTEXITCODE）" }
     } finally { Pop-Location }
 }
-$exe = Join-Path $Repo 'target\release\qingjian-clipboard.exe'
+$exe = Join-Path $Repo 'target\release\fengling-clipboard.exe'
 if (-not (Test-Path $exe)) { throw "缺产物 $exe，先跑一次不带 -SkipBuild 的构建" }
 
 $verLine = Get-Content (Join-Path $Repo 'apps\clipboard\Cargo.toml') |
@@ -42,14 +42,14 @@ if ($Version.EndsWith('-dev')) {
 $VersionNumeric = $Version -replace '-.*$', ''
 Write-Host "版本 $Version" -ForegroundColor Cyan
 
-$iscc = $env:QINGJIAN_ISCC
+$iscc = $env:FENGLING_ISCC
 if (-not $iscc) {
     $iscc = @("${env:ProgramFiles}\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if (-not $iscc) { $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source }
-if (-not $iscc) { throw '找不到 ISCC.exe：装 Inno Setup 7 或用 QINGJIAN_ISCC 指定' }
+if (-not $iscc) { throw '找不到 ISCC.exe：装 Inno Setup 7 或用 FENGLING_ISCC 指定' }
 
 & $iscc "/DAppVersion=$Version" "/DAppVersionNumeric=$VersionNumeric" $Iss
 if ($LASTEXITCODE -ne 0) { throw "iscc 失败（退出码 $LASTEXITCODE）" }
-Write-Host "完成：$(Join-Path $Repo "target\installer\qingjian-clipboard-$Version-windows-x86_64-setup.exe")" -ForegroundColor Green
+Write-Host "完成：$(Join-Path $Repo "target\installer\fengling-clipboard-$Version-windows-x86_64-setup.exe")" -ForegroundColor Green

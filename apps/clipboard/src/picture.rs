@@ -1,7 +1,7 @@
 //! 图片的转换：系统剪贴板给的 RGBA 与存储用的 PNG、卡片用的缩略图互转。
 
 use bamboo_slip::tiny_skia::{ColorU8, FilterQuality, IntSize, Pixmap, PixmapPaint, Transform};
-use qingjian_clipboard::MAX_IMAGE_BYTES;
+use fengling_clipboard::MAX_IMAGE_BYTES;
 
 /// 缩略图的长边（像素）。
 const THUMBNAIL_SIDE: u32 = 640;
@@ -58,12 +58,6 @@ pub fn from_file(bytes: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     let (png, thumbnail) = encode(width, height, decoded.as_raw())?;
     let is_png = image::guess_format(bytes).ok() == Some(image::ImageFormat::Png);
     Some((if is_png { bytes.to_vec() } else { png }, thumbnail))
-}
-
-/// 转成 RGBA 的 PNG：调色板格式的图原样交给系统，写到剪贴板上有的程序读不了。
-#[cfg(target_os = "macos")]
-pub fn to_rgba_png(png: &[u8]) -> Option<Vec<u8>> {
-    Pixmap::decode_png(png).ok()?.encode_png().ok()
 }
 
 /// PNG 解回 `(宽, 高, RGBA)`，写回系统剪贴板用。

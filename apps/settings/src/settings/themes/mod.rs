@@ -13,8 +13,8 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use qingjian_render::{Theme, ThemeLibrary};
-use qingjian_update::Version;
+use fengling_render::{Theme, ThemeLibrary};
+use fengling_update::Version;
 
 use self::archive::{extract_entry, open, read_bounded, resolve_layout};
 use self::error::ImportError;
@@ -108,8 +108,8 @@ fn import_theme_archive(archive: &Path, themes_dir: &Path) -> Result<ImportedThe
         fs::write(&target, content).map_err(ImportError::Write)?;
     }
 
-    if let Some(required) = Theme::min_qingjian_in_dir(staging.path()) {
-        check_min_qingjian(&required, VERSION)?;
+    if let Some(required) = Theme::min_fengling_in_dir(staging.path()) {
+        check_min_fengling(&required, VERSION)?;
     }
     let theme = Theme::from_dir(staging.path(), false)
         .map_err(|error| ImportError::ThemeJson(error.to_string()))?;
@@ -127,12 +127,12 @@ fn import_theme_archive(archive: &Path, themes_dir: &Path) -> Result<ImportedThe
     Ok(ImportedTheme { id, name })
 }
 
-/// 主题写的最低版本（`meta.min_qingjian`）高于正在运行的青简时拒绝导入。
+/// 主题写的最低版本（`meta.min_fengling`）高于正在运行的风铃时拒绝导入。
 /// 只比主、次、补丁三段：`0.4.2-dev` 是 0.4.2 的开发版，已经有 0.4.2 的写法，算满足 `0.4.2`。
-fn check_min_qingjian(required: &str, running: &str) -> Result<(), ImportError> {
+fn check_min_fengling(required: &str, running: &str) -> Result<(), ImportError> {
     let wanted = Version::parse(required).ok_or_else(|| {
         ImportError::ThemeJson(format!(
-            "meta.min_qingjian {required:?} is not a version like 0.4.2"
+            "meta.min_fengling {required:?} is not a version like 0.4.2"
         ))
     })?;
     let release = running.split(['-', '+']).next().unwrap_or(running);

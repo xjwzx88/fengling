@@ -4,8 +4,8 @@ order: 5
 description: "Optional AI services, off by default: what they can do, how to turn them on and enter a provider, what gets sent, and costs and usage records."
 ---
 
-Qingjian's typing, dictionaries, learning and glosses all run on your device without going online. AI services are an optional extra, **off by default**, and you need to enter an AI provider yourself (such as DeepSeek).
-Data goes straight from your device to the provider you entered and never passes through Qingjian: Qingjian has no servers of its own.
+Fengling's typing, dictionaries, learning and glosses all run on your device without going online. AI services are an optional extra, **off by default**, and you need to enter an AI provider yourself (such as DeepSeek).
+Data goes straight from your device to the provider you entered and never passes through Fengling: Fengling has no servers of its own.
 
 ## What they can do
 

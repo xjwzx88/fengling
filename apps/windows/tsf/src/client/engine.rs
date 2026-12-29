@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
-use qingjian_platform::protocol::{
+use fengling_platform::protocol::{
     ClientMessage, Frame, IndicatorCommand, InputSettings, KeyEvent, PROTOCOL_VERSION, ScreenRect,
     ServerMessage, SessionId, read_message, write_message,
 };
@@ -171,7 +171,7 @@ impl<S: Read + Write> EngineClient<S> {
     /// 系统界面宿主里那扇进程内候选窗被点了：把目标报回 Server，选词 / 翻页仍走它那条链路。不回话。
     pub fn candidate_hit(
         &mut self,
-        hit: qingjian_platform::protocol::CandidateHit,
+        hit: fengling_platform::protocol::CandidateHit,
     ) -> Result<(), ClientError> {
         self.send(&ClientMessage::CandidateHit {
             session: self.session,
@@ -186,13 +186,11 @@ impl<S: Read + Write> EngineClient<S> {
         })? {
             ServerMessage::ModeSync {
                 english,
-                vietnamese,
                 input,
                 indicator,
                 ..
             } => Ok(ModeSyncReply {
                 english,
-                vietnamese,
                 input,
                 indicator,
             }),
@@ -201,11 +199,10 @@ impl<S: Read + Write> EngineClient<S> {
     }
 
     /// 把当前会话的中英模式推给 Server（悬浮状态条）。不回话。
-    pub fn mode_changed(&mut self, english: bool, vietnamese: bool) -> Result<(), ClientError> {
+    pub fn mode_changed(&mut self, english: bool) -> Result<(), ClientError> {
         self.send(&ClientMessage::ModeChanged {
             session: self.session,
             english,
-            vietnamese,
         })
     }
 

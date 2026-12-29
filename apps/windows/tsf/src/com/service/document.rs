@@ -1,7 +1,7 @@
 //! 往文档写字：按键结果经异步编辑会话写上屏文本 + 组句拼音行；失焦 / 停用 / 切模式时让 Server 交出缓冲区原样落定；
 //! 翻译选中文字时起只读会话读选区。
 
-use qingjian_platform::protocol::CaretEdit;
+use fengling_platform::protocol::CaretEdit;
 use windows::Win32::UI::TextServices::ITfContext;
 use windows::core::Ref;
 

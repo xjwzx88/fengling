@@ -1,9 +1,9 @@
 //! Tab 与分页的三端约定；直接注入整句补全状态，不接云服务。
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::{CustomPhrase, Engine, ModeKeys};
-use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_platform::AppsConfig;
-use qingjian_platform::protocol::{
+use fengling_core::{CustomPhrase, Engine, ModeKeys};
+use fengling_dictionary::{Dictionary, WordList};
+use fengling_platform::AppsConfig;
+use fengling_platform::protocol::{
     ClientMessage, Frame, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ServerMessage,
     SessionId,
 };
@@ -35,72 +35,6 @@ pub(super) fn router(size: usize) -> Router {
     router
 }
 
-#[test]
-fn vietnamese_mode_composes_with_conversion_and_raw_candidates() {
-    let mut router = router(9);
-    let session = SessionId(1);
-    let modifiers = KeyModifiers {
-        vietnamese_mode: true,
-        ..KeyModifiers::default()
-    };
-    for c in "tieengs".chars() {
-        let message = router.handle(ClientMessage::Key {
-            session,
-            event: KeyEvent::new(c.to_ascii_uppercase() as u32, Some(c), modifiers),
-        });
-        let Some(ServerMessage::KeyResult { frame, commit, .. }) = message else {
-            panic!("expected key result");
-        };
-        assert!(commit.is_none());
-        assert!(!frame.candidates.items.is_empty());
-    }
-    assert_eq!(
-        router
-            .current_frame()
-            .preedit
-            .iter()
-            .map(|segment| segment.text.as_str())
-            .collect::<String>(),
-        "tiếng"
-    );
-    assert_eq!(
-        router
-            .current_frame()
-            .candidates
-            .items
-            .iter()
-            .map(|candidate| candidate.text.as_str())
-            .collect::<Vec<_>>(),
-        vec!["tiếng", "tieengs"]
-    );
-    let message = router.handle(ClientMessage::Key {
-        session,
-        event: KeyEvent::new(0x20, Some(' '), modifiers),
-    });
-    let Some(ServerMessage::KeyResult { commit, frame, .. }) = message else {
-        panic!("expected key result");
-    };
-    assert!(commit.is_none());
-    assert_eq!(
-        frame
-            .preedit
-            .iter()
-            .map(|segment| segment.text.as_str())
-            .collect::<String>(),
-        "tiếng "
-    );
-    assert!(frame.candidates.items.is_empty());
-
-    let message = router.handle(ClientMessage::Key {
-        session,
-        event: KeyEvent::new(0x0D, Some('\r'), modifiers),
-    });
-    let Some(ServerMessage::KeyResult { commit, frame, .. }) = message else {
-        panic!("expected key result");
-    };
-    assert_eq!(commit.as_deref(), Some("tiếng "));
-    assert!(frame.is_empty());
-}
 pub(super) fn key(
     router: &mut Router,
     code: u32,
@@ -175,7 +109,7 @@ fn wheel_and_page_arrows_turn_pages_like_page_keys() {
     assert_eq!(router.self_drawn_frame().page, 1);
     router.handle_candidate_mouse(CandidateMouse::Page(5));
     assert_eq!(router.self_drawn_frame().page, 2);
-    router.handle_candidate_mouse(CandidateMouse::Click(qingjian_render::HitTarget::Page(-1)));
+    router.handle_candidate_mouse(CandidateMouse::Click(fengling_render::HitTarget::Page(-1)));
     let frame = router.self_drawn_frame();
     assert_eq!((frame.page, frame.highlight), (1, 0));
     let expected = frame.candidates.items[0].text.clone();

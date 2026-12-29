@@ -1,6 +1,6 @@
 //! 「获取更多主题」页与主题卡片右键菜单的消息。
 
-use qingjian_platform::LayoutMode;
+use fengling_platform::LayoutMode;
 
 use crate::i18n::tr;
 
@@ -37,7 +37,7 @@ pub enum ThemeMessage {
 
     CancelRemove,
 
-    /// 系统绘制时不生效，换成青简渲染器。
+    /// 系统绘制时不生效，换成风铃渲染器。
     UseRenderer,
 }
 

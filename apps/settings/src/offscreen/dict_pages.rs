@@ -3,14 +3,14 @@
 use std::time::Instant;
 
 use bamboo_slip::{FontLibrary, Key, Runner};
-use qingjian_download::dicts::DictIndex;
+use fengling_download::dicts::DictIndex;
 
 use crate::i18n::tr;
 use crate::page_id::PageId;
 use crate::settings::Settings;
 
 fn offers_link(name: &str, index: &str) -> bool {
-    let dir = std::env::temp_dir().join(format!("qingjian-dicts-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-dicts-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("dict-index.json"), index).unwrap();

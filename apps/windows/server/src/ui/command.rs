@@ -1,7 +1,7 @@
 //! 交给 UI 线程执行的命令。
 
-use qingjian_platform::protocol::{Frame, ScreenRect};
-use qingjian_render::Mode;
+use fengling_platform::protocol::{Frame, ScreenRect};
+use fengling_render::Mode;
 
 use crate::dispatch::{CandidateMenu, KeyHintView, PanelFrame, RenderSettings, StatusView};
 

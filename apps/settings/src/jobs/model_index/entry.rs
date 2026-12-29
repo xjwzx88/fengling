@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_download::Author;
-use qingjian_download::{Install, Item, Repo, Target};
-use qingjian_platform::LocalModel;
+use fengling_download::Author;
+use fengling_download::{Install, Item, Repo, Target};
+use fengling_platform::LocalModel;
 use serde::Deserialize;
 
 use crate::i18n::{tr, tr_args};
@@ -48,25 +48,12 @@ impl Engine {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Runtime {
-    /// safetensors 与 `.qjm`，candle 跑。
-    Candle,
-
-    /// ONNX Runtime 跑。
-    Onnx,
+    /// safetensors 与 `.qjm`，本仓统一用纯 Rust SIMD 推理（上游清单沿用 `"candle"` 标识）。
+    #[serde(rename = "candle")]
+    Safetensors,
 
     #[serde(other)]
     Unknown,
-}
-
-impl Engine {
-    /// 这台机器上这套代码用哪种包：Windows 的知意走 ONNX Runtime（GPU 用 DirectML），别的都走 candle（含章在 Windows 上也是）。
-    fn runtime(self) -> Runtime {
-        if cfg!(windows) && self == Self::Zhiyi {
-            Runtime::Onnx
-        } else {
-            Runtime::Candle
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -134,16 +121,9 @@ impl ModelEntry {
     }
 
     fn variant(&self) -> Option<&Variant> {
-        let preferred = self.engine.runtime();
         self.variants
             .iter()
-            .find(|variant| variant.runtime == preferred)
-            .or_else(|| {
-                // Windows 也支持直接跑纯 Rust safetensors 包；仅有 candle 变体的新代知意模型同样可供下载
-                (cfg!(windows) && self.engine == Engine::Zhiyi)
-                    .then(|| self.variants.iter().find(|v| v.runtime == Runtime::Candle))
-                    .flatten()
-            })
+            .find(|variant| variant.runtime == Runtime::Safetensors)
     }
 
     /// 这台机器要下的包有多大；需要更新输入法且暂无本机变体时回退首个变体的体积供展示。
@@ -200,7 +180,7 @@ impl ModelEntry {
         let Some(variant) = self.variant() else {
             return false;
         };
-        let tag_path = dir.join(qingjian_download::RELEASE_TAG_FILE);
+        let tag_path = dir.join(fengling_download::RELEASE_TAG_FILE);
         std::fs::read_to_string(tag_path)
             .map(|saved| saved.trim() != variant.tag)
             .unwrap_or(true)

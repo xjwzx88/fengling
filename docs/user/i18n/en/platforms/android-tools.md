@@ -1,7 +1,7 @@
 ---
 title: "Android: tools and AI"
 order: 4
-description: "Qingjian for Android: clipboard and saved phrases, quick translation, translating selected text, gloss filling and cloud suggestions."
+description: "Fengling for Android: clipboard and saved phrases, quick translation, translating selected text, gloss filling and cloud suggestions."
 ---
 
 ## Clipboard and saved phrases
@@ -15,8 +15,8 @@ description: "Qingjian for Android: clipboard and saved phrases, quick translati
 
 ## Setting up AI services
 
-Quick translation, translating selected text, filling in glosses and cloud suggestions all use AI services: in the Qingjian app, under 设置 → 云端大模型 (Settings → Cloud LLM), enter the API address, model and API key of an OpenAI-compatible service, and tap 测试连接 (Test connection) to check.
-The key is stored encrypted on the phone and can't be recovered after Qingjian is uninstalled. Using it incurs data usage and the provider's charges.
+Quick translation, translating selected text, filling in glosses and cloud suggestions all use AI services: in the Fengling app, under 设置 → 云端大模型 (Settings → Cloud LLM), enter the API address, model and API key of an OpenAI-compatible service, and tap 测试连接 (Test connection) to check.
+The key is stored encrypted on the phone and can't be recovered after Fengling is uninstalled. Using it incurs data usage and the provider's charges.
 
 ## Quick translation
 
@@ -25,7 +25,7 @@ Chinese is translated into your learning language, and other languages into Chin
 
 ## Translating selected text
 
-After selecting text in any app, tap 青简翻译 (Qingjian Translate) in the system's text selection menu (some systems put it under More); a translation card pops up at the bottom of the screen with the original on top and the translation below. Chinese is translated into your learning language, and other languages into Chinese; if the learning language is set to none, it's translated into English.
+After selecting text in any app, tap 风铃翻译 (Fengling Translate) in the system's text selection menu (some systems put it under More); a translation card pops up at the bottom of the screen with the original on top and the translation below. Chinese is translated into your learning language, and other languages into Chinese; if the learning language is set to none, it's translated into English.
 
 - 复制 (Copy): puts the translation on the clipboard.
 - 替换 (Replace): replaces the selected text with the translation. Only shown in editable input fields.
@@ -41,7 +41,7 @@ Only the word itself is sent. Off by default, and can't be turned on until AI se
 
 ## Cloud suggestions and sentence completion
 
-With 云联想与整句补全 (Cloud suggestions and sentence completion) on under 云端大模型 (Cloud LLM), pause briefly while typing pinyin and Qingjian sends the pinyin and a short piece of text around the cursor to AI; the words and sentences it returns come after the first candidate, marked with a small cloud and shown in cyan, including when all candidates are expanded. Tap a sentence to commit it.
+With 云联想与整句补全 (Cloud suggestions and sentence completion) on under 云端大模型 (Cloud LLM), pause briefly while typing pinyin and Fengling sends the pinyin and a short piece of text around the cursor to AI; the words and sentences it returns come after the first candidate, marked with a small cloud and shown in cyan, including when all candidates are expanded. Tap a sentence to commit it.
 
 - Works on the 9-key keypad too; what's sent is the pinyin shown on the pinyin line.
 - 只在 Wi-Fi 下使用 (Wi-Fi only) is on by default: nothing is sent on mobile data. Quick translation and filling in glosses aren't affected.

@@ -8,7 +8,7 @@ use ::jni::sys::jstring;
 
 /// [`crate::ShuangpinChoice`] 列表的 JSON。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_shuangpinChoices<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_shuangpinChoices<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -23,7 +23,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_shuangpinChoice
 
 /// `scheme` 的 [`crate::ShuangpinKeycap`] 列表 JSON；认不出的方案是空数组。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_shuangpinKeycaps<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_shuangpinKeycaps<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     scheme: JString<'local>,

@@ -63,7 +63,7 @@
 
 ## spike：先验证再投入
 
-在分支 `renderer-spike` 上做，目标是画一行「青简 hello 🙂 日本語」加圆角与柔和阴影，两个平台截图与原生并排比较。要回答四个问题：
+在分支 `renderer-spike` 上做，目标是画一行「风铃 hello 🙂 日本語」加圆角与柔和阴影，两个平台截图与原生并排比较。要回答四个问题：
 
 1. **彩色 emoji**：Apple Color Emoji 是 sbix 位图，Segoe UI Emoji 是 COLRv0，swash 声称都支持，眼见为实。
 2. **中日字形回退**：Han 统一编码下必须带 locale，否则 macOS 上会拿 Hiragino 给中文画日式字形；确认 cosmic-text 按 zh-CN / ja-JP 选到 PingFang / 微软雅黑 / Hiragino / Yu Gothic。
@@ -74,7 +74,7 @@
 
 ## spike 结果（2026-09-13 晚，macOS）
 
-代码：`crates/qingjian-render`（渲染器）、`examples/preview.rs`（离线出 PNG + 量宽度）、`apps/macos/src/candidates/bitmap/`（壳侧贴位图；`[general] renderer = "system"` 切回 AppKit 绘制，偏好设置「候选窗口」页可选，是过渡期退路，稳定一个版本后删）。
+代码：`crates/fengling-render`（渲染器）、`examples/preview.rs`（离线出 PNG + 量宽度）、`apps/macos/src/candidates/bitmap/`（壳侧贴位图；`[general] renderer = "system"` 切回 AppKit 绘制，偏好设置「候选窗口」页可选，是过渡期退路，稳定一个版本后删）。
 对比方法：TextEdit 里敲 `nihao`，`screencapture -l` 抓真实候选窗；同一帧人工抄进样例，渲染成 PNG 并排；再把渲染器装进壳抓真机。
 
 | 验收 | 结果 |
@@ -89,7 +89,7 @@
 **对齐原生要补的三样**（都是 CoreText 对系统字体默默做的事）：
 
 1. **光学字号 `opsz`**：SF 是变量字体，CoreText 在 20 pt 以下用 opsz = 17（Text 视觉尺寸），cosmic-text 只设 `wght`，落在缺省的 28（Display），
-   小字号英文窄 16–24%。补法：给 cosmic-text 打补丁 `FontSystem::set_optical_size`（shaper 位置与 swash 栅格都带 opsz），放在 [qingjian-team/cosmic-text](https://github.com/qingjian-team/cosmic-text) 的 `qingjian-opsz` 分支（基于 0.19.0，一个提交），workspace `[patch.crates-io]` 钉 rev；上游收了就回 crates.io。
+   小字号英文窄 16–24%。补法：给 cosmic-text 打补丁 `FontSystem::set_optical_size`（shaper 位置与 swash 栅格都带 opsz），放在 [qingjian-team/cosmic-text](https://gitlab.com/qingjian-team/cosmic-text) 的 `qingjian-opsz` 分支（基于 0.19.0，一个提交），workspace `[patch.crates-io]` 钉 rev；上游收了就回 crates.io。
    补丁是全局一个值，字体实例缓存没按它分键；候选窗几种字号都在 20 pt 以下落同一档，够用，做主题字号可调时要改成按字号分键。
 2. **`trak` 字距表**：SF 按字号给每个字形加减间距（11 pt +12、12 pt 0、16 pt −40 个字体单位，值 / upem × 字号 = 点），PingFang 没有正常轨。
    渲染器自己解析 `trak`（`fonts/trak.rs`），按字形所用字体各查各的。补完后「hello」「ni'hao」「1/6」「phr. you change」三个字号的宽度与 `NSAttributedString.size()` 到小数点后两位相等。
@@ -116,7 +116,7 @@
 - **壳**：`apps/windows/server/src/ui/painter/`，候选窗口与悬浮状态条共用一份渲染器（字体库与字形缓存一份）；`layered::present` 把渲染器出的预乘 RGBA 位图换成 BGRA 后 `UpdateLayeredWindow` 贴上，阴影由渲染器画（`Shadow::mac_panel()`，参数与 macOS 面板一致；分层窗口没有系统阴影）。倍数取 DPI / 96。
   `[general] renderer = "system"` 时两个窗口走原来的 GDI 画法，与 macOS 一样是过渡期退路；渲染器建不起来（字体库加载失败）也自动退回。
 - **状态条**：渲染器新增 `render_status`（`StatusCell::{Text, Gear}`，返回位图与各格右边界供点击命中）。齿轮改成矢量画：Segoe UI Emoji 排在回退链前面会把 U+2699 画成彩色。
-- **配置**：`[general] renderer` / `[general] font` 经 `CandidateSink::configure` 送到 UI 线程，装上时与热加载变了时各送一次；字族名按 DirectWrite 的系统字体集合找文件（`qingjian_render::system_fonts`），设置程序的「字体」框也从它列字族。
+- **配置**：`[general] renderer` / `[general] font` 经 `CandidateSink::configure` 送到 UI 线程，装上时与热加载变了时各送一次；字族名按 DirectWrite 的系统字体集合找文件（`fengling_render::system_fonts`），设置程序的「字体」框也从它列字族。
 - **候选行类型**：Windows 壳直接用渲染器的 `Row` / `Tone`，不再有自己的一份；macOS 壳还留着 `convert.rs`，spike 定型后一起去掉。
 - **删候选的提示**：渲染器画在拼音行右侧（与 macOS 一致）；GDI 画法仍在拼音行下方。
 
@@ -127,13 +127,13 @@
 
 先迁候选条、键盘还是 Kotlin 原生画：候选条与桌面候选窗同一类东西，迁过来主题就能接上，也顺便验证手机上的字体与性能。
 
-- **排布**：`Layout::Strip`，主题模板 `windows.strip`（青简绿里写，其余主题经 `extends` 继承）：上面一行拼音，候选横排、各自第一条译文在词下面，没有序号与投影。
+- **排布**：`Layout::Strip`，主题模板 `windows.strip`（风铃绿里写，其余主题经 `extends` 继承）：上面一行拼音，候选横排、各自第一条译文在词下面，没有序号与投影。
   壳按 `Rendered::candidates_top` 分界，拼音行钉在视口上、候选随横向滚动；底色取主题变量 `surface`（`Theme::variable`）。
 - **壳**：`apps/android/core/src/strip/` 把帧里的候选换成 `Row`（译文按 120 点宽截断，用渲染器量宽），`renderStrip` 出 JSON 说明、`copyStrip` 把预乘 RGBA 拷进 Kotlin 的直接缓冲区，
   `Bitmap.copyPixelsFromBuffer` 直接吃，不用换字节序；缓冲区与位图只增不减地复用。高亮过渡先不播（主题 `with_animations(false)`）。
 - **字体**：`bamboo-slip/src/fonts/android.rs` 按清单读 `/system/fonts` 的 Roboto、Noto CJK、Noto 彩色 emoji。踩到两个坑：
   Noto CJK 是 CFF2 可变字体，轮廓检查原来只认 `glyf` / `CFF `，汉字全成方框；cosmic-text 在 Android 上没有按 locale 的回退表，汉字落到集合里第一张 JP 面，「骨」「直」画成日本字形，加载后只留 locale 那张面；macOS 的 PingFang.ttc 同样装着港、澳、繁、简四版，只有全角标点的一段会落到排第一的港版，标点画在字格正中，所以三个平台共用同一个过滤（`fonts/cjk_region.rs`），过滤后留下的字族再接进 cosmic-text 的通用回退表（`fonts/fallback.rs`），只有标点的一段不按加载顺序随便挑字体。
-  用哪个地区的字形跟着用户正在打的文字走、不跟界面语言：候选窗这类显示面按简繁输出（以后日、韩输入法是 `ja` / `ko`），由壳经 `qingjian_platform::glyph_locale::TypedText` 填进帧数据；右键菜单与设置程序按界面语言（`ui_glyph_locale`）。简繁可以用快捷键随时切，所以字体库各地区版本都加载、按帧切换，不在建库时定死。
+  用哪个地区的字形跟着用户正在打的文字走、不跟界面语言：候选窗这类显示面按简繁输出（以后日、韩输入法是 `ja` / `ko`），由壳经 `fengling_platform::glyph_locale::TypedText` 填进帧数据；右键菜单与设置程序按界面语言（`ui_glyph_locale`）。简繁可以用快捷键随时切，所以字体库各地区版本都加载、按帧切换，不在建库时定死。
   厂商自带的界面字体没读，以后读 `/system/etc/fonts.xml` 再补。
 - **emoji**：Android 13 起系统 emoji 是 COLRv1（只有 `COLR` / `CPAL` / `glyf`，没有 CBDT），swash 画不出，渲染出来是空白。
   先由壳在词的位置上用 Canvas 补画（Rust 侧按码位标出含 emoji 的候选）；以后的出路是随包带 CBDT 版 Noto Color Emoji 或给栅格补 COLRv1。
@@ -144,7 +144,7 @@
 
 ## 移动端全自绘键盘 spike（2026-12-10，真机实测）
 
-评估 iOS 与 Android 双端全线改用 `bamboo-slip` + `qingjian-render` 自绘整块移动键盘（替代各端原生/Kotlin 键盘绘制），在分支 `spike/mobile-bamboo-slip` 上用共用 Rust crate `crates/bamboo-mobile-spike` 分别接 iOS（`apps/ios-spike`，含真实 `UIInputViewController` 键盘扩展）与 Android（`apps/android` `BambooSpikeActivity`）跑真机验证。
+评估 iOS 与 Android 双端全线改用 `bamboo-slip` + `fengling-render` 自绘整块移动键盘（替代各端原生/Kotlin 键盘绘制），在分支 `spike/mobile-bamboo-slip` 上用共用 Rust crate `crates/bamboo-mobile-spike` 分别接 iOS（`apps/ios-spike`，含真实 `UIInputViewController` 键盘扩展）与 Android（`apps/android` `BambooSpikeActivity`）跑真机验证。
 
 ### iOS 真机结果（iPhone 17 Pro Max，iOS 27.2，1320×798 px @ 3x，120Hz）
 
@@ -152,7 +152,7 @@
 
 | 项目 | `cosmic-text` + `swash` | **Apple CoreText 后端** | 说明 |
 | --- | --- | --- | --- |
-| 简体中文（`青简拼音 骨直曜`） | ❌ 失败（退回日文冬青 + 缺字） | **通过（7,426 px，`.PingFang UI SC`）** | iOS 27.2 `PingFangUI.ttc`（60 MB）只有私有 `hvgl` 表，且系统无其他 `glyf`/`CFF` 简体中文字体 |
+| 简体中文（`风铃拼音 骨直曜`） | ❌ 失败（退回日文冬青 + 缺字） | **通过（7,426 px，`.PingFang UI SC`）** | iOS 27.2 `PingFangUI.ttc`（60 MB）只有私有 `hvgl` 表，且系统无其他 `glyf`/`CFF` 简体中文字体 |
 | 彩色 Emoji（`😄👋🇨🇳`） | ❌ **0 px 全空白** | **通过（5,225 px，`.Apple Color Emoji UI`）** | iOS `AppleColorEmoji-160px.ttc`（136 MB）的 `sbix` 用 Apple 私有 LZFSE `emjc` 格式，`swash` 无法解码 |
 | 拉丁 / 日文 / 全角标点 | 标点退回日文 | **全通过（`.AppleSystemUIFont` / `.PingFang UI SC`）** | 原生光学字号与 `trak` 自动对齐 |
 | 文字后端冷启动 | 0.75 ms | **0.13 ms** | — |
@@ -189,7 +189,7 @@
    - 两台 120Hz 旗舰真机上，**底图缓存 + 零拷贝脏矩形局部重绘**把单键端到端刷新压到 **0.2–0.8 ms**，双指滑行 **1.1–1.9 ms**。
    - **iOS（及 macOS 26+）**：通过 **Apple CoreText 栅格后端** 一次性解决 `hvgl` 苹方与 `emjc` Emoji。
    - **Android（及 Windows/Linux）**：通过 **`bamboo-slip` 内置 `skrifa` COLRv1 栅格化 + `NotoColorEmojiFlags.ttf`** 根治 Android 13–16+ 彩色 Emoji，不再需要 Kotlin 外壳补洞。
-2. **iOS 正式拍板前的最后一个闸门（联合内存实测）**：本次 iOS 仅测了纯 UI（宿主 App `24.2 → 31.5 MB`，其中三份 3x 全尺寸 RGBA 位图占 ~12.6 MB），**尚未接入 `qingjian-core` + 词库 `.qj` + 语言模型 `.qjm`**。全线立项前必须在真实 `BambooSpikeKeyboard.appex` 扩展里把 **瘦身后的 UI（目标压到 10–15 MB）+ 真实引擎/mmap 词库与模型** 装在一起，确认连续打字时 `phys_footprint` 稳压在 48–60 MB 红线以下。
+2. **iOS 正式拍板前的最后一个闸门（联合内存实测）**：本次 iOS 仅测了纯 UI（宿主 App `24.2 → 31.5 MB`，其中三份 3x 全尺寸 RGBA 位图占 ~12.6 MB），**尚未接入 `fengling-core` + 词库 `.qj` + 语言模型 `.qjm`**。全线立项前必须在真实 `BambooSpikeKeyboard.appex` 扩展里把 **瘦身后的 UI（目标压到 10–15 MB）+ 真实引擎/mmap 词库与模型** 装在一起，确认连续打字时 `phys_footprint` 稳压在 48–60 MB 红线以下。
 
 ## 不做的事
 

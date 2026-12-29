@@ -19,8 +19,8 @@ IBus 的 GVariant 签名错一位不报错，只是候选窗不出现；组件 X
 要点是私有 daemon + 私有 XDG 目录 + 短 socket 路径（Unix socket 有 107 字节上限）。
 
 ```bash
-QINGJIAN_IBUS_TEST=1 IBUS_ADDRESS="unix:path=$QJ/bus" \
-    cargo test -p qingjian-linux-ibus --test ibus_engine
+FENGLING_IBUS_TEST=1 IBUS_ADDRESS="unix:path=$QJ/bus" \
+    cargo test -p fengling-linux-ibus --test ibus_engine
 ```
 
 **过**：敲 `nihao` 之后 preedit 出 `ni`、候选表出 `你好`、空格 `CommitText` 出 `你好`。
@@ -33,7 +33,7 @@ QINGJIAN_IBUS_TEST=1 IBUS_ADDRESS="unix:path=$QJ/bus" \
 
 ```bash
 cmake -S apps/linux/fcitx5 -B target/fcitx5-test -DBUILD_TESTING=ON \
-  -DQINGJIAN_SERVER_EXECUTABLE=$PWD/target/debug/qingjian-linux-server
+  -DFENGLING_SERVER_EXECUTABLE=$PWD/target/debug/fengling-linux-server
 cmake --build target/fcitx5-test --parallel
 ctest --test-dir target/fcitx5-test --output-on-failure
 ```
@@ -64,21 +64,21 @@ XDG_DATA_HOME=$P/data XDG_CONFIG_HOME=$P/config apps/linux/scripts/uninstall.sh 
 三个观察手段（都验过可用）：
 
 ```bash
-ss -x | grep qingjian.sock                                          # 每个连着的前端一条 ESTAB
-ls -l /proc/$(pgrep -f qingjian-linux-server)/fd | grep -c socket   # 1 = 只有监听，2 = 一个前端，3 = 两个
-journalctl --user -u qingjian-server -f                             # 走 systemd 时的 Server 日志
+ss -x | grep fengling.sock                                          # 每个连着的前端一条 ESTAB
+ls -l /proc/$(pgrep -f fengling-linux-server)/fd | grep -c socket   # 1 = 只有监听，2 = 一个前端，3 = 两个
+journalctl --user -u fengling-server -f                             # 走 systemd 时的 Server 日志
 ```
 
 Server 目前**不按会话记日志**，所以「前端连上没有」只能这么看。
 
 | # | 做什么 | 过的判据 |
 | --- | --- | --- |
-| A | 每个框架各切到青简打一次 `nihao` | 候选出来，空格上屏「你好」 |
+| A | 每个框架各切到风铃打一次 `nihao` | 候选出来，空格上屏「你好」 |
 | B | 组句打一半切窗口（Alt+Tab 走） | 缓冲里的字母**原样上屏**而不是消失 |
-| C | 密码框（`sudo` 图形提示 / 浏览器密码框 / 锁屏）里打几个字母 | 不出候选；之后 `~/.local/share/qingjian/` 下的用户词与输入日志里**没有**刚打的内容 |
+| C | 密码框（`sudo` 图形提示 / 浏览器密码框 / 锁屏）里打几个字母 | 不出候选；之后 `~/.local/share/fengling/` 下的用户词与输入日志里**没有**刚打的内容 |
 | D | 两个框架都装上，各切过去用一次 | `ss` 里只有在用的那个前端连着；切另一个之后两边各自组句、互不串词 |
 | E | `[general] preedit` 三档各试一次 | `both` / `inline` / `window` 在 IBus 面板下都正常显示 |
-| F | `systemctl --user enable --now qingjian-server` 之后重新登录 | 不用手动起，切到青简直接能打 |
+| F | `systemctl --user enable --now fengling-server` 之后重新登录 | 不用手动起，切到风铃直接能打 |
 
 B 与 C 是代码里标着「没验过」的两条，优先做：
 
@@ -99,11 +99,11 @@ B 与 C 是代码里标着「没验过」的两条，优先做：
 
 - **IBus 不读用户目录下的组件，同名时看路径顺序**。IBus 只认 `IBUS_COMPONENT_PATH`（没设时只有系统目录），
   `~/.local/share/ibus/component/` 放了也白放——安装脚本第一版就栽在这里，端到端测试手动指定了路径所以没测出来。
-  deb 装的旧版与开发版组件名都是 `org.freedesktop.IBus.Qingjian`，两个目录都在路径里时**排在前面的生效**
-  （用 `ibus read-cache` 看注册表、用 `ibus engine qingjian` 看实际拉起的进程，两种顺序各试过）。
+  deb 装的旧版与开发版组件名都是 `org.freedesktop.IBus.Fengling`，两个目录都在路径里时**排在前面的生效**
+  （用 `ibus read-cache` 看注册表、用 `ibus engine fengling` 看实际拉起的进程，两种顺序各试过）。
   安装脚本因此用 environment.d 把用户目录放在最前面；验它时组件路径要从 systemd 的 environment.d 生成器取，别手写。
 - **别用真实数据目录**。自动化那层一律私有 XDG：测试打的字会进真实学习数据。
-- **`pkill -f 'qingjian…'` 会把自己杀掉**（模式串匹配到自己那条命令行），按 PID 杀。
+- **`pkill -f 'fengling…'` 会把自己杀掉**（模式串匹配到自己那条命令行），按 PID 杀。
 - **引擎进程的日志进了 daemon**。ibus-daemon 拉起引擎进程，它的 stdout 跟着 daemon 走；
   排错时把组件 XML 的 `<exec>` 指向一个 `RUST_LOG=debug … >> engine.log 2>&1` 的小脚本，
   事件交错（焦点 / 按键谁先谁后）一眼就看见——查「第一个字母被 FocusOut 当原样上屏交出去」那次就是靠它。

@@ -1,8 +1,8 @@
 //! 候选窗口的输出端。
 
-use qingjian_platform::protocol::{Frame, ScreenRect};
-use qingjian_platform::{CandidateRenderer, FontSize};
-use qingjian_render::{HitTarget, Mode, TextWeights, UserFonts};
+use fengling_platform::protocol::{Frame, ScreenRect};
+use fengling_platform::{CandidateRenderer, FontSize};
+use fengling_render::{HitTarget, Mode, TextWeights, UserFonts};
 
 use crate::dispatch::{KeyHintView, PanelFrame};
 
@@ -12,7 +12,7 @@ pub struct RenderSettings {
     /// 由谁画（`[general] renderer`）。
     pub renderer: CandidateRenderer,
 
-    /// 当前主题选的几处字体（[`qingjian_platform::FontSlot`]）。
+    /// 当前主题选的几处字体（[`fengling_platform::FontSlot`]）。
     pub fonts: UserFonts,
 
     /// 主题 id（`[general] theme`，已按旧写法兼容解析）。
@@ -97,7 +97,7 @@ pub struct CandidateMenu {
     /// 弹在屏幕哪一点（物理像素）。
     pub point: (i32, i32),
 
-    /// 各项的编号与标题（[`qingjian_platform::candidate_menu::CandidateAction`]）。
+    /// 各项的编号与标题（[`fengling_platform::candidate_menu::CandidateAction`]）。
     pub items: Vec<(u32, &'static str)>,
 }
 

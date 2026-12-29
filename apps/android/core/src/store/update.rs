@@ -1,9 +1,9 @@
-//! Android 宿主 App 的检查更新：复用 `qingjian-update` 下载并验签 `releases.json`，
+//! Android 宿主 App 的检查更新：复用 `fengling-update` 下载并验签 `releases.json`，
 //! 状态落在学习数据目录下的 `update.json`；只在宿主 App 调用，输入法服务进程不查更新。
 
 use std::path::{Path, PathBuf};
 
-use qingjian_update::{
+use fengling_update::{
     Available, Channel, CheckConfig, Checker, DOWNLOAD_URL, Mirror, UpdateState,
 };
 use serde::Serialize;
@@ -213,7 +213,7 @@ mod tests {
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "qingjian-android-update-{name}-{}",
+            "fengling-android-update-{name}-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -255,7 +255,7 @@ mod tests {
                 channel: "beta".to_owned(),
                 date: "2026-12-24".to_owned(),
                 notes: vec!["**Android**：支持检查更新".to_owned()],
-                url: "https://github.com/qingjian-team/qingjian/releases/download/android-v0.4.3-beta.1/qingjian-0.4.3-beta.1-android-arm64.apk".to_owned(),
+                url: "https://github.com/xjwzx88/fengling/releases/download/android-v0.4.3-beta.1/fengling-0.4.3-beta.1-android-arm64.apk".to_owned(),
                 mirrors: vec![Mirror {
                     name: "夸克网盘".to_owned(),
                     url: "https://pan.quark.cn/s/demo".to_owned(),

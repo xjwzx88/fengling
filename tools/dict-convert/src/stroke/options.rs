@@ -20,7 +20,7 @@ pub struct StrokeOptions {
         long,
         num_args = 1..,
         value_delimiter = ',',
-        default_value = "../qingjian-dicts/official/upstream/01_characters/standard_8105.tsv,../qingjian-dicts/official/upstream/chaizi/chaizi-ft.txt,crates/qingjian-core/data/parts.tsv"
+        default_value = "../qingjian-dicts/official/upstream/01_characters/standard_8105.tsv,../qingjian-dicts/official/upstream/chaizi/chaizi-ft.txt,crates/fengling-core/data/parts.tsv"
     )]
     pub filter: Vec<PathBuf>,
 

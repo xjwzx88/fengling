@@ -3,7 +3,7 @@
 mod code_colors;
 
 use bamboo_slip::{Accent, Color, WidgetColors};
-use qingjian_clipboard::ClipKind;
+use fengling_clipboard::ClipKind;
 
 use code_colors::CodeColors;
 

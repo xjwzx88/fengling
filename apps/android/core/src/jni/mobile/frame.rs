@@ -12,7 +12,7 @@ use super::with_handle;
 ///
 /// 有脏区且写入成功时把 `[x, y, width, height]` 填入 `out_dirty` 并返回 `true`，无变化返回 `false`。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileRenderToBitmap<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileRenderToBitmap<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -57,7 +57,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileRenderToB
 /// 返回值：`1` = 已渲染并写入，`0` = 无变化，`-1` = 硬件缓冲写入失败（宿主应立即降级到软件 `Bitmap`）。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileRenderToHardwareBuffer<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileRenderToHardwareBuffer<
     'local,
 >(
     env: JNIEnv<'local>,
@@ -129,7 +129,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileRenderToH
 
 /// 启用或关闭 Android 原生越顶长按选择气泡（开启后允许气泡向上越出键盘画布顶边，画布内不再重复绘制）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetNativeChoicePopup<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSetNativeChoicePopup<
     'local,
 >(
     _env: JNIEnv<'local>,
@@ -144,7 +144,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetNative
 
 /// 读取当前长按选择气泡的几何与高亮状态 JSON；无活动气泡时返回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileChoicePopupJson<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileChoicePopupJson<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -159,7 +159,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileChoicePop
 
 /// 导出当前画面所有可交互区域的无障碍节点 JSON（供 TalkBack `ExploreByTouchHelper` 按需消费）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileAccessibilityNodes<
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileAccessibilityNodes<
     'local,
 >(
     env: JNIEnv<'local>,

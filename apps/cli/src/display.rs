@@ -2,11 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use qingjian_core::{Candidate, Engine, Query};
-
-/// 等联想结果的轮询间隔与上限。CLI 是同步工具，等一等无妨；输入法里是定时器轮询、不等。
-const PREDICTION_POLL: Duration = Duration::from_millis(20);
-const PREDICTION_WAIT: Duration = Duration::from_secs(8);
+use fengling_core::{Candidate, Engine, Query};
 
 /// 查询并打印一段拼音的候选、译文和耗时。返回查询结果供后续上屏用。
 ///
@@ -79,25 +75,14 @@ pub fn show(engine: &mut Engine, input: &str, limit: usize) -> Option<Query> {
         report.total,
         fmt_duration(t.total() + report.elapsed),
     );
-    show_prediction(engine, &query.candidates.items);
     Some(query)
 }
 
-/// 与壳一样逐个喂键：配的触发键进辅码态、之后的 `a-z` 进码段，其余进拼音缓冲区。
-/// 纯拼音输入下与 [`Engine::set_input`] 等价（触发键要求作用域能完整切分，字母永远不会触发）。
+/// 逐个把按键喂进引擎。
 pub fn feed(engine: &mut Engine, keys: &str) {
     engine.clear();
     for key in keys.chars() {
-        if engine.aux_trigger(key) {
-            engine.enter_aux();
-        } else if engine.in_aux() {
-            if !engine.push_aux_code(key) {
-                engine.clear_aux();
-                engine.push(key);
-            }
-        } else {
-            engine.push(key);
-        }
+        engine.push(key);
     }
 }
 
@@ -162,35 +147,6 @@ pub fn show_typing(engine: &mut Engine, input: &str) {
     engine.set_input("");
 }
 
-/// 发一次联想并等结果打印出来。没接 Predictor 时什么都不做。
-pub fn show_prediction(engine: &mut Engine, candidates: &[Candidate]) {
-    let Some(_sequence) = engine.request_prediction(None, candidates) else {
-        return;
-    };
-    let start = Instant::now();
-    while start.elapsed() < PREDICTION_WAIT {
-        if let Some(prediction) = engine.poll_prediction() {
-            if prediction.is_empty() {
-                println!("  ☁ （无联想）");
-            }
-            for word in &prediction.words {
-                let reading = word
-                    .reading
-                    .clone()
-                    .unwrap_or_else(|| word.syllables.join(" "));
-                println!("  ☁ {}  ({reading})", word.text);
-            }
-            if let Some(sentence) = &prediction.sentence {
-                println!("  ☁ 整句: {sentence}");
-            }
-            println!("  predict {}", fmt_duration(start.elapsed()));
-            return;
-        }
-        std::thread::sleep(PREDICTION_POLL);
-    }
-    println!("  ☁ （联想超时）");
-}
-
 /// 候选词左对齐，右侧是「词性 译文」，多条释义用 · 分隔。
 ///
 /// 音标排在**最后**（`cargo [en] n. 货物 /ˈkɑrˌɡoʊ/`）：它是辅助信息，铺在译文后面读起来
@@ -210,15 +166,7 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
             t.senses()
                 .iter()
                 .map(|s| {
-                    // 日文译词按汉字段注平假名：開発(かいはつ)する
-                    let mut text: String = s
-                        .furigana()
-                        .iter()
-                        .map(|segment| match &segment.reading {
-                            Some(reading) => format!("{}({reading})", segment.text),
-                            None => segment.text.clone(),
-                        })
-                        .collect();
+                    let mut text = s.text.clone();
                     // 英文音标跟在译词后面、不加括号：hello /həˈloʊ/
                     if let Some(pronunciation) = &s.pronunciation {
                         text.push_str(&format!(" {pronunciation}"));
@@ -232,25 +180,19 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
                 .join(" · ")
         })
         .unwrap_or_default();
-    // 辅码态命中的那条码跟在词后面，人工核对 `kaifa;kf` 时一眼能看到筛的是哪条
-    let aux = candidate
-        .aux_code
-        .as_ref()
-        .map(|code| format!("[{code}] "))
-        .unwrap_or_default();
     let marker = match candidate.kind {
-        qingjian_core::CandidateKind::Chinese | qingjian_core::CandidateKind::Code => "",
-        qingjian_core::CandidateKind::English => "[en] ",
-        qingjian_core::CandidateKind::Cloud => "☁ ",
-        qingjian_core::CandidateKind::Shortcut => "[v] ",
-        qingjian_core::CandidateKind::Custom(_) => "[custom] ",
-        qingjian_core::CandidateKind::Sentence => "[句] ",
-        qingjian_core::CandidateKind::Generated => "[生成] ",
-        qingjian_core::CandidateKind::Emoji
-        | qingjian_core::CandidateKind::Kaomoji
-        | qingjian_core::CandidateKind::Symbol => "",
+        fengling_core::CandidateKind::Chinese => "",
+        fengling_core::CandidateKind::English => "[en] ",
+        fengling_core::CandidateKind::Cloud => "☁ ",
+        fengling_core::CandidateKind::Shortcut => "[v] ",
+        fengling_core::CandidateKind::Custom(_) => "[custom] ",
+        fengling_core::CandidateKind::Sentence => "[句] ",
+        fengling_core::CandidateKind::Generated => "[生成] ",
+        fengling_core::CandidateKind::Emoji
+        | fengling_core::CandidateKind::Kaomoji
+        | fengling_core::CandidateKind::Symbol => "",
     };
-    format!("{text}{padding}{marker}{aux}{annotation}{reading}")
+    format!("{text}{padding}{marker}{annotation}{reading}")
         .trim_end()
         .to_owned()
 }

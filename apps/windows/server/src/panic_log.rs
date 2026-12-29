@@ -17,7 +17,7 @@ pub(super) fn install() {
 mod tests {
     #[test]
     fn existing_log_omits_panic_payload() {
-        let path = std::env::temp_dir().join(format!("qingjian-panic-{}.log", std::process::id()));
+        let path = std::env::temp_dir().join(format!("fengling-panic-{}.log", std::process::id()));
         let subscriber = tracing_subscriber::fmt()
             .with_ansi(false)
             .with_writer(std::fs::File::create(&path).unwrap())

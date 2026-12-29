@@ -6,7 +6,7 @@ use windows::Win32::Foundation::TRUE;
 use windows::Win32::UI::TextServices::{ITfCandidateListUIElement, ITfContext, ITfUIElementMgr};
 use windows::core::ComObject;
 
-use qingjian_platform::protocol::Frame;
+use fengling_platform::protocol::Frame;
 
 use super::CandidateElement;
 use crate::com::log::log;

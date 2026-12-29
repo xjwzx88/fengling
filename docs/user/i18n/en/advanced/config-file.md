@@ -1,7 +1,7 @@
 ---
 title: Editing the configuration file
 order: 1
-description: "All of Qingjian's settings live in one text configuration file: where it is and how to open it, how changes take effect, what happens when it contains a mistake, how its entries map to the settings window, and common entries on Linux."
+description: "All of Fengling's settings live in one text configuration file: where it is and how to open it, how changes take effect, what happens when it contains a mistake, how its entries map to the settings window, and common entries on Linux."
 ---
 
 Anything you can change in the settings window doesn't require touching the configuration file. This page is for people who want to edit the configuration file directly, or need options the settings window doesn't have.
@@ -10,15 +10,15 @@ Anything you can change in the settings window doesn't require touching the conf
 
 All settings are kept in one TOML text file, `config.toml`, with a note for every entry:
 
-- **macOS**: `~/Library/Application Support/Qingjian/config.toml`
-- **Windows**: `%APPDATA%\Qingjian\config.toml`
-- **Linux**: `~/.config/qingjian/config.toml` (under `qingjian/` in `XDG_CONFIG_HOME` if that's set)
+- **macOS**: `~/Library/Application Support/Fengling/config.toml`
+- **Windows**: `%APPDATA%\Fengling\config.toml`
+- **Linux**: `~/.config/fengling/config.toml` (under `fengling/` in `XDG_CONFIG_HOME` if that's set)
 
 在编辑器中打开 (Open in editor) under 设置 → 高级 → 配置文件 (Settings → Advanced → Configuration file) opens it directly, and 打开数据目录 (Open data folder) opens the folder it's in.
 
 ## How changes take effect
 
-- Changes take effect within a second of saving, with no need to switch input methods again. On Linux, `preedit` and `input_log` under `[general]` are the exception: restart Qingjian after changing them.
+- Changes take effect within a second of saving, with no need to switch input methods again. On Linux, `preedit` and `input_log` under `[general]` are the exception: restart Fengling after changing them.
 - If the file contains a mistake, the last valid settings stay in use and the input method keeps running; on macOS the input method menu shows an extra grey line describing the error. Fix it as described and save.
 - Custom phrases are stored in `custom-phrases.tsv` in the same folder; any `[[custom_phrases]]` you write in the configuration file are moved there once read. Blocked words are likewise stored in `blocked-words.tsv`.
 - A mistake in one custom phrase (a weight outside 1–999, content that isn't text, the same code and content as an earlier entry and so on) skips only that phrase; the rest still apply, and the runtime log notes which entry was skipped and why. When you save phrases in the settings window, skipped entries are left in the file as they are.
@@ -49,7 +49,7 @@ All settings are kept in one TOML text file, `config.toml`, with a note for ever
 | `[general] english_in_chinese` | 候选 → 打拼音时也给英文词 (Candidates → English words while typing pinyin) | `true` / `false` |
 | `[general] english_max_in_chinese` | 候选 → 英文候选最多几个 (Candidates → Maximum English candidates) | `1`–`4`, default `4` |
 | `[general] english_min_position` | 候选 → 英文词从第几位排 (Candidates → Start English words at position) | `1`–`9`, default `1` (no limit) |
-| `[general] candidate_diff_highlight` | 外观 → 候选差异字高亮 (Appearance → Highlight differing characters) | `true` (default) / `false`; colours differing characters in 4+ character choices; off shows every candidate in one colour (macOS, Windows, Qingjian renderer) |
+| `[general] candidate_diff_highlight` | 外观 → 候选差异字高亮 (Appearance → Highlight differing characters) | `true` (default) / `false`; colours differing characters in 4+ character choices; off shows every candidate in one colour (macOS, Windows, Fengling renderer) |
 | `[model] enabled` | 候选 → 本地整句模型 (Candidates → Local sentence model) | `true` / `false` (default) |
 | `[model] name`, `zhiyi_model`, `zhiyi_tier` | 实验功能 (Experimental features) → which model, Zhiyi tier, Zhiyi performance mode | `name`: `tongbian` (default), `zhiyi`; if the chosen model isn't downloaded, no model is used (an old `zhiwei` reads as `tongbian`). `zhiyi_model`: `zhiyi-feather` (Zhiyi Feather, recommended), `zhiyi-flash` (Zhiyi Flash), `zhiyi-pumpkin` (Zhiyi Pumpkin); legacy `zhiyi` (1.4V2-Long-L12, deprecated) remains compatible. `zhiyi_tier`: `auto` (macOS: `accurate` on AC, `balanced` on battery, `saver` in Low Power Mode; falls back to `balanced` on other platforms), `saver`, `balanced` (default), `accurate` |
 | `[model] context_memory_seconds` | Configuration file only | When an app doesn't share the text before the cursor, how long what you just typed counts as context; default 60, 0 means always |
@@ -71,7 +71,7 @@ All settings are kept in one TOML text file, `config.toml`, with a note for ever
 | `[shortcut] pick_char` | 快捷键 → 以词定字 (Shortcuts → Pick one character from candidate) | Key combination (such as `"ctrl+e"`), empty by default (off); commits the first character of the highlighted candidate, or the last with `Shift`, ending that word's pinyin; cannot share a key with the paging keys. Windows and Linux |
 | `[shortcut] single_chars` | 快捷键 → 单字模式快捷键 (Shortcuts → Single-character mode) | While typing pinyin, press it to list only single characters; press again to go back, and normal candidates return after you commit. Default `"ctrl+d"`, an empty string turns it off; modifiers plus a letter or digit also work. It is only taken while you are typing. Windows only |
 | `[shortcut] toggle_traditional` | 快捷键 → Ctrl + Shift + F 切换简繁输出 (Shortcuts → Ctrl + Shift + F switches Simplified/Traditional) | An empty string turns it off (default), `"ctrl+shift+f"` is Ctrl + Shift + F; modifiers plus a letter or digit also work. Windows only |
-| `[clipboard] enabled`, `edge` | 实验功能 (Experimental features) → Qingjian Clipboard | `enabled` defaults to `false`. `edge`: `top`, `bottom` (default), `left`, `right` |
+| `[clipboard] enabled`, `edge` | 实验功能 (Experimental features) → Fengling Clipboard | `enabled` defaults to `false`. `edge`: `top`, `bottom` (default), `left`, `right` |
 | `[clipboard] history_limit` | 实验功能 (Experimental features) → Keep up to | Default `1000`; the oldest items go first. Lowering it deletes them right away |
 | `[clipboard] paused`, `excluded_apps` | 实验功能 (Experimental features) → Pause recording, Don't record these apps | `paused` defaults to `false`. `excluded_apps` lists app names, case-insensitive; the default is common password managers |
 | `[clipboard] sync_enabled`, `sync_neon` | 实验功能 (Experimental features) → Local network sync, Neon glow while syncing | `sync_enabled` defaults to `false`, `sync_neon` to `true` |
@@ -101,20 +101,20 @@ api_key = "your API key"
 - `automatic`: automatic suggestions; with `false`, requests are made only when you press the on-demand suggestion key combination.
 - `debounce_ms`: pause before request, default 300. `min_interval_ms`: minimum interval between requests, default 3000.
 - `slots`: how many slots at the end of the first page AI candidates take, 0 to 4.
-- A key entered in the settings window is stored separately in `.env` in the data folder, not in `config.toml`. On Linux you can also set the `QINGJIAN_API_KEY` environment variable before starting Qingjian.
+- A key entered in the settings window is stored separately in `.env` in the data folder, not in `config.toml`. On Linux you can also set the `FENGLING_API_KEY` environment variable before starting Fengling.
 - Changing the switch, address, model or key switches over automatically and cancels old requests.
 
 If a Linux configuration upgraded from an earlier version still has the old translation shortcut, change it to `translate_selection = "alt+shift+t"` and save; installing updates doesn't overwrite settings you've written.
 
 ## Linux
 
-Linux has the Qingjian settings app, and you can also edit the configuration file directly. A few common entries:
+Linux has the Fengling settings app, and you can also edit the configuration file directly. A few common entries:
 
 - Double pinyin: `scheme = "xiaohe"` under `[general]`.
 - Traditional Chinese: `traditional_variant = "taiwan"` under `[general]`; configurations upgraded from 0.2.1 or earlier don't have this line, so add it under `[general]`.
 - Paging keys: `page_keys = "-="` under `[general]`. Changing Fcitx5's global candidate paging hotkeys doesn't replace it.
 - No glosses: `learning_language = "off"` under `[general]`.
-- No input records at all (for example when Fcitx4 can't recognize private input fields): `input_log = false` and `learning = false` under `[general]`, then restart Qingjian.
+- No input records at all (for example when Fcitx4 can't recognize private input fields): `input_log = false` and `learning = false` under `[general]`, then restart Fengling.
 
 ```toml
 [general]

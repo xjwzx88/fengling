@@ -21,7 +21,7 @@ pub fn sync(enabled: bool) {
         return;
     }
     let spawned = std::env::current_exe()
-        .map(|exe| exe.with_file_name("qingjian-clipboard.exe"))
+        .map(|exe| exe.with_file_name("fengling-clipboard.exe"))
         .and_then(|exe| Command::new(exe).arg("--managed").spawn());
     match spawned {
         Ok(started) => *child = Some(started),

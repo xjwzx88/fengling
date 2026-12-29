@@ -31,15 +31,15 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, Result, w};
 
-use qingjian_platform::protocol::{CandidateHit, CandidateSkin, Frame, InputSettings};
-use qingjian_platform::{Appearance, LayoutMode, monitor};
+use fengling_platform::protocol::{CandidateHit, CandidateSkin, Frame, InputSettings};
+use fengling_platform::{Appearance, LayoutMode, monitor};
 
 use super::dll_instance;
 use super::log::log;
 use super::service::SharedClient;
 use super::window_class::WindowClass;
 
-const CLASS_NAME: PCWSTR = w!("QingjianTsfCandidateWindow");
+const CLASS_NAME: PCWSTR = w!("FenglingTsfCandidateWindow");
 static CLASS: WindowClass = WindowClass::new();
 
 /// 系统界面宿主的进程名白名单（小写）：开始屏幕 / 任务栏搜索 / Shell 浮层。
@@ -217,7 +217,7 @@ impl CandidateWindow {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                 CLASS_NAME,
-                w!("青简候选"),
+                w!("风铃候选"),
                 WS_POPUP,
                 0,
                 0,

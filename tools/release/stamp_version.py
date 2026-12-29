@@ -18,11 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 MANIFESTS = [
-    "apps/macos/Cargo.toml",
     "apps/windows/server/Cargo.toml",
     "apps/windows/tsf/Cargo.toml",
-    "apps/windows/settings/Cargo.toml",
-    "apps/linux/server/Cargo.toml",
     "apps/android/core/Cargo.toml",
     "apps/settings/Cargo.toml",
 ]

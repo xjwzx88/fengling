@@ -4,7 +4,7 @@ mod view;
 
 pub use view::CodeView;
 
-use qingjian_core::code::{highlight, looks_like_code};
+use fengling_code::{highlight, looks_like_code};
 
 /// 不像代码时 `code` 为假、没有片段（壳照普通文字显示）。
 pub fn code_view(text: &str) -> CodeView {

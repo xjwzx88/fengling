@@ -8,10 +8,9 @@ use bamboo_slip::{
     App, FamilyList, FamilyTable, Key, Look, ParentWindow, RenderError, TextPainter, Ui, Waker,
 };
 
-use qingjian_download::Item;
-use qingjian_download::is_safe_link;
+use fengling_download::Item;
+use fengling_download::is_safe_link;
 
-use super::gloss::GlossColumn;
 use super::{SIZES, Settings};
 
 use crate::i18n::tr;
@@ -43,7 +42,6 @@ impl App for Settings {
                 | Message::ImportTheme
                 | Message::ImportConfig
                 | Message::ExportConfig
-                | Message::TestCloud
                 | Message::CheckUpdate
                 | Message::DownloadModel(_)
                 | Message::DownloadDict(_)
@@ -51,14 +49,10 @@ impl App for Settings {
                 | Message::ExportDict(_)
                 | Message::RequestRemove(..)
                 | Message::ConfirmRemove
-                | Message::RemoveGlossary(_)
-                | Message::VocabularyExport(_)
                 | Message::ImportPhrases
                 | Message::ExportPhrases
                 | Message::ImportBlocked
                 | Message::ExportBlocked
-                | Message::ImportChineseGloss
-                | Message::ExportChineseGloss
         ) {
             self.notice = None;
         }
@@ -193,37 +187,10 @@ impl App for Settings {
                 // 结果写在状态行，选着行时那里是批量操作
                 self.blocked_table.clear();
             }
-            Message::GlossTable(event) => self.handle_gloss_table(event),
-            Message::AddGlossInline => self.start_gloss_edit(None, GlossColumn::Word),
-            Message::EditGlossInline(index) => {
-                self.start_gloss_edit(Some(index), GlossColumn::Word)
-            }
-            Message::CommitGlossInline => self.commit_gloss_inline(),
-            Message::LeaveGlossInline => self.leave_gloss_inline(),
-            Message::CancelGlossInline => self.cancel_gloss_inline(),
-            Message::DeleteGlossDirect(indices) => {
-                self.menu = None;
-                self.delete_glosses(&indices);
-            }
-            Message::ConfirmDeleteGloss => self.confirm_delete_glosses(),
-            Message::CancelDeleteGloss => self.gloss_delete_confirm = None,
-            Message::ImportChineseGloss => {
-                self.menu = None;
-                self.import_chinese_gloss();
-                // 结果写在状态行，选着行时那里是批量操作
-                self.gloss_table.clear();
-            }
-            Message::ExportChineseGloss => {
-                self.menu = None;
-                self.export_chinese_gloss();
-                // 结果写在状态行，选着行时那里是批量操作
-                self.gloss_table.clear();
-            }
             Message::Undo => match self.page {
                 crate::page_id::PageId::Phrases => self.undo_phrases(),
                 crate::page_id::PageId::Learned => self.undo_learned(),
                 crate::page_id::PageId::Blocked => self.undo_blocked(),
-                crate::page_id::PageId::ChineseGloss => self.undo_glosses(),
                 _ => {}
             },
             Message::ImportTheme => self.import_theme(),
@@ -231,12 +198,10 @@ impl App for Settings {
             Message::ImportConfig => self.import_config(),
             Message::ExportConfig => self.export_config(),
             Message::Import(kind) => {
-                match self.import.start(
-                    kind,
-                    self.code_target(),
-                    self.window.as_ref(),
-                    self.waker.clone(),
-                ) {
+                match self
+                    .import
+                    .start(kind, self.window.as_ref(), self.waker.clone())
+                {
                     Ok(true) => {
                         self.notice = Some((kind.slot(), tr("common.importing").to_owned()))
                     }
@@ -247,7 +212,6 @@ impl App for Settings {
             Message::RequestRemove(kind, stem) => self.request_remove(kind, stem),
             Message::ConfirmRemove => self.confirm_remove(),
             Message::CancelRemove => self.remove_confirm = None,
-            Message::RemoveGlossary(stem) => self.remove_glossary(&stem),
             Message::ExportDict(stem) => {
                 self.menu = None;
                 self.export_dict(&stem);
@@ -259,25 +223,15 @@ impl App for Settings {
                 } else {
                     (mode.question, mode.expression, "expression")
                 };
-                if letter != qingjian_core::ModeKeys::DISABLED && letter == other {
+                if letter != fengling_core::ModeKeys::DISABLED && letter == other {
                     self.write(
                         "shortcut",
                         other_key,
-                        qingjian_core::ModeKeys::key_string(current),
+                        fengling_core::ModeKeys::key_string(current),
                     );
                 }
-                self.write("shortcut", key, qingjian_core::ModeKeys::key_string(letter));
+                self.write("shortcut", key, fengling_core::ModeKeys::key_string(letter));
             }
-            Message::VocabularyView(_)
-            | Message::VocabularyLanguage(_)
-            | Message::VocabularyDay(_)
-            | Message::VocabularyFilter(_)
-            | Message::VocabularySort(_)
-            | Message::VocabularyPage(_)
-            | Message::VocabularyKnown(..)
-            | Message::VocabularyRemove(_)
-            | Message::VocabularyClear
-            | Message::VocabularyExport(_) => self.vocabulary_message(message),
             Message::Edit(id, edit) => {
                 let before = self.fields.get(&id).map(|field| field.text().to_owned());
                 if let Some(copied) = self
@@ -380,34 +334,14 @@ impl App for Settings {
             }
             Message::Commit(id) => self.commit(id),
             Message::Cancel(id) => self.reset_field(id),
-            Message::TestCloud => {
-                if !self.cloud_test.running() {
-                    let text = match self
-                        .cloud_test
-                        .start(&self.config.predict, self.waker.clone())
-                    {
-                        Ok(()) => tr("cloud.testing").to_owned(),
-                        Err(error) => error,
-                    };
-                    self.notice = Some(("cloud", text));
-                }
-            }
             Message::Set(section, key, value) => {
                 self.menu = None;
                 if section == "general" && key == "theme" {
                     self.migrate_legacy_font();
                 }
                 self.write(section, key, value);
-                if section == "general" && key == "learning_language" {
-                    self.sync_translation_branch();
-                }
             }
             Message::SetList(section, key, values) => self.write_list(section, key, &values),
-            Message::SetCodeRule(key, value) => {
-                if let Some(id) = self.config.general.code() {
-                    self.write(&format!("code.{id}"), key, value);
-                }
-            }
             Message::SetThemeFont(slot, font) => {
                 self.menu = None;
                 self.set_theme_font(slot, font);
@@ -463,7 +397,6 @@ impl App for Settings {
                     self.expanded.push(key);
                 }
             }
-            Message::StatsCloud(cloud) => self.stats_cloud = cloud,
             Message::Search(edit) => {
                 self.search.edit.apply(&edit);
                 if !self.search.active() {
@@ -508,7 +441,7 @@ impl App for Settings {
 
     /// 界面语言在侧栏里换了，汉字的地区字形跟着换（繁体中文界面用台湾字形）。
     fn locale(&self) -> Option<&str> {
-        Some(qingjian_platform::glyph_locale::ui_glyph_locale())
+        Some(fengling_platform::glyph_locale::ui_glyph_locale())
     }
 
     fn setup(&mut self, text: &mut TextPainter) {
@@ -541,10 +474,6 @@ impl App for Settings {
 
     fn wake(&mut self) -> bool {
         let mut changed = self.search.expire(Instant::now());
-        if let Some(text) = self.cloud_test.finish() {
-            self.notice = Some(("cloud", text));
-            changed = true;
-        }
         if let Some(report) = self.import.finish() {
             self.imported(report);
             changed = true;
@@ -570,7 +499,6 @@ impl App for Settings {
             // 下好的词库和导入的一样缺省开着，重扫清单显示出来
             Some(Item::Dict(id)) => {
                 self.library = Library::scan();
-                self.sync_translation_branch();
                 self.restore.done(&id);
                 self.restore_next();
             }
@@ -581,9 +509,9 @@ impl App for Settings {
                     let still_running = matches!(
                         self.download.stage_of(&item),
                         Some(
-                            qingjian_download::Stage::Downloading { .. }
-                                | qingjian_download::Stage::Queued
-                                | qingjian_download::Stage::Installing
+                            fengling_download::Stage::Downloading { .. }
+                                | fengling_download::Stage::Queued
+                                | fengling_download::Stage::Installing
                         )
                     );
                     if !still_running {

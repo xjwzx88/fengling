@@ -32,12 +32,7 @@ const SECTIONS: [&[PageId]; 4] = [
         PageId::Appearance,
         PageId::Shortcuts,
     ],
-    &[
-        PageId::Words,
-        PageId::Cloud,
-        PageId::Stats,
-        PageId::Vocabulary,
-    ],
+    &[PageId::Words],
     &[PageId::Advanced, PageId::Experimental],
     &[PageId::About],
 ];
@@ -113,7 +108,7 @@ pub fn sidebar(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError>
     )
 }
 
-/// 22 点的彩色圆角方块，上浅下深，中间白色的线条图标；「关于」是白底方块上的青简 logo，像应用图标。
+/// 22 点的彩色圆角方块，上浅下深，中间白色的线条图标；「关于」是白底方块上的风铃 logo，像应用图标。
 pub fn tile(ui: &mut Ui<Message>, page: &Page, id: PageId) -> Result<NodeId, RenderError> {
     let id = id.top_level();
     if id == PageId::About {
@@ -197,13 +192,7 @@ fn tint(id: PageId) -> Color {
         | PageId::Learned
         | PageId::Blocked
         | PageId::Dictionaries
-        | PageId::MoreDicts
-        | PageId::Glossaries
-        | PageId::ChineseGloss
-        | PageId::Codes => Color::rgb(0xA0, 0x52, 0x2D),
-        PageId::Cloud => Color::rgb(0x00, 0x91, 0xFF),
-        PageId::Stats => Color::rgb(0xE5, 0x48, 0x4D),
-        PageId::Vocabulary => Color::rgb(0x8E, 0x4E, 0xC6),
+        | PageId::MoreDicts => Color::rgb(0xA0, 0x52, 0x2D),
         PageId::Experimental => Color::rgb(0x12, 0xA5, 0x94),
         PageId::About => Color::rgb(0x33, 0x6F, 0x33),
     }

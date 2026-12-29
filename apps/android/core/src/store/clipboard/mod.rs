@@ -1,4 +1,4 @@
-//! 剪贴板面板的读写：壳把系统剪贴板里的文字、图片交进来，列表、删、清空都走 `qingjian_learning::ClipboardHistory`。
+//! 剪贴板面板的读写：壳把系统剪贴板里的文字、图片交进来，列表、删、清空都走 `fengling_learning::ClipboardHistory`。
 //! 不要句柄（不碰引擎），每次按数据目录打开文件——千条级几百 KB，读一遍是毫秒级。
 
 mod item;
@@ -12,7 +12,7 @@ pub use request::ClipboardRequest;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
-use qingjian_learning::ClipboardHistory;
+use fengling_learning::ClipboardHistory;
 
 /// 面板、监听和同步都读改写同一个历史文件，一次一个，不然后写的盖掉先写的。
 pub(crate) static LOCK: Mutex<()> = Mutex::new(());

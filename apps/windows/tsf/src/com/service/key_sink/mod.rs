@@ -15,17 +15,15 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::TextServices::{ITfContext, ITfKeyEventSink_Impl};
 use windows::core::{BOOL, GUID, Ref, Result};
 
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::{CaretEdit, KeyEvent, KeyOutcome};
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::{CaretEdit, KeyEvent, KeyOutcome};
 
 use self::preflight::{message_stamp, moves_caret, passthrough_native};
 use super::TextService_Impl;
 use super::next::Next;
 use crate::client::KeyReply;
 use crate::com::composition::preedit_string;
-use crate::com::key::event::{
-    digit_key, is_edit, is_letter, is_mode_letter, is_nav, to_key_event_with_modes,
-};
+use crate::com::key::event::{digit_key, is_edit, is_letter, is_mode_letter, is_nav, to_key_event};
 use crate::com::key::inject::{
     caret_by_keys, press_backspace, press_backspace_and_delete, press_delete,
 };
@@ -171,21 +169,21 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         let composing_active =
             self.shared.composing() && !self.shared.translating() && !self.shared.text_box();
         let combo = if let Some(letter) = jump_letter {
-            if composing_active && !self.mode_state.vietnamese() {
+            if composing_active {
                 Some(preserved::ctrl_letter_combo(letter))
             } else {
                 self.sync_composing_preserved_keys();
                 None
             }
         } else if guid == preserved::GUID_SINGLE_CHARS {
-            if composing_active && !self.mode_state.vietnamese() {
+            if composing_active {
                 self.single_chars_preserved.get()
             } else {
                 self.sync_composing_preserved_keys();
                 None
             }
         } else if guid == preserved::GUID_NEXT_WORD {
-            if composing_active && !self.mode_state.vietnamese() {
+            if composing_active {
                 self.next_word_preserved.get()
             } else {
                 self.sync_composing_preserved_keys();
@@ -217,8 +215,7 @@ impl TextService_Impl {
     /// `repeat` 是这一记是不是按住不放的自动重复（`lParam` bit 30）。退格用它区分
     /// 「手一直按着」与「手一下一下点」，见 issue #932。
     fn key_event(&self, vk: u32, repeat: bool) -> KeyEvent {
-        to_key_event_with_modes(vk, self.mode_state.english(), self.mode_state.vietnamese())
-            .with_repeat(repeat)
+        to_key_event(vk, self.mode_state.english()).with_repeat(repeat)
     }
 
     fn note_key_down(&self, vk: u32, lparam: LPARAM) {
@@ -227,14 +224,8 @@ impl TextService_Impl {
         if shift && self.shared.take_injected_shift() {
             return;
         }
-        if !shift && self.key_tap.take_pending_shift() && self.mode_state.switch_keys().shift {
-            self.commit_pending();
-            self.mode_state.switch_chinese_foreign();
-            self.refresh_mode_indicator();
-            self.report_mode();
-        }
         self.key_tap
-            .key_down(vk, lparam, self.mode_state.tap_keys());
+            .key_down(vk, lparam, self.mode_state.switch_keys());
     }
 
     fn note_key_up(&self, vk: u32) {
@@ -244,41 +235,9 @@ impl TextService_Impl {
         if is_shift(vk) && self.shared.take_injected_shift() {
             return;
         }
-        if self.key_tap.key_up(vk, self.mode_state.tap_keys()) {
-            if is_shift(vk) {
-                if !self.mode_state.third_enabled() {
-                    if self.mode_state.switch_keys().shift {
-                        self.set_english_mode(!self.mode_state.english());
-                    }
-                } else if self.key_tap.double_shift(true) {
-                    self.commit_pending();
-                    self.mode_state.switch_foreign();
-                    self.refresh_mode_indicator();
-                    self.report_mode();
-                }
-            } else if self.mode_state.third_enabled() {
-                self.commit_pending();
-                self.mode_state.switch_chinese_foreign();
-                self.refresh_mode_indicator();
-                self.report_mode();
-            } else {
-                self.set_english_mode(!self.mode_state.english());
-            }
+        if self.key_tap.key_up(vk, self.mode_state.switch_keys()) {
+            self.set_english_mode(!self.mode_state.english());
         }
-    }
-
-    /// 轮询取走超过 400 ms、没有第二下的 Shift；只有配置勾了单击 Shift 才切模式。
-    pub(super) fn resolve_pending_shift(&self) {
-        if !self.key_tap.resolve_shift() {
-            return;
-        }
-        if !self.mode_state.switch_keys().shift {
-            return;
-        }
-        self.commit_pending();
-        self.mode_state.switch_chinese_foreign();
-        self.refresh_mode_indicator();
-        self.report_mode();
     }
 
     /// 这个键吃不吃，与 Router 的分派对齐；`OnTestKeyDown` 用，无副作用。判定见 [`eats_key`]。
@@ -303,7 +262,6 @@ impl TextService_Impl {
             input.shift_letter_compose,
             input.english_candidates,
         ) || pronounce_key(event, self.shared.composing(), input.pronounce)
-            || zhuyin_punctuation_key(event, input.zhuyin)
             || guard_backspace(event, self.shared.emptied_backspace())
             || (self.shared.composing()
                 && [input.predict, input.single_chars, input.next_word]
@@ -617,20 +575,6 @@ fn pronounce_key(event: &KeyEvent, composing: bool, combo: Option<KeyCombo>) -> 
     composing && combo.is_some_and(|combo| combo.matches(event))
 }
 
-/// 大千注音下的 `Ctrl + , . ; / ' -` 标点快捷键：中文模式纯 Ctrl 按下时送 Server 出标点（#397）。
-fn zhuyin_punctuation_key(event: &KeyEvent, zhuyin: bool) -> bool {
-    let m = event.modifiers;
-    zhuyin
-        && !m.caps
-        && !m.english_mode
-        && !m.vietnamese_mode
-        && m.ctrl
-        && !m.alt
-        && !m.win
-        && !m.shift
-        && matches!(event.virtual_key, 0xBA | 0xBC | 0xBD | 0xBE | 0xBF | 0xDE)
-}
-
 /// 这一记退格要不要为了「删空保护」吃下来交给 Server 判。
 ///
 /// 只在**上一记刚把组句删空**（`emptied`）时才吃：那之后的自动重复删的是应用里已上屏的字，
@@ -692,13 +636,13 @@ fn should_preflight_passthrough(event: &KeyEvent) -> bool {
 /// 这个键是不是组句中要预问 Server 的按音节首字母跳光标键（纯 `Ctrl + 字母`，且不是已配的显式组合键）。
 fn should_preflight_syllable_jump(
     event: &KeyEvent,
-    input: &qingjian_platform::protocol::InputSettings,
+    input: &fengling_platform::protocol::InputSettings,
 ) -> bool {
     if !input.syllable_jump || !is_letter(event.virtual_key) {
         return false;
     }
     let m = event.modifiers;
-    if !(m.ctrl && !m.alt && !m.win && !m.shift && !m.vietnamese_mode) {
+    if !(m.ctrl && !m.alt && !m.win && !m.shift) {
         return false;
     }
     ![
@@ -720,7 +664,7 @@ fn should_preflight_syllable_jump(
 /// - 没在组句时 Caps 亮着、或英文模式而这个应用不给英文候选（`english_candidates`）：字母归应用。
 ///   Server 对它们本来就只是原样上屏，吃了反而让应用收不到按键——Photoshop 画布上的 W / H / V 快捷键就这样失灵；
 /// - 字母只有「中文模式、没在组句、按住 Shift 的大写」归应用，其中 V / U / I 仍吃：双拼下是表达式 / 问字入口。
-///   `[general] shift_letter = "compose"`（Server 经 [`InputSettings`](qingjian_platform::protocol::InputSettings) 下发）时这种大写也吃：送去 Core 起一段组句，
+///   `[general] shift_letter = "compose"`（Server 经 [`InputSettings`](fengling_platform::protocol::InputSettings) 下发）时这种大写也吃：送去 Core 起一段组句，
 ///   `⇧C` 接 `pan` 才能出「C盘」；组句一开始，后面的 Shift 字母本来就被 `composing` 兜住；
 /// - 组句中功能键 / 方向键 / 可打印字符都吃；
 /// - 没在组句时数字 / 标点也先「测吃」送去转全角（中英各有一份开关），Server 不转的回 Passthrough 再放行；`?` 是问字前缀。
@@ -744,11 +688,7 @@ fn eats_key(
         }
         // 纯 Ctrl + ← / → / Backspace：按音节移光标或删前一个音节。
         // 纯 Ctrl + 字母另走 `preflight_syllable_jump`，未匹配到音节时在 Test 阶段直接放行给应用。
-        let ctrl_only = modifiers.ctrl
-            && !modifiers.alt
-            && !modifiers.win
-            && !modifiers.shift
-            && !modifiers.vietnamese_mode;
+        let ctrl_only = modifiers.ctrl && !modifiers.alt && !modifiers.win && !modifiers.shift;
         if ctrl_only && matches!(event.virtual_key, 0x08 | 0x25 | 0x27) {
             return true;
         }
@@ -756,9 +696,6 @@ fn eats_key(
     }
     let vk = event.virtual_key;
     if is_letter(vk) {
-        if modifiers.vietnamese_mode {
-            return true;
-        }
         if !composing && (modifiers.caps || (modifiers.english_mode && !english_candidates)) {
             return false;
         }
@@ -771,9 +708,6 @@ fn eats_key(
     }
     if composing {
         return is_edit(vk) || is_nav(vk) || event.character.is_some_and(|c| !c.is_control());
-    }
-    if modifiers.vietnamese_mode {
-        return is_edit(vk) || event.character.is_some_and(|c| !c.is_control());
     }
     event
         .character

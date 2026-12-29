@@ -55,5 +55,5 @@ Android 的实现见 `docs/notes/android.md`。
 
 ## 验证与评测
 
-- 单句与逐键耗时：`cargo run -p qingjian-cli -- --nine-key --typing 9663694747852432`
-- 冻结语料批量评测：`qingjian-cli --nine-key --eval-text <frozen.tsv>` 会自动把全拼列映射到九宫格数字键序列，直接复用全拼冻结集（`bench_words234` / `zhihu120` / `social_devnc`）输出首选率、字准确率与耗时，历史基线和前后对照见仓库外 `benchmark-log.md`。
+- 单句与逐键耗时：`cargo run -p fengling-cli -- --nine-key --typing 9663694747852432`
+- 冻结语料批量评测：`fengling-cli --nine-key --eval-text <frozen.tsv>` 会自动把全拼列映射到九宫格数字键序列，直接复用全拼冻结集（`bench_words234` / `zhihu120` / `social_devnc`）输出首选率、字准确率与耗时，历史基线和前后对照见仓库外 `benchmark-log.md`。

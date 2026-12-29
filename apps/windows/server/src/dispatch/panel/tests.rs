@@ -1,6 +1,6 @@
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::protocol::{
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::protocol::{
     ClientMessage, Frame, IndicatorCommand, KeyEvent, KeyModifiers, PROTOCOL_VERSION,
     ServerMessage, SessionId,
 };

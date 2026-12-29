@@ -1,5 +1,5 @@
 //! 帧里候选的一条译文。
-use qingjian_core::Sense;
+use fengling_core::Sense;
 use serde::Serialize;
 
 /// 候选条下面那行小字与长按气泡里的一项。

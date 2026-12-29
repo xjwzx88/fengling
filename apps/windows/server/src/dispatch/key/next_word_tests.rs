@@ -1,10 +1,10 @@
 //! 按词跳快捷键：只在组句时拿走；首选是整句时定住第一个词，跳不动也吃掉（组句中不粘贴）。
 use super::tests::{compose, key};
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::{
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::{
     ClientMessage, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, SessionId,
 };
 

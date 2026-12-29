@@ -21,31 +21,18 @@ use crate::view;
 /// 代码用的等宽字体，按顺序挑系统里有的。
 #[cfg(windows)]
 const MONO_FONTS: &[&str] = &["Cascadia Mono", "Consolas", "Courier New"];
-#[cfg(target_os = "macos")]
-const MONO_FONTS: &[&str] = &["SF Mono", "Menlo", "Courier New"];
 
-/// 界面字体：Windows 11 的；没有时回到引擎的 Segoe UI。macOS 直接用引擎的系统字体。
+/// 界面字体：Windows 11 的；没有时回到引擎的 Segoe UI。
 #[cfg(windows)]
 const UI_FONTS: &[&str] = &["Segoe UI Variable", FamilyList::SYSTEM];
-#[cfg(target_os = "macos")]
-const UI_FONTS: &[&str] = &[FamilyList::SYSTEM];
 
 /// 上面那个字体在 DirectWrite 里的字族名，找文件要用它；加载后字体库里叫 `Segoe UI Variable`。
 #[cfg(windows)]
 const UI_FONT_FILES: &[&str] = &["Segoe UI Variable Text"];
 
-/// macOS 的字体库只带界面与汉字字体，等宽字体按文件加；SF Mono 随系统装在这里（13 起），Menlo 一直有。
-#[cfg(target_os = "macos")]
-const MONO_FONT_FILES: &[&str] = &[
-    "/System/Library/Fonts/SFNSMono.ttf",
-    "/System/Library/Fonts/Menlo.ttc",
-];
-
-/// 图标字体：Windows 11 的，Windows 10 的。macOS 没有，按钮图标自己画（`view::icons`）。
+/// 图标字体：Windows 11 的，Windows 10 的。
 #[cfg(windows)]
 const ICON_FONTS: &[&str] = &["Segoe Fluent Icons", "Segoe MDL2 Assets"];
-#[cfg(target_os = "macos")]
-const ICON_FONTS: &[&str] = &[];
 
 /// 字体库里还没有、要另外加载的字体文件。
 #[cfg(windows)]
@@ -55,15 +42,6 @@ fn font_files() -> Vec<std::path::PathBuf> {
         .chain(ICON_FONTS)
         .chain(UI_FONT_FILES)
         .flat_map(|name| system_fonts::family_files(name))
-        .collect()
-}
-
-#[cfg(target_os = "macos")]
-fn font_files() -> Vec<std::path::PathBuf> {
-    MONO_FONT_FILES
-        .iter()
-        .map(std::path::PathBuf::from)
-        .filter(|path| path.is_file())
         .collect()
 }
 

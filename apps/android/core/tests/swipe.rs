@@ -1,9 +1,9 @@
 //! 滑行输入：解出的字母像点出来的一样进组句。
 use std::path::Path;
 
-use qingjian_android::Session;
-use qingjian_core::{Engine, SwipeKey, SwipePoint};
-use qingjian_dictionary::Dictionary;
+use fengling_android::Session;
+use fengling_core::{Engine, SwipeKey, SwipePoint};
+use fengling_dictionary::Dictionary;
 
 fn sample(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -13,8 +13,8 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 fn session() -> Session {
     let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap());
-    let user_dir = std::env::temp_dir().join(format!("qingjian-swipe-{}", std::process::id()));
-    Session::new(engine, sample("wubi86.tsv"), sample(""), user_dir)
+    let user_dir = std::env::temp_dir().join(format!("fengling-swipe-{}", std::process::id()));
+    Session::new(engine, sample(""), user_dir)
 }
 
 /// 手机全键盘的三排，键 100 × 140。

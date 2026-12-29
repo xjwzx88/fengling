@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use qingjian_platform::pipe::UserSid;
+use fengling_platform::pipe::UserSid;
 
 use super::limit::ConnectionLimit;
 

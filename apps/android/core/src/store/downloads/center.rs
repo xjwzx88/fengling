@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_download::dicts::{DictEntry, DictIndex};
-use qingjian_download::{Downloads, Install, Item, Stage, Status};
-use qingjian_format::{Container, Kind};
+use fengling_download::dicts::{DictEntry, DictIndex};
+use fengling_download::{Downloads, Install, Item, Stage, Status};
+use fengling_format::{Container, Kind};
 
 use super::{DownloadItem, DownloadPage, DownloadRequest, DownloadState, error_code};
 
@@ -104,8 +104,6 @@ impl DownloadCenter {
         DownloadItem {
             id: entry.id.clone(),
             name: entry.name.clone(),
-            glossary: entry.glossary_language().is_some(),
-            language: entry.language.clone().unwrap_or_default(),
             description: entry.description.clone(),
             author: entry.author.name.clone(),
             license: entry.license.clone(),
@@ -119,12 +117,7 @@ impl DownloadCenter {
 
     /// 没在下时：装没装、装的是不是清单里这一版（版本号不同就算有更新，同桌面）。
     fn installed_state(&self, entry: &DictEntry) -> DownloadState {
-        let kind = if entry.glossary_language().is_some() {
-            Kind::Glossary
-        } else {
-            Kind::Dictionary
-        };
-        let installed = Container::open(&self.installed_path(entry), kind)
+        let installed = Container::open(&self.installed_path(entry), Kind::Dictionary)
             .ok()
             .map(|container| container.metadata().version.clone());
         match installed {

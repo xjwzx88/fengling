@@ -21,7 +21,7 @@ pub fn claim_single_instance() -> bool {
     use windows::core::w;
 
     // SAFETY: 名字是编译期的 UTF-16 常量，没有安全属性。
-    let created = unsafe { CreateMutexW(None, false, w!("Local\\QingjianClipboard")) };
+    let created = unsafe { CreateMutexW(None, false, w!("Local\\FenglingClipboard")) };
     created.is_ok() && unsafe { GetLastError() } != ERROR_ALREADY_EXISTS
 }
 

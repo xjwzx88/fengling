@@ -1,4 +1,4 @@
-//! 「实验功能」页：模型仓库清单里的本地模型，以及青简剪贴板（总开关没开时下面几项灰掉）。
+//! 「实验功能」页：模型仓库清单里的本地模型，以及风铃剪贴板（总开关没开时下面几项灰掉）。
 //! 清单里一个模型一张卡片（竹青一个一节，两种原生外观共一节「整句模型」），按清单的顺序；弃用的只在装着时列出来。
 //! 没下载给「下载」，下着给进度条与「取消」，下好了才有开关与「删除」；同一时间只开一个，开了这个就关掉别的，都关着就是不用模型（只按词库）。
 //! 开着的是知意（哪一版都一样）时下面出三档。
@@ -8,8 +8,8 @@ use bamboo_slip::{
     Button, DownloadRow, DownloadState, FieldValue, Look, RenderError, SettingRow, Ui, fields,
     group, paragraph, section_title, toolbar,
 };
-use qingjian_download::{IndexState, Item, Status};
-use qingjian_platform::{CLIPBOARD_HISTORY_LIMITS, ClipboardEdge, ZhiyiTier};
+use fengling_download::{IndexState, Item, Status};
+use fengling_platform::{CLIPBOARD_HISTORY_LIMITS, ClipboardEdge, ZhiyiTier};
 
 use crate::i18n::{tr, tr_args};
 use crate::jobs::download::describe;
@@ -92,7 +92,7 @@ fn edge_label(edge: ClipboardEdge) -> &'static str {
     }
 }
 
-/// 青简剪贴板：设置一张卡片，后面跟「不记录这些程序」一节。
+/// 风铃剪贴板：设置一张卡片，后面跟「不记录这些程序」一节。
 fn clipboard(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
     let theme = &page.theme;
     let config = &page.settings.config.clipboard;

@@ -2,14 +2,14 @@
 
 mod row;
 
-use qingjian_render::{Frame, PreeditStyle, Tone};
+use fengling_render::{Frame, PreeditStyle, Tone};
 
 pub use row::WindowRow;
 
 /// 候选窗一帧的内容，字段与 [`Frame`] 对应。
 #[derive(serde::Serialize)]
 pub struct Window {
-    /// 拼音行各段：文字与样式（typed / rest / struck / aux_code / pinned）。
+    /// 拼音行各段：文字与样式（typed / rest / struck / pinned）。
     pub preedit: Vec<(String, &'static str)>,
 
     /// 拼音行里光标的字符位置。
@@ -68,7 +68,6 @@ fn style_name(style: PreeditStyle) -> &'static str {
         PreeditStyle::Typed => "typed",
         PreeditStyle::Rest => "rest",
         PreeditStyle::Struck => "struck",
-        PreeditStyle::AuxCode => "aux_code",
         PreeditStyle::Pinned => "pinned",
     }
 }

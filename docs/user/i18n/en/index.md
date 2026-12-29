@@ -1,10 +1,10 @@
 ---
 title: Start with your first input
 order: 0
-description: "Qingjian documentation: installing, typing, learning languages, personalization, AI services, platform differences, privacy and FAQ."
+description: "Fengling documentation: installing, typing, learning languages, personalization, AI services, platform differences, privacy and FAQ."
 ---
 
-Qingjian is an open-source, cross-platform pinyin input method. Sentences, correction and learning all happen on your device. No account, and nothing you type is uploaded.
+Fengling is an open-source, cross-platform pinyin input method. Sentences, correction and learning all happen on your device. No account, and nothing you type is uploaded.
 
 - **Sentences and correction**: sentence input, abbreviated pinyin, spelling correction and fuzzy pinyin. You can download an on-device sentence model for smoother first choices on long sentences. See [Sentences, abbreviations and correction](input/sentence.md).
 - **Many ways to type**: full pinyin, nine double-pinyin schemes, Dachen Zhuyin, Wubi and auxiliary codes. See [Pinyin schemes and fuzzy pinyin](input/fuzzy-and-shuangpin.md) and [Wubi and mixed input](input/wubi.md).
@@ -27,11 +27,11 @@ For which features each platform has, see [Platform differences](platforms/diffe
 - Finding a setting and what it controls: [The settings window](getting-started/settings.md).
 - Changing the look and theme: [Appearance and themes](personalize/appearance.md).
 - Using AI to complete sentences, explain characters or translate selected text: [AI services](cloud/index.md). Off by default; you enter your own provider.
-- What Qingjian does online and what it records on your device: [Privacy](help/privacy.md).
+- What Fengling does online and what it records on your device: [Privacy](help/privacy.md).
 - Something's wrong: [FAQ](help/faq.md), [Reporting problems](help/feedback.md).
 
 ## Three principles
 
 - **Never slow down typing.** Any delay, pop-up or distraction a feature adds counts as a design bug; slower work never blocks candidates, which always appear first.
-- **Everything on your device.** Pinyin conversion, dictionaries, learning and glosses all work offline. AI services are an optional extra: data goes to the provider you enter, never through Qingjian.
+- **Everything on your device.** Pinyin conversion, dictionaries, learning and glosses all work offline. AI services are an optional extra: data goes to the provider you enter, never through Fengling.
 - **Crashes don't corrupt your data.** Settings and learned data are replaced whole on every write, so even if the input method crashes midway it never leaves a half-written file.

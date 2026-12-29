@@ -4,8 +4,7 @@ mod hit;
 mod meta;
 mod painter;
 
-use qingjian_core::candidate::furigana;
-use qingjian_render::{Preedit, PreeditSegment, PreeditStyle, Row, Tone};
+use fengling_render::{Preedit, PreeditSegment, PreeditStyle, Row, Tone};
 
 use crate::frame::{Frame, FrameCandidate};
 
@@ -20,7 +19,6 @@ const MAX_GLOSS_WIDTH: f32 = 120.0;
 const GLOSS_SIZE: f32 = 11.5;
 
 /// 每个候选只带第一条译文（词性 + 释义），长的截断；更多的译文在长按气泡里。`text_scale` 是设置里的字号档，宽度与字号一起放大。
-/// 日文译词同桌面候选窗按汉字段注假名（`開発(かいはつ)する`），假名淡色：汉字写法与中文相同的（`床前明月光`）不注就看不出是日语。
 fn rows(
     candidates: &[FrameCandidate],
     text_scale: f32,
@@ -46,16 +44,7 @@ fn rows(
                 } else {
                     Tone::Gloss
                 };
-                let parts = match &sense.reading {
-                    Some(reading) => furigana(&sense.text, reading)
-                        .into_iter()
-                        .flat_map(|segment| {
-                            let reading = segment.reading.map(|r| (format!("({r})"), Tone::Faint));
-                            std::iter::once((segment.text, tone)).chain(reading)
-                        })
-                        .collect(),
-                    None => vec![(sense.text.clone(), tone)],
-                };
+                let parts = vec![(sense.text.clone(), tone)];
                 row.annotation
                     .extend(fit_parts(parts, room, |text| measure(text, size)));
             }

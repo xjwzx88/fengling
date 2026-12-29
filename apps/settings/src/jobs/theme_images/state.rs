@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use bamboo_slip::Waker;
-use qingjian_download::{DownloadError, Repo, fetch_small};
-use qingjian_render::{Pixmap, decode_raster};
+use fengling_download::{DownloadError, Repo, fetch_small};
+use fengling_render::{Pixmap, decode_raster};
 
 pub(super) enum Slot {
     Loading,

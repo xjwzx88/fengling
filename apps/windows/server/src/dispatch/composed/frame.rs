@@ -1,11 +1,10 @@
 //! 按组句状态生成帧：给 DLL 的（老协议降级、输入框显示原始按键）与自绘窗的，符号面板翻译组的 preedit 是译文。
 
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_core::{
+use fengling_core::candidate::arrows::Focus;
+use fengling_core::{
     Candidate, CandidateKind, CandidateList, Cell, Engine, Grid, Query, differs_from_lead,
 };
-use qingjian_platform::PreeditMode;
-use qingjian_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
+use fengling_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
 
 use super::{Composed, marked_parts};
 use crate::dispatch::Router;
@@ -22,9 +21,6 @@ impl Router {
 
     /// 给 DLL 的帧只管应用输入框：双拼「输入框显示原始按键」开着时换成敲的键，拼音行由 Server 自绘照旧全拼。
     fn show_typed_keys(&self, frame: &mut Frame) {
-        if self.translation.is_some() || self.engine.panel_translating() {
-            return;
-        }
         let Some(Composed::Candidates {
             typed_keys: Some(keys),
             ..
@@ -44,16 +40,11 @@ impl Router {
         self.raw_frame()
     }
 
-    /// 协议比 Server 老的 DLL 不认识 `AuxCode` 段与颜文字、符号两种候选，收到会整条消息解析失败：
-    /// 码段降级成普通拼音段，那两种候选按 emoji 发（DLL 不看候选种类，只要解得出来）。
+    /// 协议比 Server 老的 DLL 不认识颜文字、符号两种候选，收到会整条消息解析失败：
+    /// 那两种候选按 emoji 发（DLL 不看候选种类，只要解得出来）。
     fn downgrade_for_old_dll(&self, frame: &mut Frame) {
         if self.focused_dll_protocol() >= PROTOCOL_VERSION {
             return;
-        }
-        for segment in &mut frame.preedit {
-            if segment.kind == PreeditKind::AuxCode {
-                segment.kind = PreeditKind::Typed;
-            }
         }
         for candidate in &mut frame.candidates.items {
             if matches!(
@@ -73,15 +64,8 @@ impl Router {
     }
 
     fn raw_frame(&self) -> Frame {
-        if let Some(translation) = &self.translation {
-            return self.translation_frame(translation);
-        }
         let mut frame = self.composed_frame();
         frame.symbol_panel = self.panel_open();
-        if frame.symbol_panel && self.engine.panel_translating() {
-            frame.panel_text_box = self.engine.composition().is_empty();
-            self.translate_preedit(&mut frame);
-        }
         frame.syllable_jump_mask = if self.config.syllable_jump && !frame.panel_text_box {
             self.engine.syllable_jump_mask()
         } else {
@@ -90,53 +74,9 @@ impl Router {
         frame
     }
 
-    /// 翻译组：拼音画在面板的框里，应用里放最近一条译文；行内不显示拼音的设置也照样放，译文只能在那里看。
-    fn translate_preedit(&self, frame: &mut Frame) {
-        let text = self.engine.panel_preedit().unwrap_or_default().to_owned();
-        frame.cursor = text.chars().count();
-        frame.preedit = if text.is_empty() {
-            Vec::new()
-        } else {
-            vec![PreeditSegment {
-                text,
-                kind: PreeditKind::Typed,
-            }]
-        };
-        frame.preedit_mode = PreeditMode::Inline;
-        frame.window_preedit = None;
-    }
-
     fn composed_frame(&self) -> Frame {
         match &self.composed {
             None => Frame::default(),
-            Some(Composed::Vietnamese { text, candidates }) => Frame {
-                preedit: vec![PreeditSegment {
-                    text: text.clone(),
-                    kind: PreeditKind::Typed,
-                }],
-                preedit_mode: self.config.preedit,
-                cursor: text.chars().count(),
-                window_preedit: None,
-                candidates: CandidateList {
-                    items: candidates.clone(),
-                },
-                highlight: self.highlight.min(candidates.len().saturating_sub(1)),
-                page: 0,
-                page_count: 1,
-                layout: self.config.layout,
-                columns: 0,
-                column_ems: Vec::new(),
-                appearance: self.config.appearance,
-                aux_code_show: false,
-                translation_pos: false,
-                english_reading_ipa: false,
-                sentence: None,
-                notice: None,
-                symbol_panel: false,
-                panel_text_box: false,
-                syllable_jump_mask: 0,
-                differs: Vec::new(),
-            },
             Some(Composed::Raw { text, cursor }) => Frame {
                 preedit: vec![PreeditSegment {
                     text: text.clone(),
@@ -153,7 +93,6 @@ impl Router {
                 columns: 0,
                 column_ems: Vec::new(),
                 appearance: self.config.appearance,
-                aux_code_show: self.config.aux_code_show,
                 translation_pos: self.config.translation_pos,
                 english_reading_ipa: self.config.show_english_pronunciation,
                 sentence: None,
@@ -257,7 +196,6 @@ impl Router {
                         Vec::new()
                     },
                     appearance: self.config.appearance,
-                    aux_code_show: self.config.aux_code_show,
                     translation_pos: self.config.translation_pos,
                     english_reading_ipa: self.config.show_english_pronunciation,
                     sentence: self.sentence.clone(),
@@ -283,7 +221,6 @@ fn empty_cell() -> Candidate {
         syllables: Vec::new(),
         reading: None,
         translation: None,
-        aux_code: None,
         comment: None,
         misreading: Vec::new(),
     }

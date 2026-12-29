@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use qingjian_mobile::{CursorDirection, EditAction, MobileKeyboard, ShellCommand, TouchOutcome};
+use fengling_mobile::{CursorDirection, EditAction, MobileKeyboard, ShellCommand, TouchOutcome};
 
 /// 按键触发触觉反馈标志位。
 pub const OUTCOME_HAPTIC: i64 = 1 << 0;

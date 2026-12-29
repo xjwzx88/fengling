@@ -1,5 +1,5 @@
-//! 键位提示窗口：候选窗旁一块不抢焦点、点击穿透的分层窗口，键盘由青简渲染器画成位图贴上去。
-//! 跟着候选窗显示与收起（[`super::CandidateWindow`] 管）；没开青简渲染器（GDI 画法）时不显示。
+//! 键位提示窗口：候选窗旁一块不抢焦点、点击穿透的分层窗口，键盘由风铃渲染器画成位图贴上去。
+//! 跟着候选窗显示与收起（[`super::CandidateWindow`] 管）；没开风铃渲染器（GDI 画法）时不显示。
 //! 键盘内容在 [`keyboard`]，摆在哪由平台层的 [`beside_candidates`] 定。
 
 mod keyboard;
@@ -13,15 +13,15 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, Result, w};
 
-use qingjian_platform::monitor;
-use qingjian_platform::placement::{KEY_HINT_GAP, KeyHintSide, beside_candidates};
-use qingjian_render::{FontLibrary, Keyboard, Renderer, Theme, system_fonts};
+use fengling_platform::monitor;
+use fengling_platform::placement::{KEY_HINT_GAP, KeyHintSide, beside_candidates};
+use fengling_render::{FontLibrary, Keyboard, Renderer, Theme, system_fonts};
 
 use super::super::layered;
 use super::super::window_class::WindowClass;
 use crate::dispatch::{KeyHintContent, KeyHintView};
 
-const CLASS_NAME: PCWSTR = w!("QingjianKeyHintWindow");
+const CLASS_NAME: PCWSTR = w!("FenglingKeyHintWindow");
 static CLASS: WindowClass = WindowClass::new();
 
 pub(super) struct KeyHintWindow {
@@ -30,9 +30,6 @@ pub(super) struct KeyHintWindow {
     /// 键盘用自己的渲染器：与候选窗共用会打断候选窗的过渡动画。第一次显示时才建（加载字体库要几十毫秒，
     /// 不开键位提示的人不花这个钱）；建不成为 `Some(None)`，不再试。
     renderer: RefCell<Option<Option<Renderer>>>,
-
-    /// 字根图换成的键盘：字形解析一次，留着复用。
-    roots: RefCell<Option<Keyboard>>,
 
     /// 这一段显示里用的那一侧，收起时忘掉；下次显示先试它，键盘不随光标左右跳。
     side: Cell<Option<KeyHintSide>>,
@@ -55,7 +52,7 @@ impl KeyHintWindow {
                     | WS_EX_NOACTIVATE
                     | WS_EX_TRANSPARENT,
                 CLASS_NAME,
-                w!("青简键位提示"),
+                w!("风铃键位提示"),
                 WS_POPUP,
                 0,
                 0,
@@ -70,7 +67,6 @@ impl KeyHintWindow {
         Ok(Self {
             hwnd,
             renderer: RefCell::new(None),
-            roots: RefCell::new(None),
             side: Cell::new(None),
         })
     }
@@ -88,11 +84,6 @@ impl KeyHintWindow {
     ) {
         let keyboard = match &view.content {
             KeyHintContent::Shuangpin(hint) => keyboard::shuangpin(hint),
-            KeyHintContent::Roots(chart) => self
-                .roots
-                .borrow_mut()
-                .get_or_insert_with(|| keyboard::roots(chart))
-                .clone(),
         };
         let keyboard = Keyboard {
             locale: view.locale.clone(),

@@ -4,7 +4,7 @@
 
 ## 键盘
 
-- 键盘有两套：缺省是 `qingjian-mobile` 自绘的（`RustKeyboardView`），「数据 → 新版键盘引擎」关掉时用 Kotlin 的（`KeyboardView`、`InputPanel`）。Kotlin 这套只作兜底：只修崩溃、打不了字与丢数据，新功能只加在 `qingjian-mobile`。
+- 键盘有两套：缺省是 `fengling-mobile` 自绘的（`RustKeyboardView`），「数据 → 新版键盘引擎」关掉时用 Kotlin 的（`KeyboardView`、`InputPanel`）。Kotlin 这套只作兜底：只修崩溃、打不了字与丢数据，新功能只加在 `fengling-mobile`。
 - 布局：拼音 26 键 / 九宫格 / 双拼 / 五笔 86 / 注音大千，加上英文 26 键与日语罗马音，在键盘选择面板里切。英文只切到英文（全键盘），中文布局不变。
 - 全键盘：字母键角标（首排数字、二三排符号，中文 H J 是中文引号），长按弹 大写 / 角标符号 / 小写；中文底排 符 / 123，英文底排 !?# / 123（常用符号页）。
   按住空格左右滑挪光标（`space_cursor`，缺省开；横向挪过 14dp 且比竖向多才算，起手在空格上，与字母键起手的滑行、上滑分得开；组句中不响应：先 `commitRaw` 再挪会把没选的字母上屏；拼音里的光标靠点拼音行挪，见下条）、按住不动进语音（见下文「语音输入」）；回车键按输入框的动作写 发送 / 搜索 / 前往 / 下一项 / 完成（`EnterLabel`），多行框画回车图标。
@@ -36,12 +36,12 @@
 - 中英键按一下在一对语言间切（缺省 中 ↔ 英），长按竖排弹出全部语言。「换语言时保留中文」开着时另一边总是中文；当前语言与另一边存在设置里。
 - 全面屏适配开着时键盘下面接一条 40dp 的底栏，左右各放一个键（切换输入法 / 语音 / 剪贴板 / 收起键盘 / 不放），两边不能一样；两边都不放时只在手势导航下接。
 - 底边让给导航栏的高度按键盘底边到屏幕底边的实际距离算（`BottomBarLayout`）：目标版本 35 起窗口铺到屏幕底边要自己让，更早的系统已经让过，再让就多一条空白。布局变化与每次弹键盘时重算，换手势 / 三键导航不用重建视图。
-- 日志：Rust 的 tracing 同时写 logcat 与 `files/logs/ime.<日期>.log`（按天、留 7 天，不经后台线程，没接住的异常记完再退）；Kotlin 经 `AppLog` → `Native.log` 写同一份。`QingjianApp` 一起来就装上，并补记 `getHistoricalProcessExitReasons` 里上回之后的退出原因（Android 11 起）。文件缺省 info，开了详细日志才记 debug（带打的字）；开关存在单独的 `diagnostics` prefs，放设置那份会触发键盘重建。「数据 → 日志 → 打包日志」见 `LogPack`：日志 + 设置清单（抹掉像密钥的项）+ 机型、省电、输入法、随包数据清单。
+- 日志：Rust 的 tracing 同时写 logcat 与 `files/logs/ime.<日期>.log`（按天、留 7 天，不经后台线程，没接住的异常记完再退）；Kotlin 经 `AppLog` → `Native.log` 写同一份。`FenglingApp` 一起来就装上，并补记 `getHistoricalProcessExitReasons` 里上回之后的退出原因（Android 11 起）。文件缺省 info，开了详细日志才记 debug（带打的字）；开关存在单独的 `diagnostics` prefs，放设置那份会触发键盘重建。「数据 → 日志 → 打包日志」见 `LogPack`：日志 + 设置清单（抹掉像密钥的项）+ 机型、省电、输入法、随包数据清单。
 - 密码、网址、邮箱与非文本输入框不过引擎。`inputType` 整个是 0 才算非文本；类别是 0 却带文本标志的（抖音直播间报 `0x20000`）照常组句。
 
 ## 候选条
 
-- 由 Rust 渲染器（`qingjian-render` 的 `Layout::Strip`）按设置里的主题画成位图贴上（见下文「外观」），与桌面候选窗同一套主题；`bamboo-slip` 通过 `skrifa` 原生栅格化 Android 13+ 的 COLRv1 彩色 emoji 并加载 `NotoColorEmojiFlags.ttf`（国旗），不再需要壳在词的位置上用 Canvas 补画。
+- 由 Rust 渲染器（`fengling-render` 的 `Layout::Strip`）按设置里的主题画成位图贴上（见下文「外观」），与桌面候选窗同一套主题；`bamboo-slip` 通过 `skrifa` 原生栅格化 Android 13+ 的 COLRv1 彩色 emoji 并加载 `NotoColorEmojiFlags.ttf`（国旗），不再需要壳在词的位置上用 Canvas 补画。
   真机结果见 [design/rendering.md](../design/rendering.md)「Android 候选条」。
 - 长按候选弹气泡：左右排开译词，滑到哪条抬手上屏，对应桌面端修饰键 + 数字。末尾的操作项由 `InputSession::candidate_action_label` 定：云联想词句「删除 / 不再推荐」（记进云联想屏蔽表），学过的词「删除 / 不再优先」（`Engine::forget`），没学过的词库词「降权 / 往后挪」（`Engine::demote`），结果用提示条显示；展开的候选网格里长按也弹这个气泡；
   没有译文时气泡里只有这一项，不预选，得往上滑进气泡才算，免得长按松手误删。
@@ -85,7 +85,7 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
 ## 词库
 
 - 领域词库是 `data/generated/dicts/` 的 11 本 `.qj`（约 7.5 MB），`stageData` 放进 `assets/data/dicts/`，`BundledData` 递归解到 `files/data/dicts/`；缺省只开成语，同 PC。
-- 导入走 SAF（`ACTION_OPEN_DOCUMENT`，`*/*` 多选：TSV 与 Rime 文件的 MIME 各家文件管理器给得不一样）。壳按原文件名拷到缓存目录，Rust 的 `store::dictionaries` 交 `qingjian_dictionary::import` 转成 `.qj` 放进 `files/user/dicts/`，再删掉拷贝。导入与删除后改设置里的 `dictionaries_stamp`，开着的键盘重建、重交选项、会话按文件重挂。
+- 导入走 SAF（`ACTION_OPEN_DOCUMENT`，`*/*` 多选：TSV 与 Rime 文件的 MIME 各家文件管理器给得不一样）。壳按原文件名拷到缓存目录，Rust 的 `store::dictionaries` 交 `fengling_dictionary::import` 转成 `.qj` 放进 `files/user/dicts/`，再删掉拷贝。导入与删除后改设置里的 `dictionaries_stamp`，开着的键盘重建、重交选项、会话按文件重挂。
 - 「删除」直接删文件：PC 的「移除」是挪进 `removed/`，手机上用户碰不到这个目录，挪过去等于留垃圾。
 - 有的厂商文件选择器按自己的文件索引列文件，`adb push` 进去的要先发 `MEDIA_SCANNER_SCAN_FILE` 广播才搜得到。
 - 通讯录（#876，设计见 `docs/design/contacts.md`）：`contacts/ContactsSync` 在设置开着、有 `READ_CONTACTS` 时后台读 `Contacts` 与 `Data`（电话、邮箱）两张表，回主线程交 `Native.setContacts`；55 个联系人读加建词库约 20 ms。
@@ -94,7 +94,7 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
 
 ## 键盘上的浮层
 
-- 提示条、验证码胶囊、同步霓虹灯、剪贴板缩略图与大图预览由 `qingjian-mobile` 的 `overlays/` 画，两端壳只传事件。只有系统的内联建议（`InlineSuggestionsHost`）还是原生视图。
+- 提示条、验证码胶囊、同步霓虹灯、剪贴板缩略图与大图预览由 `fengling-mobile` 的 `overlays/` 画，两端壳只传事件。只有系统的内联建议（`InlineSuggestionsHost`）还是原生视图。
 - 提示条按到别处就收起，那一下照常打字；有候选时不盖展开键。它可能在面板开着或正在打字时出现（「已加入常用语」、降权的结果），壳不能按候选条的状态去收它。
 - 宿主只留一个定时器：浮层在触摸之外要预约时用 `pending_tick_ms`，把长按、连删一起算进来；`on_tick` 统一并入浮层的重绘与预约。
 - 缩略图最多 16 张、共 2 MB，离开剪贴板页就释放；大图只留当前一张，长边 iOS 720、其他 960。iOS 用系统 ImageIO 边解码边缩小，其他平台用 `image`，格式按内容认，不看扩展名。HEIC 只有 iOS 能解，Android 显示「[图片]」。
@@ -103,16 +103,16 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
 
 - 系统剪贴板复制了文字或图片由 `ClipboardWatcher` 记进历史：默认输入法读剪贴板不要权限；标了敏感的不记；可关、可设最多 100 / 500 / 1000 / 5000 条。
   监听在输入法没起来时收不到，所以键盘每次弹出也读一遍；同一份剪贴板按 `ClipDescription.timestamp` 只记一次（时间戳存在 `clipboard` prefs，进程重起也认得），不然用户删掉的那条只要还在系统剪贴板里，下次弹键盘又被记回来。
-  存取在 Rust 侧 `qingjian_learning::ClipboardHistory`（`clipboard.jsonl`，图片另存 `clipboard-images/`）。
+  存取在 Rust 侧 `fengling_learning::ClipboardHistory`（`clipboard.jsonl`，图片另存 `clipboard-images/`）。
 - 像代码的文字（Core `code::looks_like_code`）用等宽字体原样显示，「代码高亮」按 Core `code::highlight` 上色。
-- 图片走 `commitContent` 发出去（`ClipboardImageProvider` 只读临时授权，`query` 要给 `OpenableColumns`，否则有的应用把 content:// 地址当文字插进去）；输入框不收图片就放回系统剪贴板。卡片展开后的「保存相册」与大图预览的「保存」走 `ClipboardImageSaver`（Android 10+ 写 `MediaStore.Images` `Pictures/Qingjian`，无需存储权限）。
+- 图片走 `commitContent` 发出去（`ClipboardImageProvider` 只读临时授权，`query` 要给 `OpenableColumns`，否则有的应用把 content:// 地址当文字插进去）；输入框不收图片就放回系统剪贴板。卡片展开后的「保存相册」与大图预览的「保存」走 `ClipboardImageSaver`（Android 10+ 写 `MediaStore.Images` `Pictures/Fengling`，无需存储权限）。
 - 拆词（Core `text_pieces` 切块）可点选或横滑连选，选着的实时放进输入框、处在编辑中，返回或完成确认上屏。
 - 剪贴板卡片左滑删除：面板底子 `PanelView` 在落指后第一下拖动时定方向，横向多于纵向且子类 `swipeable` 认下才算横滑，否则照常给滚动；滑过面板宽度四成或往左一甩（1000 dp/s）就删。
   删除按列表下标；剪贴板一有新条目（系统复制、同步收完）面板整个重建，滑到一半被重建的那根手指收不到抬起，不会误删。
 - 编辑剪贴板或常用语的浮动编辑框（`PhraseEditor`）自己当输入连接，光标就是 `Editable` 的 selection：点或拖动按排版换算到字的位置，按住空格左右滑发来的方向键在正文里逐字挪，组句中挪光标先 `onCursorMovedAway` 落下拼音，跟外面的输入框一致。
 - 常用语（`PhraseBook`，`phrases.json`）按分组列，卡片带输入码；带输入码的挂成 Core 自定义短语，打码直接出。输入码最多 32 个字母，跟 Core 自定义短语的上限一致。
 
-复制验证码提示默认关闭。`ClipboardWatcher` 在历史和提示开关都关闭时取消监听，`capture` 直接返回，不读取系统剪贴板；任一开关开启时重新注册监听。提示关闭时不调用识别，历史沿用原有规则。开启提示后，通过 JNI 调用 `qingjian_core::otp::detect`，返回数字和 `contextual` 标记；带「验证码」等明确上下文的内容跳过历史，裸 4–8 位数字和分组 TOTP 仍按历史设置记录。系统标记敏感的内容始终不记历史，提示只显示遮盖文字。普通文本框、数字框可用，密码、私密输入、邮箱与 URL 排除。
+复制验证码提示默认关闭。`ClipboardWatcher` 在历史和提示开关都关闭时取消监听，`capture` 直接返回，不读取系统剪贴板；任一开关开启时重新注册监听。提示关闭时不调用识别，历史沿用原有规则。开启提示后，通过 JNI 调用 `fengling_core::otp::detect`，返回数字和 `contextual` 标记；带「验证码」等明确上下文的内容跳过历史，裸 4–8 位数字和分组 TOTP 仍按历史设置记录。系统标记敏感的内容始终不记历史，提示只显示遮盖文字。普通文本框、数字框可用，密码、私密输入、邮箱与 URL 排除。
 
 `verification/Inbox` 只保存当前复制的验证码，最多 2 分钟；重复读取不延长有效期，用过的复制时间戳在剩余有效期内去重。界面重建、空内联响应不丢弃未用的码，复制其他内容或关闭提示会清除。`Sources` 管理复制验证码开关；临时提示本身不写日志、磁盘或剪贴板。
 
@@ -120,15 +120,15 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
 
 `method.xml` 声明 `supportsInlineSuggestions` 后，Android 11 通过 `InputMethodService.onCreateInlineSuggestionsRequest` 把候选数量、尺寸和样式规格交给自动填充服务。`InlineSuggestionsHost` 把受系统保护的 `InlineContentView` 放进工具栏中间的横向滚动区域，只替换中间工具，保留两端入口。胶囊高 40dp，宽度随内容且最多 240dp，窄屏再受中间区域限制；保留 inflate 回调给出的真实尺寸，不拉伸远端视图。背景与文字复用 `Palette`。验证码胶囊共用这段区域。
 
-组句、临时提示和高度手柄优先显示；没有建议时恢复工具。异步加载用代际检查丢弃旧回调，占位容器保持服务返回的顺序。远端 Surface 不受父视图的 Canvas 裁剪影响，布局和滚动时必须同步 `InlineContentView.clipBounds`，完全离开可视区域时设为不可见，避免空裁剪使文字越过中间区域盖住两端入口。换输入框、重建和分离视图时清空宿主，青简不读取系统建议中的密码或账号。
+组句、临时提示和高度手柄优先显示；没有建议时恢复工具。异步加载用代际检查丢弃旧回调，占位容器保持服务返回的顺序。远端 Surface 不受父视图的 Canvas 裁剪影响，布局和滚动时必须同步 `InlineContentView.clipBounds`，完全离开可视区域时设为不可见，避免空裁剪使文字越过中间区域盖住两端入口。换输入框、重建和分离视图时清空宿主，风铃不读取系统建议中的密码或账号。
 
 ## 翻译选中的文字
 
-- PC 的「翻译选中文字」（快捷键读选区）在手机上改成系统文字选择菜单里的「青简翻译」：`ProcessTextActivity` 接 `ACTION_PROCESS_TEXT`，透明窗口 + 底部卡片（主题 `Theme.Qingjian.Sheet`），不进最近任务。
+- PC 的「翻译选中文字」（快捷键读选区）在手机上改成系统文字选择菜单里的「风铃翻译」：`ProcessTextActivity` 接 `ACTION_PROCESS_TEXT`，透明窗口 + 底部卡片（主题 `Theme.Fengling.Sheet`），不进最近任务。
   原应用没给 `EXTRA_PROCESS_TEXT_READONLY` 时多一个「替换」，译文经 `setResult` 的 `EXTRA_PROCESS_TEXT` 交回去。
-- 翻译走 `Engine::request_translation`，方向由 Core 按文字判断。Activity 不借输入法的引擎（输入法不一定是青简，也不该打断它的会话），另装一个轻量 Engine（`assemble_translation`：主词库 mmap + 学习语言释义表，几毫秒），用同一套 `setCloud` / `translate` / `pollTranslation` 出口。
-- 失败（出错、回包解析不了、模型没给内容）由 `qingjian-predict` 的 worker 回一条空结果，壳当场显示红字「翻译失败」并只给「重试」，与译文分开，不必等超时；快捷翻译条的失败状态同样是红字。
-- 自家 App 的输入框要列出文字处理项得在清单声明 `<queries>`（Android 11 起的包可见性）。有的厂商系统在青简试打框的选择菜单里只列「搜索 / 分享」，别的翻译应用也不出，真机上用 `am start -a android.intent.action.PROCESS_TEXT` 验的。
+- 翻译走 `Engine::request_translation`，方向由 Core 按文字判断。Activity 不借输入法的引擎（输入法不一定是风铃，也不该打断它的会话），另装一个轻量 Engine（`assemble_translation`：主词库 mmap + 学习语言释义表，几毫秒），用同一套 `setCloud` / `translate` / `pollTranslation` 出口。
+- 失败（出错、回包解析不了、模型没给内容）由 `fengling-predict` 的 worker 回一条空结果，壳当场显示红字「翻译失败」并只给「重试」，与译文分开，不必等超时；快捷翻译条的失败状态同样是红字。
+- 自家 App 的输入框要列出文字处理项得在清单声明 `<queries>`（Android 11 起的包可见性）。有的厂商系统在风铃试打框的选择菜单里只列「搜索 / 分享」，别的翻译应用也不出，真机上用 `am start -a android.intent.action.PROCESS_TEXT` 验的。
 
 ## 浮动编辑条与快捷翻译
 
@@ -136,7 +136,7 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
   编辑条里打的字不进应用，开着时 `Engine::set_metered(false)`，不计今日字数。
 - 快捷翻译：支持六种语言（中、英、日、西、越、德）任意双向语言对（`TranslateBar` 左侧 `[源语] ⇄ [目标语]` 行内选语种、点箭头一键互换，记进 prefs）；原文（不含组句中的拼音）停顿 450 ms 后经 `Engine::request_translation_between` 发云端，每 100 ms 取一次；
   译文用组合文字放进外面的输入框，改原文或换语言对跟着换，确定或回车落定，取消撤掉。
-- 云端是 `qingjian-predict` 的 `CloudPredictor`，开 `rustls` feature（ring + `webpki-roots`，不用平台证书库）；云联想关着时配置只开翻译，平时打字不联网。
+- 云端是 `fengling-predict` 的 `CloudPredictor`，开 `rustls` feature（ring + `webpki-roots`，不用平台证书库）；云联想关着时配置只开翻译，平时打字不联网。
   `rustls` 的 crypto provider 要在 async-openai 建客户端之前装好，见 [crate-notes.md](crate-notes.md) 的 predict 一节。不记接口用量：用量文件靠文件锁合并，安卓上 `lock()` 不支持。
 - 密钥由 `SecretStore` 用 Android Keystore 里生成的 AES-256 钥匙（不可导出、卸载即毁）做 AES-GCM 加密后只存密文；明文只在调 JNI 时临时拼进 JSON，Rust 侧不派生 `Debug`、不进日志。
   应用关了系统备份；快捷翻译、翻译选中的文字、释义兜底与云联想要联网（`INTERNET` 权限），「只在 Wi-Fi 下使用」读网络类型要 `ACCESS_NETWORK_STATE`。
@@ -159,13 +159,13 @@ PC 上只对实体键盘有意义的项（Shift + 字母、切换键、翻页键
 
 ## App
 
-启动页底部 tab 切 首页 / 生词本 / 我的，配色 `AppColors` 与键盘分开。首页是没切到青简时的切换卡、输入统计看板（`Native.statsDetail` 传 `off` 不读生词本：今天 / 近 7 天 / 累计、最近 30 天柱状图、四个比例）、常用功能与试打框；
+启动页底部 tab 切 首页 / 生词本 / 我的，配色 `AppColors` 与键盘分开。首页是没切到风铃时的切换卡、输入统计看板（`Native.statsDetail` 传 `off` 不读生词本：今天 / 近 7 天 / 累计、最近 30 天柱状图、四个比例）、常用功能与试打框；
 二级页「键盘设置」「输入统计」（点看板进，「我的」里不再单列入口）「关于」。「我的」页的累计卡仍用 `Native.usageStats`。
 
 - 生词本页（`Native.vocabulary`）一次交 `{language, filter, level, change}`：Rust 侧先改（标认识 / 删除，写回 `user-vocab.tsv`）再按筛选与等级列，最多 500 条，另给符合的总数。
   输入法进程里的生词本落盘前会合并文件（`VocabularyBook::refresh`），App 这边的改动不会被盖掉。搜索同 PC（`search`：不分大小写，词、带它上屏的中文、例句里有就算），在 Rust 侧筛；搜索框常驻，打字停 250 ms 后只重填下面的词表，不丢焦点。PC 生词本的时间线、导出不做。
 - 「看到」次数：候选条每画一帧，`renderStrip` 把视口里（不算 ⌄ 那一格）看得见的候选与译文交给 `Engine::note_displayed`，横滑后才露出来的不算，同桌面端只算当前一页。
-- 输入统计（`Native.statsDetail`）的派生数与 PC 设置程序统计页调同一套函数（`qingjian_learning::figures`，见 crate-notes 的 `UsageStats`），两端「近 7 天」一致；PC 的一年日历改成最近 30 天柱状图，云服务用量不做（用量文件靠文件锁，安卓上不支持）。
+- 输入统计（`Native.statsDetail`）的派生数与 PC 设置程序统计页调同一套函数（`fengling_learning::figures`，见 crate-notes 的 `UsageStats`），两端「近 7 天」一致；PC 的一年日历改成最近 30 天柱状图，云服务用量不做（用量文件靠文件锁，安卓上不支持）。
 
 ## 高级
 
@@ -183,9 +183,9 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 「我的 → 外观」对应 PC 设置程序的「外观」页，只搬主题、深浅色与字号；拼音显示位置、渲染引擎、字体、排布、过渡动画是桌面候选窗的事，不做（字体以后有人要再说）。
 
-- 主题：列的是 `qingjian-render` 的全部内置主题（`Native.themes`），与 PC 同一份，PC 新加主题手机自动跟上；存 `theme`（同 PC 的 `[general] theme`）。卡片上的候选条是渲染器用样例帧画的（`appearance::preview`，`Native.themePreview`），下面几排键按该主题的键盘配色画。
+- 主题：列的是 `fengling-render` 的全部内置主题（`Native.themes`），与 PC 同一份，PC 新加主题手机自动跟上；存 `theme`（同 PC 的 `[general] theme`）。卡片上的候选条是渲染器用样例帧画的（`appearance::preview`，`Native.themePreview`），下面几排键按该主题的键盘配色画。
   预览在 App 进程里画，渲染器不能跨线程，放在 `thread_local` 里，壳只在主线程调，画过的按（主题, 深浅, 倍数, 字号档）缓存。
-- 键盘配色：`Palette` 不写颜色，整份由 Rust 推（`qingjian_render::KeyboardColors`，规则见 [design/theme.md](../design/theme.md)「手机键盘」），`Native.keyboardPalette` 交 JSON，壳按（主题, 深浅）缓存。
+- 键盘配色：`Palette` 不写颜色，整份由 Rust 推（`fengling_render::KeyboardColors`，规则见 [design/theme.md](../design/theme.md)「手机键盘」），`Native.keyboardPalette` 交 JSON，壳按（主题, 深浅）缓存。
   键盘、面板、浮动编辑条、长按气泡都吃这一份；候选条由会话的画笔按同一主题画（`Native.setAppearance`，引擎重装后 `Engine` 记着重交）。
 - 深浅色：`appearance` 三选一（跟随系统 / 浅色 / 深色，同 PC），跟随系统时看 `uiMode`，系统切换时服务的 `onConfigurationChanged` 重建键盘。锁定浅色的主题（四个角色主题）以主题为准，`Palette.dark` 用 Rust 判断后的结果，候选条也按它画。
 - 字号：四档（小 0.88 / 标准 / 大 1.15 / 特大 1.3），对应 PC 的候选字号与译文字号，手机上合成一项、按比例调（用户选的）。Rust 侧把主题的 `candidate` / `annotation` 字号乘上倍数交 `Theme::with_text_sizes`；
@@ -194,7 +194,7 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 ## 语音输入
 
-设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。现在的识别方是 Rust 侧的火山引擎豆包流式识别（`crates/qingjian-voice`）；「语音识别」页没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
+设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。现在的识别方是 Rust 侧的火山引擎豆包流式识别（`crates/fengling-voice`）；「语音识别」页没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
 
 - 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒与全面屏底栏语音键是点按进。
 - 识别方式是 `VoiceRecognizer`（是否可用、要不要录音权限、开始、说完、取消，回调中间结果、最终结果、出错、音量）。现有 Rust 侧识别方 `EngineRecognizer`：`AudioRecord`（`VOICE_RECOGNITION` 源）录 16 kHz 单声道，每 100 ms 一截经 `Native.voiceFeed` 交 Rust、每 100 ms `pollVoice` 取结果；`voiceAvailable` 为真（配好了）时 `VoiceInput` 才选它。收尾（说完、出错、取消）一律在 `stop()` 里停录音线程，出错时也得停，不然麦克风一直开着。以后可加系统 `SpeechRecognizer`、切到系统语音输入法。

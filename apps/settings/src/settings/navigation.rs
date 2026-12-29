@@ -3,7 +3,6 @@
 use super::Settings;
 use crate::message::FieldId;
 use crate::page_id::PageId;
-use crate::stats::Stats;
 
 impl Settings {
     /// 换到 `page`：补存输入框、关掉这页的临时状态，进有些页时重新读一遍数据。
@@ -19,12 +18,10 @@ impl Settings {
         self.recording = None;
         self.close_phrase();
         self.cancel_blocked_inline();
-        self.cancel_gloss_inline();
         self.phrase_delete_confirm = None;
         self.learned_delete_confirm = None;
         self.learned_clear_confirm = false;
         self.blocked_delete_confirm = None;
-        self.gloss_delete_confirm = None;
         self.remove_confirm = None;
         self.gallery.detail = None;
         self.gallery.removing = None;
@@ -34,19 +31,15 @@ impl Settings {
                 self.refresh_learned();
                 self.refresh_blocked();
                 self.library.refresh();
-                self.reload_chinese_gloss();
             }
             PageId::Phrases => self.refresh_phrases(),
             PageId::Learned => self.refresh_learned(),
             PageId::Blocked => self.refresh_blocked(),
-            PageId::Dictionaries | PageId::MoreDicts | PageId::Glossaries | PageId::Codes => {
+            PageId::Dictionaries | PageId::MoreDicts => {
                 self.library.refresh();
             }
             PageId::MoreThemes => self.enter_theme_gallery(),
-            PageId::ChineseGloss => self.reload_chinese_gloss(),
             PageId::Input => self.library.rescan_schemes(),
-            PageId::Stats => self.stats = Some(Stats::load(&self.config.general)),
-            PageId::Vocabulary => self.open_vocabulary(),
             _ => {}
         }
     }

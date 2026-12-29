@@ -6,7 +6,7 @@ use std::path::Path;
 use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jfloat, jint, jlong};
-use qingjian_mobile::{MobileKeyboard, SurfaceMetrics};
+use fengling_mobile::{MobileKeyboard, SurfaceMetrics};
 
 use crate::mobile_handle::MobileHandle;
 
@@ -15,7 +15,7 @@ use super::{mode_from_raw, with_handle};
 /// 创建全自绘移动端键盘句柄；失败返回 0。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCreate<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileCreate<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     data_dir: JString<'local>,
@@ -54,7 +54,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCreate<'l
         )?;
         let initial_mode = mode_from_raw(mode);
         let _ = keyboard.set_mode(initial_mode);
-        Ok::<MobileHandle, qingjian_mobile::MobileError>(MobileHandle::new(keyboard))
+        Ok::<MobileHandle, fengling_mobile::MobileError>(MobileHandle::new(keyboard))
     });
     match created {
         Ok(Ok(handle)) => Box::into_raw(Box::new(handle)) as jlong,
@@ -71,7 +71,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCreate<'l
 
 /// 销毁全自绘键盘句柄并落盘学习数据。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileDestroy<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileDestroy<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -86,7 +86,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileDestroy<'
 
 /// 返回当前画布像素尺寸，打包为 `(width_px << 32) | height_px`。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSize<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSize<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -101,7 +101,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSize<'loc
 /// 更新容器尺寸、缩放与高度百分比。
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileResize<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileResize<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -128,7 +128,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileResize<'l
 
 /// 切换主题与深浅模式。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetAppearance<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSetAppearance<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -145,7 +145,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetAppear
 
 /// 更新回车键文案（如「换行」「发送」「搜索」）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetReturnLabel<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSetReturnLabel<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -161,7 +161,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSetReturn
 
 /// 收尾当前组句（上屏拼音原始串 / 日语平假名 / 注音首候选），返回是否产生了待执行宿主命令。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSettle<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileSettle<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -176,7 +176,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileSettle<'l
 
 /// 焦点切换或键盘收起：重置组句状态并落盘学习数据。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileReset<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileReset<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -186,7 +186,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileReset<'lo
 
 /// 响应系统 `onTrimMemory`：释放底图与文字缓存并落盘学习数据。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileMemoryWarning<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileMemoryWarning<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

@@ -1,6 +1,6 @@
 //! 分层窗口合成：圆角背景 + 四周柔和阴影 + 一段 GDI 内容，合成进一张预乘 alpha 的 BGRA 位图，
 //! `UpdateLayeredWindow` 一次贴上。候选窗口与状态条共用。位图在 [`Canvas`]，内容圆角矩形在 [`RoundRect`]。
-//! 青简渲染器画好的整张位图（已含阴影）走 [`present`]，只做 RGBA → BGRA 再贴；主题要的系统材质在 [`backdrop`]。
+//! 风铃渲染器画好的整张位图（已含阴影）走 [`present`]，只做 RGBA → BGRA 再贴；主题要的系统材质在 [`backdrop`]。
 
 pub(super) mod backdrop;
 mod canvas;
@@ -8,7 +8,7 @@ mod round_rect;
 
 use std::cell::RefCell;
 
-use qingjian_render::Pixmap;
+use fengling_render::Pixmap;
 use windows::Win32::Foundation::{COLORREF, E_INVALIDARG, HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION, HDC, SetViewportOrgEx,
@@ -19,14 +19,14 @@ use windows::core::{Error, Result};
 use self::canvas::Canvas;
 use self::round_rect::RoundRect;
 
-/// 青简渲染器贴图路径复用的 DIB 尺寸步长（像素）：长句逐字变宽时不必每个键都重建 DIB。
+/// 风铃渲染器贴图路径复用的 DIB 尺寸步长（像素）：长句逐字变宽时不必每个键都重建 DIB。
 const DIB_GROW_STEP: i32 = 64;
 
 /// 复用 DIB 的像素数上限（约 16 MB）：偶发超大窗口后回收，避免长期占用。
 const DIB_SHRINK_PIXELS: i64 = 2560 * 1600;
 
 thread_local! {
-    /// 青简渲染器专用的线程内复用 DIB：只做纯 CPU 写像素与 `UpdateLayeredWindow`，
+    /// 风铃渲染器专用的线程内复用 DIB：只做纯 CPU 写像素与 `UpdateLayeredWindow`，
     /// 绝不选入任何 GDI 字体或画刷，避免 GDI 路径的句柄泄漏，同时免去每帧 `CreateDIBSection` 与缺页开销。
     static PRESENT_CANVAS: RefCell<Option<Canvas>> = const { RefCell::new(None) };
 }

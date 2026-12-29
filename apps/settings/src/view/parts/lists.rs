@@ -6,7 +6,7 @@ use bamboo_slip::taffy::{
     AlignItems, Dimension, FlexDirection, FlexWrap, LengthPercentage, NodeId, Rect, Size, Style,
 };
 use bamboo_slip::{Button, Link, Look, RenderError, SettingRow, Ui, Visual};
-use qingjian_download::{Author, IndexState, Status};
+use fengling_download::{Author, IndexState, Status};
 
 use crate::i18n::{tr, tr_args};
 use crate::jobs::download::describe;

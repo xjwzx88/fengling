@@ -4,11 +4,11 @@
 mod tests;
 
 use bamboo_slip::{TableEvent, TextEdit};
-use qingjian_core::CustomPhrase;
-use qingjian_core::custom_phrase::{
+use fengling_core::CustomPhrase;
+use fengling_core::custom_phrase::{
     DEFAULT_WEIGHT, MAX_PHRASES, WEIGHTS, merge_imported, parse_weight, validate_phrases,
 };
-use qingjian_platform::{
+use fengling_platform::{
     Config, export_phrases, export_phrases_tsv, import_phrases, load_phrases, phrases_path,
 };
 

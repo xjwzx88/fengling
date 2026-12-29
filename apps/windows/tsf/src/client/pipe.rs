@@ -1,6 +1,6 @@
 //! `cfg(windows)`：打开 Server 的命名管道，得到一条双工流交给 [`EngineClient`](super::EngineClient)。
 //!
-//! 管道名按用户与登录会话算（[`qingjian_platform::pipe`]）；连上先认对面是不是我们的 Server，
+//! 管道名按用户与登录会话算（[`fengling_platform::pipe`]）；连上先认对面是不是我们的 Server，
 //! 认不出来按连不上处理（#699）：抢先占了管道名的别的进程拿不到按键与光标前文。
 
 use std::fs::{File, OpenOptions};
@@ -12,7 +12,7 @@ use windows::Win32::Foundation::{ERROR_PIPE_BUSY, HANDLE};
 use windows::Win32::System::Pipes::WaitNamedPipeW;
 use windows::core::HSTRING;
 
-use qingjian_platform::pipe::{CLIENT_ACCESS, CLIENT_QOS, UserSid, pipe_name, server_is_trusted};
+use fengling_platform::pipe::{CLIENT_ACCESS, CLIENT_QOS, UserSid, pipe_name, server_is_trusted};
 
 use crate::com::service::launch::server_exe;
 
@@ -23,16 +23,16 @@ pub type PipeStream = File;
 const BUSY_WAIT_MS: u32 = 300;
 const BUSY_RETRIES: u32 = 1;
 
-/// 连本用户、本登录会话的 Server，并确认对面就是 DLL 同目录的 `qingjian-server.exe`。
+/// 连本用户、本登录会话的 Server，并确认对面就是 DLL 同目录的 `fengling-server.exe`。
 pub fn connect_default() -> io::Result<PipeStream> {
     let me = UserSid::current()?;
     let expected = server_exe()
-        .ok_or_else(|| io::Error::other("cannot locate qingjian-server.exe next to the DLL"))?;
+        .ok_or_else(|| io::Error::other("cannot locate fengling-server.exe next to the DLL"))?;
     let stream = connect(&pipe_name(&me)?)?;
     if !server_is_trusted(HANDLE(stream.as_raw_handle()), &expected, &me) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the pipe server is not our qingjian-server",
+            "the pipe server is not our fengling-server",
         ));
     }
     Ok(stream)

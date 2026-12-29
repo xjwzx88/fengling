@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 
 use bamboo_slip::Waker;
-use qingjian_clipboard::{ClipSettings, StoreReplica};
-use qingjian_clipboard_sync::default_name::default_device_name;
-use qingjian_clipboard_sync::{Identity, SyncOptions, SyncService};
+use fengling_clipboard::{ClipSettings, StoreReplica};
+use fengling_clipboard_sync::default_name::default_device_name;
+use fengling_clipboard_sync::{Identity, SyncOptions, SyncService};
 
 use crate::picture;
 use crate::system::{Signal, computer_name};

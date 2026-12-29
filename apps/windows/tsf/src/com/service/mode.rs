@@ -8,8 +8,8 @@
 use windows::Win32::UI::TextServices::{ITfKeystrokeMgr, ITfLangBarItemMgr};
 use windows::core::Interface;
 
-use qingjian_platform::SwitchKeys;
-use qingjian_platform::protocol::InputSettings;
+use fengling_platform::SwitchKeys;
+use fengling_platform::protocol::InputSettings;
 
 use super::TextService_Impl;
 use crate::com::key::preserved;
@@ -23,15 +23,7 @@ impl TextService_Impl {
     /// 自己按开关登记，这里只管激活之后的变化），设置窗口改完不用切走再切回输入法。
     pub(super) fn apply_mode_settings(&self, english_mode: bool, switch_keys: SwitchKeys) {
         let was_enabled = self.mode_state.enabled();
-        let third = self
-            .input_settings
-            .borrow()
-            .as_ref()
-            .map_or(qingjian_platform::ThirdInputMethod::Off, |input| {
-                input.double_shift_input
-            });
-        self.mode_state
-            .set_settings(english_mode, switch_keys, third);
+        self.mode_state.set_settings(english_mode, switch_keys);
         // 关掉内置英文模式时立刻回中文，别停在一个再也切不回去的英文状态（Server 那份也跟着回中文）。
         if !english_mode && self.mode_state.english() {
             self.mode_state.set_english(false);
@@ -92,7 +84,7 @@ impl TextService_Impl {
                     self.client_id.get(),
                     &preserved::GUID_PREDICT,
                     combo,
-                    "AI 联想（青简）",
+                    "AI 联想（风铃）",
                 ) {
                     Ok(()) => {
                         self.predict_combo.set(Some(combo));
@@ -116,7 +108,7 @@ impl TextService_Impl {
                     self.client_id.get(),
                     &preserved::GUID_PRONOUNCE,
                     combo,
-                    "朗读当前候选（青简）",
+                    "朗读当前候选（风铃）",
                 ) {
                     Ok(()) => {
                         self.pronounce_combo.set(Some(combo));
@@ -149,7 +141,7 @@ impl TextService_Impl {
     }
 
     /// 简繁组合由 Server 下发，热加载后撤旧键、登记新键。
-    fn sync_traditional_key(&self, combo: Option<qingjian_platform::KeyCombo>) {
+    fn sync_traditional_key(&self, combo: Option<fengling_platform::KeyCombo>) {
         if self.traditional_combo.get() == combo {
             return;
         }
@@ -214,14 +206,8 @@ impl TextService_Impl {
     }
 
     /// 跟上 Server 的全局模式（别的应用切过、点了悬浮状态条）：改状态、刷指示器，不再回报。
-    pub(super) fn adopt_mode(&self, english: bool, vietnamese: Option<bool>) {
-        let vietnamese = vietnamese.unwrap_or_else(|| self.mode_state.vietnamese());
-        if (english != self.mode_state.english() || vietnamese != self.mode_state.vietnamese())
-            && self.switch_mode(english)
-        {
-            if vietnamese && self.mode_state.third_enabled() {
-                self.mode_state.set_vietnamese(true);
-            }
+    pub(super) fn adopt_mode(&self, english: bool) {
+        if english != self.mode_state.english() && self.switch_mode(english) {
             self.refresh_mode_indicator();
         }
     }
@@ -238,7 +224,7 @@ impl TextService_Impl {
                 self.apply_input_settings(reply.input);
                 self.apply_indicator_state(reply.indicator);
                 if let Some(english) = reply.english {
-                    self.adopt_mode(english, reply.vietnamese);
+                    self.adopt_mode(english);
                 }
             }
             Some(Err(error)) => {
@@ -291,7 +277,7 @@ impl TextService_Impl {
     }
 
     /// 转换模式与当前模式不一致就写回来：系统恢复 profile 存的值、别的程序都会改它，任务栏与读它的程序
-    /// 应当看到青简真正的模式。
+    /// 应当看到风铃真正的模式。
     pub(super) fn restore_indicator(&self) {
         let Some(thread_mgr) = self.thread_mgr.borrow().clone() else {
             return;
@@ -340,9 +326,8 @@ impl TextService_Impl {
     /// 把用户切出的模式报给 Server，成为全局模式。
     pub(super) fn report_mode(&self) {
         let english = self.mode_state.english();
-        let vietnamese = self.mode_state.vietnamese();
         if let Some(client) = self.engine.borrow_mut().as_mut()
-            && let Err(error) = client.mode_changed(english, vietnamese)
+            && let Err(error) = client.mode_changed(english)
         {
             log(&format!("上报中英模式失败: {error}"));
         }
@@ -454,7 +439,7 @@ mod tests {
         );
     }
 
-    /// 转换模式是每个线程一份的状态，系统与别的程序都会写它：前台线程里被改掉时，青简的模式不变，
+    /// 转换模式是每个线程一份的状态，系统与别的程序都会写它：前台线程里被改掉时，风铃的模式不变，
     /// 下一拍轮询把它写回来。
     #[test]
     fn conversion_mode_written_by_others_is_restored_not_followed() {

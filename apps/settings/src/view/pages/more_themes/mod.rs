@@ -7,9 +7,9 @@ mod notice;
 
 use bamboo_slip::taffy::{AlignItems, FlexDirection, FlexWrap, NodeId, Style};
 use bamboo_slip::{Button, Link, RenderError, SettingRow, Ui, Visual, group, paragraph, toolbar};
-use qingjian_download::Status;
-use qingjian_download::themes::ThemeEntry;
-use qingjian_platform::CandidateRenderer;
+use fengling_download::Status;
+use fengling_download::themes::ThemeEntry;
+use fengling_platform::CandidateRenderer;
 
 use crate::i18n::{tr, tr_args};
 use crate::message::{FieldId, Message, ThemeMessage};
@@ -33,7 +33,7 @@ pub fn more_themes(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Ren
 
     out.push(filters(ui, page, &index.items)?);
     out.push(status_line(ui, page)?);
-    if settings.config.general.renderer != CandidateRenderer::Qingjian {
+    if settings.config.general.renderer != CandidateRenderer::Fengling {
         let switch = Button::new(tr("more_themes.use_renderer")).build(
             ui,
             theme,

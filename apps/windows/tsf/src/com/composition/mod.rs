@@ -17,7 +17,7 @@ use windows::Win32::UI::TextServices::{
 };
 use windows::core::{Interface, Result};
 
-use qingjian_platform::protocol::{CaretEdit, Frame, PreeditKind, ScreenRect};
+use fengling_platform::protocol::{CaretEdit, Frame, PreeditKind, ScreenRect};
 
 use self::caret::NextChar;
 pub(crate) use self::shared::Shared;

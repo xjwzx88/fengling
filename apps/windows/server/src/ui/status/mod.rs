@@ -1,4 +1,4 @@
-//! 悬浮状态条：桌面上常驻、可拖动的四格浮窗 `[中 / 英][，。/ ,.][符][⚙]`，「符」打开符号面板。缺省由青简渲染器画（[`super::painter`]），
+//! 悬浮状态条：桌面上常驻、可拖动的四格浮窗 `[中 / 英][，。/ ,.][符][⚙]`，「符」打开符号面板。缺省由风铃渲染器画（[`super::painter`]），
 //! `renderer = "system"` 时复用分层窗口合成器与候选窗口的 GDI 主题。
 //!
 //! 按下鼠标先 `DragDetect`：挪出拖动阈值就交给系统的移动循环（`WM_NCLBUTTONDOWN` + `HTCAPTION`），
@@ -30,8 +30,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{Error, PCWSTR, Result, w};
 
-use qingjian_platform::{Appearance, monitor};
-use qingjian_render::{StatusCell, StatusMode};
+use fengling_platform::{Appearance, monitor};
+use fengling_render::{StatusCell, StatusMode};
 
 use self::cell::CellSpec;
 use self::foreground::ForegroundHook;
@@ -45,7 +45,7 @@ use super::painter::SharedPainter;
 use super::window_class::WindowClass;
 use crate::dispatch::StatusView;
 
-const CLASS_NAME: PCWSTR = w!("QingjianStatusBar");
+const CLASS_NAME: PCWSTR = w!("FenglingStatusBar");
 static CLASS: WindowClass = WindowClass::new();
 
 /// 状态条与屏幕边缘的间隙（逻辑像素）。
@@ -78,7 +78,7 @@ pub(super) struct StatusBar {
     /// 前台窗口变化钩子（RAII）。
     _foreground_hook: ForegroundHook,
 
-    /// 青简渲染器；`None` 走 GDI。
+    /// 风铃渲染器；`None` 走 GDI。
     painter: SharedPainter,
 }
 
@@ -117,7 +117,7 @@ impl StatusBar {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
                 CLASS_NAME,
-                w!("青简状态条"),
+                w!("风铃状态条"),
                 WS_POPUP,
                 0,
                 0,
@@ -190,12 +190,9 @@ impl StatusBar {
         }
     }
 
-    /// 模式格的文字：中 / 英 / 越，中文开着大千注音时是「注」。总是一个字，切换时状态条长度不变；主题可以换字（`status_bar.labels`），系统绘制时不换。
+    /// 模式格的文字：中 / 英。总是一个字，切换时状态条长度不变；主题可以换字（`status_bar.labels`），系统绘制时不换。
     fn mode_text(view: &StatusView) -> String {
-        match view.status {
-            StatusMode::Zhuyin => "注".to_owned(),
-            _ => view.mode.input.clone(),
-        }
+        view.mode.input.clone()
     }
 
     /// 标点格的文字：当前模式下标点是全角还是半角。

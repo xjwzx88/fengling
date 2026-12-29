@@ -1,6 +1,6 @@
 //! 候选条位图上的一块可点区域。
 
-use qingjian_render::{HitRegion, HitTarget};
+use fengling_render::{HitRegion, HitTarget};
 use serde::Serialize;
 
 /// 位图像素坐标；`sense` 有值时是这个候选下面的第几条译文。

@@ -2,10 +2,10 @@
 
 use super::{compose, key, router};
 use crate::dispatch::{CandidateSink, KeyHintView, PanelFrame, RenderSettings, Router};
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_platform::protocol::{Frame, KeyModifiers, KeyOutcome, ScreenRect};
-use qingjian_platform::{HighlightKeys, LayoutMode};
-use qingjian_render::Mode;
+use fengling_core::candidate::arrows::Focus;
+use fengling_platform::protocol::{Frame, KeyModifiers, KeyOutcome, ScreenRect};
+use fengling_platform::{HighlightKeys, LayoutMode};
+use fengling_render::Mode;
 
 /// 横排矩阵（`[general] horizontal_grid` + 横排）：↓ 展开成固定视口（一行一页、空位是占位候选）、
 /// ← → 在候选之间按阅读顺序移动、数字键选高亮所在那一行、Esc 第一下收回单行。

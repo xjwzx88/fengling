@@ -1,4 +1,4 @@
-//! 候选窗预览：用 qingjian-render 按主题、外观、排布画样例帧，同样的参数只画一次。
+//! 候选窗预览：用 fengling-render 按主题、外观、排布画样例帧，同样的参数只画一次。
 
 mod text_look;
 
@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use bamboo_slip::FontLibrary;
-use qingjian_render::{Frame, Layout, Pixmap, Renderer, Theme, sample};
+use fengling_render::{Frame, Layout, Pixmap, Renderer, Theme, sample};
 
 use crate::system::fonts;
 

@@ -8,9 +8,9 @@ use bamboo_slip::{
     BoxPaint, Button, Color, Dialog, Fill, Link, Look, RenderError, Segmented, Ui, Visual,
     paragraph,
 };
-use qingjian_download::themes::ThemeEntry;
-use qingjian_download::{Item, Stage};
-use qingjian_render::Theme;
+use fengling_download::themes::ThemeEntry;
+use fengling_download::{Item, Stage};
+use fengling_render::Theme;
 
 use super::card::version;
 use crate::i18n::{tr, tr_args};
@@ -232,8 +232,8 @@ fn switches(
     )?];
     if looks == Looks::Both {
         let labels = [
-            qingjian_platform::Appearance::Light.label(),
-            qingjian_platform::Appearance::Dark.label(),
+            fengling_platform::Appearance::Light.label(),
+            fengling_platform::Appearance::Dark.label(),
         ];
         nodes.push(Segmented::new(&labels, usize::from(dark)).build(
             ui,
@@ -369,7 +369,7 @@ fn buttons(
         (Some(Stage::Queued), _) => (tr("download.queued").to_owned(), None),
         (Some(Stage::Installing), _) => (tr("experimental.installing").to_owned(), None),
         (_, Some(entry)) => {
-            let version = entry.min_qingjian.as_deref().unwrap_or_default();
+            let version = entry.min_fengling.as_deref().unwrap_or_default();
             (tr_args("more_themes.needs", &[("version", &version)]), None)
         }
         _ if status.failed_reason().is_some() => {

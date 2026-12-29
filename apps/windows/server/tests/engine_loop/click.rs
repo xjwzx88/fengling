@@ -1,6 +1,6 @@
 //! 鼠标点候选窗口：上屏的字挂到焦点会话上，下一拍轮询（或抢先来的键）带给 DLL；老协议的 DLL 不收点击。
 
-use qingjian_render::HitTarget;
+use fengling_render::HitTarget;
 
 use crate::support::*;
 
@@ -22,18 +22,6 @@ fn clicking_a_candidate_commits_it_on_the_next_poll() {
     assert!(after.is_empty());
     // 交出去一次就没了
     assert_eq!(poll(&mut router, SESSION).1, None);
-}
-
-#[test]
-fn clicking_a_translation_commits_that_sense() {
-    let mut router = router();
-    let (_, _, frame) = type_letters(&mut router, "nihao");
-    let slot = slot_of(&frame, "你好");
-    router.handle_click(HitTarget::Translation {
-        candidate: slot as usize - 1,
-        sense: 0,
-    });
-    assert_eq!(poll(&mut router, SESSION).1.as_deref(), Some("hello"));
 }
 
 #[test]

@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 
-use qingjian_clipboard::ClipSettings;
+use fengling_clipboard::ClipSettings;
 
 use super::ClipboardApp;
 use crate::link::Pairing;

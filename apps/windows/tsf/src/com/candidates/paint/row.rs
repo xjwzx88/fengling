@@ -3,7 +3,7 @@
 //! 这里不借用 Server 的类型：TSF DLL 被加载进每个应用进程，多链一个 crate 就多一份体积，
 //! 这一层自己算一遍（规则与 `apps/windows/server/src/ui/candidates/row.rs` 相同）。
 
-use qingjian_core::{Candidate, CandidateKind};
+use fengling_core::{Candidate, CandidateKind};
 
 /// 注记片段的配色语义。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,7 +42,7 @@ pub(crate) struct Row {
 
     pub(crate) text: String,
 
-    /// 辅码，`[general] aux_code_show` 打开且候选带码时是 `[rbm]` 这种形状。
+    /// 候选附带的提示码（已停用辅码，保留排版位）。
     pub(crate) code: Option<String>,
 
     /// 候选词右侧的注记（读音、词性 + 译文、音标）。
@@ -52,21 +52,16 @@ pub(crate) struct Row {
     pub(crate) cloud: bool,
 }
 
-/// `position` 是页内下标（从 0 起）。`show_code` 是 `[general] aux_code_show`；
+/// `position` 是页内下标（从 0 起）。
 /// `show_pos` 是 `[general] translation_pos`；`english_reading_ipa` 是 `[general] show_english_pronunciation`。
 /// 规则与 Server 侧 [`from_candidate`](../../../../server/src/ui/candidates/row.rs) 一致。
 pub(crate) fn from_candidate(
     position: usize,
     candidate: &Candidate,
-    show_code: bool,
     show_pos: bool,
     english_reading_ipa: bool,
 ) -> Row {
-    let code = candidate
-        .aux_code
-        .as_ref()
-        .filter(|_| show_code)
-        .map(|code| format!("[{code}]"));
+    let code = None;
     let mut annotation = Vec::new();
     let english_ipa = candidate
         .reading
@@ -105,20 +100,11 @@ pub(crate) fn from_candidate(
             } else {
                 Tone::Gloss
             };
-            for segment in sense.furigana() {
-                annotation.push(Seg {
-                    text: segment.text,
-                    tone,
-                    sense: Some(i),
-                });
-                if let Some(reading) = segment.reading {
-                    annotation.push(Seg {
-                        text: format!("({reading})"),
-                        tone: Tone::Faint,
-                        sense: Some(i),
-                    });
-                }
-            }
+            annotation.push(Seg {
+                text: sense.text.clone(),
+                tone,
+                sense: Some(i),
+            });
             if let Some(pronunciation) = &sense.pronunciation {
                 annotation.push(Seg {
                     text: format!(" {pronunciation}"),
@@ -157,7 +143,7 @@ pub(crate) fn from_candidate(
         });
     }
     Row {
-        index: qingjian_platform::slot_label(position),
+        index: fengling_platform::slot_label(position),
         text: candidate.display_text().into_owned(),
         code,
         annotation,
@@ -167,7 +153,7 @@ pub(crate) fn from_candidate(
 
 #[cfg(test)]
 mod tests {
-    use qingjian_core::{Language, PartOfSpeech, Sense, Translation};
+    use fengling_core::{Language, PartOfSpeech, Sense, Translation};
 
     use super::*;
 
@@ -187,7 +173,6 @@ mod tests {
                     fresh: false,
                 }],
             )),
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -201,8 +186,8 @@ mod tests {
     #[test]
     fn part_of_speech_follows_the_frame_switch() {
         let candidate = candidate_with_gloss();
-        let on = joined(&from_candidate(0, &candidate, false, true, false));
-        let off = joined(&from_candidate(0, &candidate, false, false, false));
+        let on = joined(&from_candidate(0, &candidate, true, false));
+        let off = joined(&from_candidate(0, &candidate, false, false));
         assert!(on.contains("v. "), "{on}");
         assert!(off.contains("develop"), "{off}");
         assert!(!off.contains("v. "), "{off}");
@@ -211,7 +196,7 @@ mod tests {
     /// 译词片段带上它属于第几条译词，点译文上屏靠它。
     #[test]
     fn gloss_segments_carry_their_sense() {
-        let row = from_candidate(0, &candidate_with_gloss(), false, true, false);
+        let row = from_candidate(0, &candidate_with_gloss(), true, false);
         let sense = row
             .annotation
             .iter()
@@ -234,7 +219,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         assert_eq!(joined(&row), "v. develop /ˈkɑrˌɡoʊ/");
         assert_eq!(row.annotation.last().map(|seg| seg.tone), Some(Tone::Faint));
     }
@@ -246,7 +231,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         assert_eq!(joined(&row), "v. develop");
     }
 
@@ -255,7 +240,7 @@ mod tests {
     fn chinese_reading_stays_first() {
         let mut candidate = candidate_with_gloss();
         candidate.reading = Some("kāi".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         assert_eq!(joined(&row), "kāi · v. develop");
     }
 
@@ -263,11 +248,11 @@ mod tests {
     fn misreading_marks_appear_inline_and_keep_translation() {
         let mut candidate = candidate_with_gloss();
         candidate.text = "藤蔓".to_owned();
-        candidate.misreading = vec![qingjian_core::CharReading {
+        candidate.misreading = vec![fengling_core::CharReading {
             index: 1,
             reading: "wàn".to_owned(),
         }];
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         assert_eq!(row.text, "藤蔓(wàn)");
         assert_eq!(joined(&row), "v. develop");
     }

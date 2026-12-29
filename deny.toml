@@ -109,21 +109,21 @@ multiple-versions = "allow"
 # 分层说明见 docs/design/architecture.md。
 
 [[bans.deny]]
-name = "qingjian-core"
-wrappers = ["qingjian-android", "qingjian-cli", "qingjian-dict-convert", "qingjian-download", "qingjian-gloss-gen", "qingjian-learning", "qingjian-linux-ibus", "qingjian-linux-server", "qingjian-lm", "qingjian-macos", "qingjian-mobile", "qingjian-neural", "qingjian-platform", "qingjian-predict", "qingjian-settings", "qingjian-translate", "qingjian-voice", "qingjian-windows-server", "qingjian-windows-settings", "qingjian-windows-tsf"]
+name = "fengling-core"
+wrappers = ["fengling-android", "fengling-cli", "fengling-dict-convert", "fengling-download", "fengling-learning", "fengling-lm", "fengling-mobile", "fengling-neural", "fengling-platform", "fengling-settings", "fengling-windows-server", "fengling-windows-tsf"]
 reason = "渲染层与词库不依赖 Core；只有下面这些包可以直接用 Core"
 
 [[bans.deny]]
-name = "qingjian-platform"
-wrappers = ["qingjian-cli", "qingjian-linux-ibus", "qingjian-linux-server", "qingjian-macos", "qingjian-settings", "qingjian-update", "qingjian-windows-server", "qingjian-windows-settings", "qingjian-windows-tsf"]
+name = "fengling-platform"
+wrappers = ["fengling-cli", "fengling-settings", "fengling-update", "fengling-windows-server", "fengling-windows-tsf"]
 reason = "Core 不依赖平台层；只有下面这些包可以直接用 platform"
 
 [[bans.deny]]
-name = "qingjian-render"
-wrappers = ["qingjian-android", "qingjian-cli", "qingjian-macos", "qingjian-mobile", "qingjian-settings", "qingjian-windows-server", "qingjian-windows-settings"]
+name = "fengling-render"
+wrappers = ["fengling-android", "fengling-cli", "fengling-mobile", "fengling-settings", "fengling-windows-server"]
 reason = "Core 不依赖渲染层；只有下面这些包可以直接用 render"
 
 [[bans.deny]]
-name = "qingjian-update"
-wrappers = ["qingjian-android", "qingjian-macos", "qingjian-release-sign", "qingjian-settings", "qingjian-windows-server", "qingjian-windows-settings"]
+name = "fengling-update"
+wrappers = ["fengling-android", "fengling-release-sign", "fengling-settings", "fengling-windows-server"]
 reason = "Core 不依赖更新层；只有下面这些包可以直接用 update"

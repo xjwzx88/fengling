@@ -60,7 +60,7 @@ Create a `.txt` file in UTF-8 with one phrase per line: the content first, then 
 ```text
 北京市海淀区中关村大街 1 号	dz
 好的，收到	hd	20
-青简	qj	20	我在用的输入法
+风铃	qj	20	我在用的输入法
 ```
 
 - The first column is the content and the second is the input code; both are required. Note that the order is the reverse of the exported `.tsv`, which puts the input code first.
@@ -85,7 +85,7 @@ If a phrase is changed in another settings window while you're editing it, savin
 
 With 也用系统的文本替换 (Also use system text replacements) on (the default), entries in System Settings → Keyboard → Text Replacements also work while you type pinyin:
 once you've typed the whole shortcut, the phrase comes before the candidates (it counts as weight 10, and phrases from this page come first at equal weight), and `Space` or a number key commits it.
-Only entries whose shortcut is all lowercase English letters work; entries added or changed in System Settings take effect the next time you switch to Qingjian. They aren't listed on this page; change them in System Settings.
+Only entries whose shortcut is all lowercase English letters work; entries added or changed in System Settings take effect the next time you switch to Fengling. They aren't listed on this page; change them in System Settings.
 If an unfamiliar phrase keeps coming first for some code and its right-click menu has no Delete, it's most likely an old entry in the system's text replacements: delete it in System Settings, or turn this switch off.
 
 Android's saved phrases are in the clipboard panel; see [Android: tools and AI](../platforms/android-tools.md#Clipboard-and-saved-phrases).

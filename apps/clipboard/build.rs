@@ -7,7 +7,7 @@ fn main() {
 /// 图标资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，托盘退回系统图标。
 #[cfg(windows)]
 fn embed_icon() {
-    const ICON: &str = "../windows/tsf/resources/qingjian.ico";
+    const ICON: &str = "../windows/tsf/resources/fengling.ico";
     const TRAY_DARK: &str = "resources/tray-dark.ico";
     const TRAY_LIGHT: &str = "resources/tray-light.ico";
     for icon in [ICON, TRAY_DARK, TRAY_LIGHT] {

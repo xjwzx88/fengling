@@ -9,8 +9,8 @@ Android 上怎么接的见 [notes/android.md](../notes/android.md)「语音输�
 
 | | Rust（各平台共用） | 平台壳 |
 |---|---|---|
-| 语音 | 识别结果上屏 `Engine::commit_voice`；云端与本地离线识别实现 `qingjian_core::Transcriber`（云端在 `qingjian-voice`） | 录音、系统自带的识别器、麦克风权限、语音面板、识别服务的设置页与密钥保管 |
-| 滑行 | 解码 `qingjian_core::SwipeDecoder`（轨迹 + 键位几何 → 字母串），解出的字母经 Session 像点按一样进组句 | 判定点按还是滑行、记轨迹、画轨迹、交键位几何 |
+| 语音 | 识别结果上屏 `Engine::commit_voice`；云端与本地离线识别实现 `fengling_core::Transcriber`（云端在 `fengling-voice`） | 录音、系统自带的识别器、麦克风权限、语音面板、识别服务的设置页与密钥保管 |
+| 滑行 | 解码 `fengling_core::SwipeDecoder`（轨迹 + 键位几何 → 字母串），解出的字母经 Session 像点按一样进组句 | 判定点按还是滑行、记轨迹、画轨迹、交键位几何 |
 
 ## 语音
 
@@ -34,7 +34,7 @@ Android 上怎么接的见 [notes/android.md](../notes/android.md)「语音输�
 
 ### 云端识别：火山引擎豆包流式语音识别
 
-现在接的第一个识别服务（2026-10-20），在 `crates/qingjian-voice`：豆包流式语音识别模型 2.0，走大模型流式识别的 WebSocket 接口（`bigmodel_async`，结果有变化才回包）。
+现在接的第一个识别服务（2026-10-20），在 `crates/fengling-voice`：豆包流式语音识别模型 2.0，走大模型流式识别的 WebSocket 接口（`bigmodel_async`，结果有变化才回包）。
 
 - 一段识别一条连接，开在后台线程上：连上时带 `X-Api-Key`（新版控制台的 API Key）与 `X-Api-Resource-Id`（小时版 `volc.seedasr.sauc.duration` 或并发版 `.concurrent`），先发识别参数（PCM 16 kHz 单声道、标点、数字规整、二遍识别），再每 200 ms 发一包音频，说完发负序号的最后一包，等带「最后一包」标志的回包当最终结果，8 秒没等到算超时。
 - 帧是 v3 二进制协议（4 字节头 + 序号 + 长度 + gzip 载荷），回包里取 `result.text`（整段，不是增量）当中间结果。

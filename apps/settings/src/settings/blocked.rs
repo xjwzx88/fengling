@@ -4,8 +4,8 @@
 use std::collections::HashSet;
 
 use bamboo_slip::{TableEvent, TextEdit};
-use qingjian_core::BlockedWord;
-use qingjian_platform::{
+use fengling_core::BlockedWord;
+use fengling_platform::{
     Config, blocked_words_path, format_blocked_words, load_blocked_words, parse_blocked_words,
 };
 
@@ -555,7 +555,7 @@ mod tests {
     #[test]
     fn blocked_inline_add_rename_delete_and_undo_work() {
         let dir = std::env::temp_dir().join(format!(
-            "qingjian-settings-blocked-table-{}",
+            "fengling-settings-blocked-table-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -606,7 +606,7 @@ mod tests {
     #[test]
     fn inline_edits_keep_words_blocked_outside_the_page() {
         let dir = std::env::temp_dir().join(format!(
-            "qingjian-settings-blocked-outside-{}",
+            "fengling-settings-blocked-outside-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);

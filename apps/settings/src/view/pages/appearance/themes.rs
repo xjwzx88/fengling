@@ -1,11 +1,11 @@
-//! 候选窗预览卡与主题卡片：都由 qingjian-render 真画，跟着外观、排布、字号变。用户主题的卡片有右键菜单。
+//! 候选窗预览卡与主题卡片：都由 fengling-render 真画，跟着外观、排布、字号变。用户主题的卡片有右键菜单。
 
 use std::sync::Arc;
 
 use bamboo_slip::taffy::{Dimension, FlexDirection, FlexWrap, JustifyContent, NodeId, Size, Style};
 use bamboo_slip::{BoxPaint, Easing, Fill, Interact, RenderError, Ui, Visual};
-use qingjian_platform::LayoutMode;
-use qingjian_render::Pixmap;
+use fengling_platform::LayoutMode;
+use fengling_render::Pixmap;
 
 use crate::message::{Message, Popup, TextKind};
 use crate::view::Page;

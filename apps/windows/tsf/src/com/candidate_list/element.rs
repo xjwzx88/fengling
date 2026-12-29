@@ -10,7 +10,7 @@ use windows::Win32::UI::TextServices::{
 };
 use windows::core::{BOOL, BSTR, GUID, Result, implement};
 
-use qingjian_platform::protocol::Frame;
+use fengling_platform::protocol::Frame;
 
 /// 这类 UI 元素的 GUID（`ITfUIElement::GetGUID`）。
 const GUID_CANDIDATE_LIST: GUID = GUID::from_u128(0x3db2ddc0_ce7a_49a1_a29f_79de15f52eb5);
@@ -72,7 +72,7 @@ impl CandidateElement {
 
 impl ITfUIElement_Impl for CandidateElement_Impl {
     fn GetDescription(&self) -> Result<BSTR> {
-        Ok(BSTR::from("青简候选"))
+        Ok(BSTR::from("风铃候选"))
     }
 
     fn GetGUID(&self) -> Result<GUID> {
@@ -132,7 +132,7 @@ impl ITfCandidateListUIElement_Impl for CandidateElement_Impl {
         Ok(())
     }
 
-    /// 翻页按青简的按键走，不接受应用改分页。
+    /// 翻页按风铃的按键走，不接受应用改分页。
     fn SetPageIndex(&self, _pindex: *const u32, _upagecnt: u32) -> Result<()> {
         Ok(())
     }
@@ -145,7 +145,7 @@ impl ITfCandidateListUIElement_Impl for CandidateElement_Impl {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use qingjian_core::{Candidate, CandidateKind, CandidateList};
+    use fengling_core::{Candidate, CandidateKind, CandidateList};
 
     fn frame(texts: &[&str], highlight: usize) -> Frame {
         let items = texts
@@ -156,7 +156,6 @@ mod tests {
                 syllables: Vec::new(),
                 reading: None,
                 translation: None,
-                aux_code: None,
                 comment: None,
                 misreading: Vec::new(),
             })

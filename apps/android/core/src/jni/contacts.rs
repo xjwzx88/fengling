@@ -3,14 +3,14 @@
 use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jint, jlong};
-use qingjian_core::Contact;
+use fengling_core::Contact;
 
 use super::with_session;
 
 /// `contacts` 是 [`Contact`] 数组的 JSON（`[{"name":…,"details":[…]}]`），空数组即关掉；
 /// `details` 是上屏名字后给不给电话、邮箱。返回收进来的名字数，解不开或句柄无效返回 -1。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setContacts<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setContacts<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -35,7 +35,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setContacts<'lo
 
 /// 候选条上放着电话邮箱或「撤销」（[`crate::session::Session::has_offer`]）：壳的删除键、重输键先收起它们。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_hasOffer<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_hasOffer<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn unified_phrase_search_ranks_exact_matches_first() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-search-{}",
+        "fengling-settings-phrase-search-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&dir).unwrap();
@@ -29,7 +29,7 @@ fn unified_phrase_search_ranks_exact_matches_first() {
 #[test]
 fn phrase_delete_and_undo_restores_exact_order_and_detects_external_changes() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-undo-{}",
+        "fengling-settings-phrase-undo-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -71,7 +71,7 @@ fn phrase_delete_and_undo_restores_exact_order_and_detects_external_changes() {
 #[test]
 fn phrase_rivals_only_matches_same_code_and_same_effective_position() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-rivals-{}",
+        "fengling-settings-phrase-rivals-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&dir).unwrap();
@@ -120,7 +120,7 @@ fn merge_imported_capped_truncates_at_max_phrases_without_rejecting_batch() {
 #[test]
 fn saving_keeps_phrases_added_elsewhere_while_the_window_is_open() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-stale-{}",
+        "fengling-settings-phrase-stale-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -154,7 +154,7 @@ fn saving_keeps_phrases_added_elsewhere_while_the_window_is_open() {
 #[test]
 fn hundred_thousand_phrases_search_select_all_delete_and_undo() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-100k-{}",
+        "fengling-settings-phrase-100k-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -216,7 +216,7 @@ fn hundred_thousand_phrases_search_select_all_delete_and_undo() {
 #[test]
 fn delete_and_disable_keep_phrases_added_outside_the_page() {
     let dir = std::env::temp_dir().join(format!(
-        "qingjian-settings-phrase-outside-{}",
+        "fengling-settings-phrase-outside-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);

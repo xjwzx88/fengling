@@ -1,23 +1,23 @@
 //! 嵌 uiAccess manifest：候选窗口要盖过商店 / 任务栏搜索这些高 z-band 宿主，`SetWindowPos(HWND_TOPMOST)`
 //! 才能升进 UIAccess 高带。系统只对签名且装在 Program Files 的 exe 授予，光有 manifest 不够；
 //! **没签名的 exe 带 uiAccess=true 会直接起不来**（「从服务器返回了一个参照」），所以缺省不带，签过名的构建才设
-//! `QINGJIAN_UIACCESS=1` 打开（`build.ps1 -Sign`）；不带的代价是候选窗在 UWP 宿主里可能被盖住（用户文档已列为已知问题）。
+//! `FENGLING_UIACCESS=1` 打开（`build.ps1 -Sign`）；不带的代价是候选窗在 UWP 宿主里可能被盖住（用户文档已列为已知问题）。
 //! manifest 缺省含 PerMonitorV2 DPI 感知，与运行时那次 `SetProcessDpiAwarenessContext` 一致。
-//! 另把青简图标嵌进 exe（任务管理器 / 启动项里显示）。
+//! 另把风铃图标嵌进 exe（任务管理器 / 启动项里显示）。
 
 use embed_manifest::manifest::ExecutionLevel;
 use embed_manifest::{embed_manifest, new_manifest};
 
 fn main() {
     // build.rs 跑在宿主机上，只有目标是 Windows 时才嵌。
-    println!("cargo:rerun-if-env-changed=QINGJIAN_UIACCESS");
+    println!("cargo:rerun-if-env-changed=FENGLING_UIACCESS");
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
-        // cmd 里 `set QINGJIAN_UIACCESS=1 && …` 会把 && 前的空格一起写进值
-        let ui_access = std::env::var("QINGJIAN_UIACCESS").is_ok_and(|v| v.trim() == "1");
+        // cmd 里 `set FENGLING_UIACCESS=1 && …` 会把 && 前的空格一起写进值
+        let ui_access = std::env::var("FENGLING_UIACCESS").is_ok_and(|v| v.trim() == "1");
         if ui_access {
-            println!("cargo:warning=QINGJIAN_UIACCESS=1：Server 带 uiAccess，没签名的话起不来");
+            println!("cargo:warning=FENGLING_UIACCESS=1：Server 带 uiAccess，没签名的话起不来");
         }
-        let manifest = new_manifest("Qingjian.Server")
+        let manifest = new_manifest("Fengling.Server")
             .requested_execution_level(ExecutionLevel::AsInvoker)
             .ui_access(ui_access);
         embed_manifest(manifest).expect("嵌入 Server manifest 失败");
@@ -30,7 +30,7 @@ fn main() {
 /// winresource 缺省不带 manifest，与上面链接器嵌的那份不冲突。
 #[cfg(windows)]
 fn embed_icon() {
-    const ICON: &str = "../tsf/resources/qingjian.ico";
+    const ICON: &str = "../tsf/resources/fengling.ico";
     println!("cargo:rerun-if-changed={ICON}");
     if let Err(error) = winresource::WindowsResource::new().set_icon(ICON).compile() {
         println!("cargo:warning=嵌入 Server 图标失败: {error}");

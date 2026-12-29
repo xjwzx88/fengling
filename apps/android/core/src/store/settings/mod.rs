@@ -6,8 +6,8 @@ mod choices;
 pub use choice::Choice;
 pub use choices::SettingChoices;
 
-use qingjian_core::{FuzzyRules, TraditionalVariant, learning_languages};
-use qingjian_learning::DEFAULT_CLIPBOARD_LIMIT;
+use fengling_core::{FuzzyRules, TraditionalVariant, learning_languages};
+use fengling_learning::DEFAULT_CLIPBOARD_LIMIT;
 
 use crate::options::{
     DEFAULT_DOMAINS, DEFAULT_EMOJI, DEFAULT_ENGLISH_MAX_IN_CHINESE, DEFAULT_ENGLISH_MIN_POSITION,

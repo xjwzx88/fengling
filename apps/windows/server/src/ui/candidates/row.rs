@@ -1,26 +1,20 @@
 //! 候选窗口的一行：[`Candidate`] → 渲染器的 [`Row`]（序号、候选词、annotation 片段），与 macOS 端 `candidates/row.rs` 一致。
 //! GDI 画法也用同一个类型。
 
-use qingjian_core::{Candidate, CandidateKind};
-use qingjian_render::{Row, Tone};
+use fengling_core::{Candidate, CandidateKind};
+use fengling_render::{Row, Tone};
 
-/// `position` 是页内下标（从 0 起）。`show_code` 是 `[general] aux_code_show`：
-/// 打开且候选带码时，码用方括号括起来紧跟在候选词后面（`鹤[rbm]`），不进 annotation。
+/// `position` 是页内下标（从 0 起）。
 /// `show_pos` 是 `[general] translation_pos`：关掉时译词保留、词性段（v. / n. / adj.）不画。
 /// `english_reading_ipa` 是 `[general] show_english_pronunciation`：英文候选的 `reading` 是音标
 /// （`/ˈkɑrɡoʊ/`）而不是问字模式的带调拼音，用淡色画，免得跟后面同色的译文混在一起。
 pub(crate) fn from_candidate(
     position: usize,
     candidate: &Candidate,
-    show_code: bool,
     show_pos: bool,
     english_reading_ipa: bool,
 ) -> Row {
-    let code = candidate
-        .aux_code
-        .as_ref()
-        .filter(|_| show_code)
-        .map(|code| format!("[{code}]"));
+    let code = None;
     let mut annotation = Vec::new();
     // 英文候选的 reading 是音标（辅助信息，排到译文之后、淡色）；其余候选的 reading 是问字模式
     // 答案的带调拼音，那是候选本身的内容，留在最前面、用译词色。
@@ -49,13 +43,7 @@ pub(crate) fn from_candidate(
             } else {
                 Tone::Gloss
             };
-            for segment in sense.furigana() {
-                annotation.push((segment.text, tone));
-                if let Some(reading) = segment.reading {
-                    annotation.push((format!("({reading})"), Tone::Faint));
-                }
-            }
-            // 译文的音标跟在译词后面、不带括号（`hello /həˈloʊ/`）；括号是日语假名的写法
+            annotation.push((sense.text.clone(), tone));
             if let Some(pronunciation) = &sense.pronunciation {
                 annotation.push((format!(" {pronunciation}"), Tone::Faint));
             }
@@ -75,7 +63,7 @@ pub(crate) fn from_candidate(
         annotation.push((reading, Tone::Faint));
     }
     Row {
-        index: qingjian_platform::slot_label(position),
+        index: fengling_platform::slot_label(position),
         text: candidate.display_text().into_owned(),
         diff: Vec::new(),
         code,
@@ -86,7 +74,7 @@ pub(crate) fn from_candidate(
 
 #[cfg(test)]
 mod tests {
-    use qingjian_core::{Language, PartOfSpeech, Sense, Translation};
+    use fengling_core::{Language, PartOfSpeech, Sense, Translation};
 
     use super::*;
 
@@ -106,7 +94,6 @@ mod tests {
                     fresh: false,
                 }],
             )),
-            aux_code: None,
             comment: None,
             misreading: Vec::new(),
         }
@@ -114,7 +101,7 @@ mod tests {
 
     #[test]
     fn part_of_speech_follows_the_frame_switch() {
-        let on = from_candidate(0, &candidate_with_gloss(), false, true, false);
+        let on = from_candidate(0, &candidate_with_gloss(), true, false);
         let joined: String = on
             .annotation
             .iter()
@@ -124,7 +111,7 @@ mod tests {
         assert!(joined.contains("develop"), "{joined}");
 
         // 关掉后词性段消失，译词与分隔结构原样保留
-        let off = from_candidate(0, &candidate_with_gloss(), false, false, false);
+        let off = from_candidate(0, &candidate_with_gloss(), false, false);
         let joined: String = off
             .annotation
             .iter()
@@ -140,7 +127,7 @@ mod tests {
         let mut candidate = candidate_with_gloss();
         candidate.translation.as_mut().unwrap().senses_mut()[0].part_of_speech = None;
         for show_pos in [true, false] {
-            let row = from_candidate(0, &candidate, false, show_pos, false);
+            let row = from_candidate(0, &candidate, show_pos, false);
             let joined: String = row
                 .annotation
                 .iter()
@@ -157,7 +144,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -176,7 +163,7 @@ mod tests {
         candidate.kind = CandidateKind::English;
         candidate.translation = None;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -192,7 +179,7 @@ mod tests {
         candidate.text = "cargo".to_owned();
         candidate.kind = CandidateKind::English;
         candidate.reading = Some("/ˈkɑrˌɡoʊ/".to_owned());
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         let joined: String = row
             .annotation
             .iter()
@@ -207,7 +194,7 @@ mod tests {
         let mut candidate = candidate_with_gloss();
         candidate.kind = CandidateKind::Chinese;
         candidate.reading = Some("kāi".to_owned());
-        let row = from_candidate(0, &candidate, false, true, true);
+        let row = from_candidate(0, &candidate, true, true);
         let joined: String = row
             .annotation
             .iter()
@@ -220,11 +207,11 @@ mod tests {
     fn misreading_marks_appear_inline_and_keep_translation() {
         let mut candidate = candidate_with_gloss();
         candidate.text = "藤蔓".to_owned();
-        candidate.misreading = vec![qingjian_core::CharReading {
+        candidate.misreading = vec![fengling_core::CharReading {
             index: 1,
             reading: "wàn".to_owned(),
         }];
-        let row = from_candidate(0, &candidate, false, true, false);
+        let row = from_candidate(0, &candidate, true, false);
         let joined: String = row
             .annotation
             .iter()

@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use bamboo_slip::Waker;
-use qingjian_download::themes::ThemeEntry;
-use qingjian_render::Pixmap;
+use fengling_download::themes::ThemeEntry;
+use fengling_render::Pixmap;
 
 use fit::fit;
 use state::{Request, Slot, State};

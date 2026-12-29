@@ -6,7 +6,7 @@
 use ::jni::JNIEnv;
 use ::jni::objects::JObject;
 use bamboo_slip::DirtyRect;
-use qingjian_mobile::MobileKeyboard;
+use fengling_mobile::MobileKeyboard;
 
 /// 把 `keyboard` 中 `dirty` 区域按行直写进 `bitmap`。
 #[cfg(target_os = "android")]

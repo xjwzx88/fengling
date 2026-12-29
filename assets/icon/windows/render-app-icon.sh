@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把应用图标的 SVG 栅格化成多档 PNG 合成 qingjian.ico（安装器、开始菜单、Server exe、输入法列表都用它）。
+# 把应用图标的 SVG 栅格化成多档 PNG 合成 fengling.ico（安装器、开始菜单、Server exe、输入法列表都用它）。
 # 三档字形：16px 用逐像素画的 app-16.svg，20–32px 用加粗、「月」里只留一横的 app-small.svg，48 起用 app.svg；
 # 一张图直接缩到 16–32px，横与横之间的缝会糊成一片。
 #   assets/icon/windows/render-app-icon.sh      # 需要 rsvg-convert 与 magick
@@ -19,7 +19,7 @@ done
 for size in 16 20 24 32 48; do
   magick "$TMP/$size.png" "$TMP/$size.ico"
 done
-python3 -I - "$TMP" "$ROOT/apps/windows/tsf/resources/qingjian.ico" <<'PY'
+python3 -I - "$TMP" "$ROOT/apps/windows/tsf/resources/fengling.ico" <<'PY'
 import struct, sys
 tmp, out = sys.argv[1], sys.argv[2]
 entries = []
@@ -37,4 +37,4 @@ for size, data in entries:
     offset += len(data)
 open(out, "wb").write(header + body)
 PY
-magick identify "$ROOT/apps/windows/tsf/resources/qingjian.ico"
+magick identify "$ROOT/apps/windows/tsf/resources/fengling.ico"

@@ -14,7 +14,7 @@ description: "Choosing full pinyin, one of nine double pinyin schemes or Dachen 
 | 形码 (Shape-based) | Off (default), Wubi (86 edition), plus shape-based schemes you make yourself; see [Wubi and mixed input](wubi.md) |
 
 Each can be on by itself, or both can be on at once (that's mixed input). They can't both be off: when one is off, the other's Off option is greyed out.
-Full pinyin, double pinyin and Zhuyin share the same dictionary, sentence conversion and typing habits, so what Qingjian has learned still applies after you change schemes. The Chinese/English switch doesn't depend on the scheme.
+Full pinyin, double pinyin and Zhuyin share the same dictionary, sentence conversion and typing habits, so what Fengling has learned still applies after you change schemes. The Chinese/English switch doesn't depend on the scheme.
 
 ## A few spellings in full pinyin
 
@@ -78,7 +78,7 @@ Choose under 键位提示 (Key hints) in 设置 → 输入 (Settings → Input):
 - **一直显示 (Always)**: shown the whole time you're typing.
 
 键位提示大小 (Key hint size) and 键位提示不透明度 (Key hint opacity) set the keyboard's size and opacity. The keyboard is placed on the side of the candidate window facing away from the cursor so it doesn't cover the line you're typing; if it doesn't fit anywhere, it isn't shown that time.
-Supported on macOS and Windows; on Windows, the candidate window must be drawn by Qingjian's renderer (the default). Wubi's radical chart uses the same settings; see [Wubi and mixed input](wubi.md#Radical-chart).
+Supported on macOS and Windows; on Windows, the candidate window must be drawn by Fengling's renderer (the default). Wubi's radical chart uses the same settings; see [Wubi and mixed input](wubi.md#Radical-chart).
 
 ## Dachen Zhuyin
 

@@ -16,6 +16,6 @@ The first item in the candidate window is the current Telex result. After it com
 Right-click a candidate to promote it, demote it, undo a demotion, or have the candidate model regenerate its Chinese glosses. Vietnamese candidate rankings are kept apart from Chinese pinyin ones.
 
 Candidates work with clicks, number keys, Tab and the arrow keys: ↑ / ↓ (and ← / →) move the highlight, and Tab picks the highlighted candidate.
-The Chinese glosses shown with a candidate take Qingjian's usual shortcuts as well: Command + number commits the first gloss, Shift + Option + number the second; clicking a gloss does the same.
+The Chinese glosses shown with a candidate take Fengling's usual shortcuts as well: Command + number commits the first gloss, Shift + Option + number the second; clicking a gloss does the same.
 
 Mixed Vietnamese and English is judged by Vietnamese syllable structure, so words that clearly aren't Vietnamese syllables, such as `linux`, `changes` and `windows`, stay English. A few English words happen to be valid Telex too, for example `this` → `thí` and `mix` → `mĩ`; press Esc to get the original back.

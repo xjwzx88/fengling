@@ -13,21 +13,11 @@ use rayon::prelude::{
     IndexedParallelIterator, IntoParallelIterator, ParallelIterator, ParallelSliceMut,
 };
 
-/// 仅用于多线程写入互不重叠列区间的原始指针包装。
-#[derive(Clone, Copy)]
-struct SendMutPtr(*mut f32);
-
-// SAFETY: 调用方保证每个 rayon 任务仅写入各自专属且互不重叠的 `[row_start..row_end]` 列区间。
-unsafe impl Send for SendMutPtr {}
-unsafe impl Sync for SendMutPtr {}
-
-impl SendMutPtr {
-    #[inline]
-    unsafe fn write(self, offset: usize, val: f32) {
-        // SAFETY: 由调用方保证 offset 在边界内且无并发写冲突。
-        unsafe { *self.0.add(offset) = val };
-    }
-}
+use crate::simd_common::SendMutPtr;
+#[cfg(target_arch = "aarch64")]
+use crate::simd_common::{supports_aarch64_dotprod, supports_aarch64_i8mm as supports_i8mm};
+#[cfg(target_arch = "x86_64")]
+use crate::simd_common::{supports_avx2_fma, supports_avx512_vnni};
 
 /// 跨次调用复用的激活量化缓冲。
 #[derive(Default)]
@@ -197,7 +187,7 @@ impl Q8RowMatrix {
                 self.matmul_i8mm(m, bias, scratch, out, n_threads, serial);
                 return;
             }
-            if std::arch::is_aarch64_feature_detected!("dotprod") {
+            if supports_aarch64_dotprod() {
                 self.matmul_dotprod(m, bias, scratch, out, n_threads, serial);
                 return;
             }
@@ -209,7 +199,7 @@ impl Q8RowMatrix {
                 self.matmul_avx512_vnni(m, bias, scratch, out, n_threads, serial);
                 return;
             }
-            if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+            if supports_avx2_fma() {
                 self.matmul_avx2(m, bias, scratch, out, n_threads, serial);
                 return;
             }
@@ -262,22 +252,6 @@ impl Q8RowMatrix {
             });
         }
     }
-}
-
-#[cfg(target_arch = "aarch64")]
-#[inline]
-fn supports_i8mm() -> bool {
-    std::arch::is_aarch64_feature_detected!("i8mm")
-}
-
-#[cfg(target_arch = "x86_64")]
-#[inline]
-fn supports_avx512_vnni() -> bool {
-    is_x86_feature_detected!("avx512f")
-        && is_x86_feature_detected!("avx512bw")
-        && is_x86_feature_detected!("avx512dq")
-        && is_x86_feature_detected!("avx512vl")
-        && is_x86_feature_detected!("avx512vnni")
 }
 
 /// 把 `rows × cols` 行优先 `i8` 按每两行 `(2p, 2p+1)`、每 8 字节一块交错打包，
@@ -358,7 +332,7 @@ fn quantize_activations(x: &[f32], m: usize, cols: usize, scratch: &mut QuantScr
 
     #[cfg(target_arch = "x86_64")]
     {
-        if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+        if supports_avx2_fma() {
             let need_u8 = supports_avx512_vnni();
             if need_u8 {
                 scratch.x_aux.resize(m * cols, 0);

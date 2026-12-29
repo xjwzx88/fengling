@@ -6,6 +6,7 @@
 mod error;
 mod hanzhang;
 mod safetensors_io;
+mod simd_common;
 
 pub use error::NeuralError;
 pub use hanzhang::{

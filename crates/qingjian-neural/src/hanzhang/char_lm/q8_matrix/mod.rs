@@ -9,24 +9,14 @@ use rayon::prelude::{
     IndexedParallelIterator, IntoParallelIterator, ParallelIterator, ParallelSliceMut,
 };
 
+use crate::simd_common::SendMutPtr;
+#[cfg(target_arch = "aarch64")]
+use crate::simd_common::supports_aarch64_dotprod;
+#[cfg(target_arch = "x86_64")]
+use crate::simd_common::{supports_avx2_fma, supports_avx512_vnni};
+
 /// 每块的元素数。
 const BLOCK: usize = 32;
-
-/// 仅用于多线程写入互不重叠列区间的原始指针包装。
-#[derive(Clone, Copy)]
-struct SendMutPtr(*mut f32);
-
-// SAFETY: 调用方保证每个 rayon 任务仅写入各自专属且互不重叠的 `[row_start..row_end]` 列区间。
-unsafe impl Send for SendMutPtr {}
-unsafe impl Sync for SendMutPtr {}
-
-impl SendMutPtr {
-    #[inline]
-    unsafe fn write(self, offset: usize, val: f32) {
-        // SAFETY: 由调用方保证 offset 在边界内且无并发写冲突。
-        unsafe { *self.0.add(offset) = val };
-    }
-}
 
 pub(crate) struct Q8Matrix {
     /// 输出维（原权重的行数）。
@@ -46,7 +36,7 @@ impl Q8Matrix {
     pub fn supported() -> bool {
         #[cfg(target_arch = "x86_64")]
         {
-            is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma")
+            supports_avx2_fma()
         }
         #[cfg(target_arch = "aarch64")]
         {
@@ -493,15 +483,6 @@ pub(crate) fn quantize_rows_into(values: &[f32], quantized: &mut Vec<i8>, scales
     }
 }
 
-#[cfg(target_arch = "x86_64")]
-fn supports_avx512_vnni() -> bool {
-    is_x86_feature_detected!("avx512f")
-        && is_x86_feature_detected!("avx512bw")
-        && is_x86_feature_detected!("avx512dq")
-        && is_x86_feature_detected!("avx512vl")
-        && is_x86_feature_detected!("avx512vnni")
-}
-
 type Dequantize = fn(&[i8], &[f32], &mut [f32]);
 type DotQ8x1x1 = fn(&[i8], &[f32], &[i8], &[f32]) -> f32;
 type DotQ8x4x1 = fn([&[i8]; 4], [&[f32]; 4], &[i8], &[f32]) -> [f32; 4];
@@ -533,7 +514,7 @@ fn dot_q8_1x1_kernel() -> DotQ8x1x1 {
     }
     #[cfg(target_arch = "aarch64")]
     {
-        if std::arch::is_aarch64_feature_detected!("dotprod") {
+        if supports_aarch64_dotprod() {
             return neon::dot_q8_dotprod_checked;
         }
         neon::dot_q8_neon
@@ -554,7 +535,7 @@ fn dot_q8_4x1_kernel() -> DotQ8x4x1 {
     }
     #[cfg(target_arch = "aarch64")]
     {
-        if std::arch::is_aarch64_feature_detected!("dotprod") {
+        if supports_aarch64_dotprod() {
             return neon::dot_q8_4x1_dotprod_checked;
         }
         neon::dot_q8_4x1_neon
@@ -575,7 +556,7 @@ fn dot_q8_1x4_kernel() -> DotQ8x1x4 {
     }
     #[cfg(target_arch = "aarch64")]
     {
-        if std::arch::is_aarch64_feature_detected!("dotprod") {
+        if supports_aarch64_dotprod() {
             return neon::dot_q8_1x4_dotprod_checked;
         }
         neon::dot_q8_1x4_neon
@@ -596,7 +577,7 @@ fn dot_q8_4x4_kernel() -> DotQ8x4x4 {
     }
     #[cfg(target_arch = "aarch64")]
     {
-        if std::arch::is_aarch64_feature_detected!("dotprod") {
+        if supports_aarch64_dotprod() {
             return neon::dot_q8_4x4_dotprod_checked;
         }
         neon::dot_q8_4x4_neon

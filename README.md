@@ -9,15 +9,11 @@
 <p align="center"><strong>本地智能，精准成句。</strong></p>
 
 <p align="center">
-  <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/qingjian-team/qingjian?label=stable" alt="stable release"></a>
-  <a href="https://github.com/qingjian-team/qingjian/releases"><img src="https://img.shields.io/github/downloads/qingjian-team/qingjian/total?label=downloads" alt="GitHub downloads"></a>
-  <a href="https://github.com/qingjian-team/qingjian/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/qingjian-team/qingjian/ci.yml?branch=main&amp;label=CI" alt="CI"></a>
-  <a href="https://github.com/qingjian-team/qingjian/stargazers"><img src="https://img.shields.io/github/stars/qingjian-team/qingjian?style=flat&amp;label=Stars" alt="GitHub Stars"></a>
+  <a href="https://github.com/xjwzx88/qingjian/releases"><img src="https://img.shields.io/github/v/release/xjwzx88/qingjian?label=release" alt="release"></a>
+  <a href="https://github.com/xjwzx88/qingjian/actions/workflows/ci.yml?query=branch%3Afeat%2Fslim-win-android"><img src="https://img.shields.io/github/actions/workflow/status/xjwzx88/qingjian/ci.yml?branch=feat%2Fslim-win-android&amp;label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
-  <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/macOS-13%2B-blue?logo=apple&amp;logoColor=white" alt="macOS 13+"></a>
-  <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/Windows-10%2F11-blue?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==" alt="Windows 10/11"></a>
-  <a href="https://qingjian.app/docs/platforms/linux"><img src="https://img.shields.io/badge/Linux-Fcitx5%20%7C%20IBus%20%7C%20Fcitx4-blue?logo=linux&amp;logoColor=white" alt="Linux：Fcitx5、IBus、Fcitx4"></a>
-  <a href="https://qingjian.app/docs/platforms/android"><img src="https://img.shields.io/badge/Android-8.0%2B%20preview-lightgrey?logo=android&amp;logoColor=white" alt="Android 8.0+，预览版"></a>
+  <a href="https://github.com/xjwzx88/qingjian/releases"><img src="https://img.shields.io/badge/Windows-10%2F11-blue" alt="Windows 10/11"></a>
+  <a href="https://github.com/xjwzx88/qingjian/releases"><img src="https://img.shields.io/badge/Android-8.0%2B-blue?logo=android&amp;logoColor=white" alt="Android 8.0+"></a>
 </p>
 
 <p align="center">
@@ -35,7 +31,7 @@ https://github.com/user-attachments/assets/d145fde9-a641-4543-8b15-dd7a2685de3d
 
 - **端侧整句模型**：两款模型全程离线运行，可在设置的「实验功能」里下载。知意由[知意输入法](https://github.com/dd1000001000/zhiyi_ime)的作者训练并授权，结合光标前的文字挑选首选；含章·通变由青简自己训练，按拼音直接生成整句。见[本地整句模型](https://qingjian.app/docs/input/sentence#本地整句模型)。
 - **整句与纠错**：整句输入、简拼、拼写纠错与模糊音，见[整句、简拼与纠错](https://qingjian.app/docs/input/sentence)。
-- **多种打法**：全拼、九套双拼、大千注音、五笔与辅码，见[拼音方案与模糊音](https://qingjian.app/docs/input/fuzzy-and-shuangpin)、[五笔与混输](https://qingjian.app/docs/input/wubi)。
+- **拼音方案**：全拼、九套双拼与模糊音（精简版移除了五笔、注音、外语方案以及云联想/翻译/语音模块，专注 Windows 与 Android 纯本地拼音输入，默认启用纯 Rust SIMD 端侧神经重排）。
 - **记住你的习惯**：选过的词、自己造的词与常用的搭配会排到前面，见[输入习惯](https://qingjian.app/docs/personalize/habits)。
 - **电脑与手机互传**：同一网络的设备之间同步复制的文字和图片，不经过服务器，见[局域网同步剪贴板](https://qingjian.app/docs/personalize/clipboard-sync)。
 - **候选旁的译词**：候选右侧附一条英语、日语、西班牙语、越南语或德语的译词，也可以选不显示，见[候选旁的译词](https://qingjian.app/docs/learning/translation)。

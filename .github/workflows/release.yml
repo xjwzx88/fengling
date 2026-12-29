@@ -1,16 +1,8 @@
-# 推 v<版本> 标签发四个平台（共用一个 GitHub Release）；单平台补丁推 macos-v / windows-v / linux-v / android-v<版本>，只打那一个平台。
-# 版本号读各平台壳：macOS apps/macos/Cargo.toml、Windows apps/windows/server/Cargo.toml、Linux apps/linux/server/Cargo.toml、Android apps/android/core/Cargo.toml，要打的平台都得与标签一致。
+# 推 v<版本> 标签发两个平台（Windows + Android，共用一个 GitHub Release）；单平台补丁推 windows-v / android-v<版本>，只打那一个平台。
+# 版本号读各平台壳：Windows apps/windows/server/Cargo.toml、Android apps/android/core/Cargo.toml，要打的平台都得与标签一致。
 # 流程：prepare 核对版本、建草稿 Release → 各平台 job 并行打包，把安装包与摘要 / 构建信息片段传到草稿上
 # → publish 合并片段、转正、生成并签名 releases.json、触发官网构建。任何平台失败都停在草稿，不会发出缺平台的版本。
-# 流程见 docs/notes/release.md。macOS 的签名与公证必须，下面七个 Secrets 缺一个门禁就失败；
 # Windows 现在没有代码签名（QINGJIAN_UIACCESS=0 关掉 uiAccess，否则没签名的 Server 起不来），证书办下来再加 signtool。
-#   QINGJIAN_CERT_P12            Developer ID Application + Installer 两张证书（含私钥）导出的 .p12，base64
-#   QINGJIAN_CERT_PASSWORD       .p12 的密码
-#   QINGJIAN_SIGN_IDENTITY       "Developer ID Application: 名字 (TEAMID)"
-#   QINGJIAN_INSTALLER_IDENTITY  "Developer ID Installer: 名字 (TEAMID)"
-#   QINGJIAN_NOTARY_KEY          App Store Connect API 密钥 .p8，base64
-#   QINGJIAN_NOTARY_KEY_ID       密钥的 Key ID
-#   QINGJIAN_NOTARY_ISSUER       密钥的 Issuer ID
 # Android 的 APK 签名（打 Android 时必须，没配这个 job 直接失败）：
 #   QINGJIAN_ANDROID_KEYSTORE           密钥库 .jks，base64；换了已装的用户就不能覆盖升级
 #   QINGJIAN_ANDROID_KEYSTORE_PASSWORD  密钥库密码
@@ -21,7 +13,6 @@
 #                                公钥在 crates/qingjian-update/src/index/signature.rs；软件内检查更新只认签过名的索引
 # 发版后让官网重新构建（也可选）：
 #   QINGJIAN_WEB_TOKEN           fine-grained PAT，对 qingjian-team/qingjian-web 有 Contents: read and write
-#                                （官网由 Cloudflare 按仓库提交自动构建，tools/release/bump-website.sh 往那边推一个小提交）
 #
 # 门禁：版本号与标签一致且不带 -dev；标签指向的提交必须在 main 上（防止从没合并的分支或手滑的本地提交发版）。
 # Secrets 不放 workflow 顶层 env，只注入真正用它的那一步；有没有配由第一步算成输出（secrets 不能直接写在 if 里）。
@@ -30,7 +21,7 @@ name: release
 
 on:
   push:
-    tags: ['v*', 'macos-v*', 'windows-v*', 'linux-v*', 'android-v*']
+    tags: ['v*', 'windows-v*', 'android-v*']
 
 env:
   CARGO_TERM_COLOR: always
@@ -42,9 +33,7 @@ jobs:
       contents: write
     outputs:
       version: ${{ steps.gate.outputs.version }}
-      macos: ${{ steps.gate.outputs.macos }}
       windows: ${{ steps.gate.outputs.windows }}
-      linux: ${{ steps.gate.outputs.linux }}
       android: ${{ steps.gate.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,25 +45,18 @@ jobs:
         id: gate
         env:
           INDEX_KEY_SET: ${{ secrets.QINGJIAN_INDEX_SIGNING_KEY != '' }}
-          MAC_SIGNING_SET: ${{ secrets.QINGJIAN_CERT_P12 != '' && secrets.QINGJIAN_CERT_PASSWORD != '' && secrets.QINGJIAN_SIGN_IDENTITY != '' && secrets.QINGJIAN_INSTALLER_IDENTITY != '' && secrets.QINGJIAN_NOTARY_KEY != '' && secrets.QINGJIAN_NOTARY_KEY_ID != '' && secrets.QINGJIAN_NOTARY_ISSUER != '' }}
         run: |
           if [[ "$INDEX_KEY_SET" != "true" ]]; then
             echo "没配 QINGJIAN_INDEX_SIGNING_KEY：releases.json 签不了名，已装的青简都不认这份索引、收不到更新提示（docs/notes/release.md）" >&2
             exit 1
           fi
           case "$GITHUB_REF_NAME" in
-            v*) PLATFORMS="macos windows linux android"; VERSION="${GITHUB_REF_NAME#v}" ;;
+            v*) PLATFORMS="windows android"; VERSION="${GITHUB_REF_NAME#v}" ;;
             *-v*) PLATFORMS="${GITHUB_REF_NAME%%-v*}"; VERSION="${GITHUB_REF_NAME#*-v}" ;;
           esac
-          if [[ " $PLATFORMS " == *" macos "* && "$MAC_SIGNING_SET" != "true" ]]; then
-            echo "macOS 签名与公证的七个 Secrets 没配齐：没签名的包会被系统拦下，已装的用户升级后辅助功能授权也会失效（docs/notes/release.md「签名与公证」）" >&2
-            exit 1
-          fi
           # 每个平台随包、会读自己版本号的程序都要核：设置程序带 -dev 会自称本地开发版、拒绝检查更新（#1123）
           declare -A MANIFESTS=(
-            [macos]="apps/macos/Cargo.toml apps/settings/Cargo.toml"
-            [windows]="apps/windows/server/Cargo.toml apps/windows/tsf/Cargo.toml apps/windows/settings/Cargo.toml apps/settings/Cargo.toml"
-            [linux]="apps/linux/server/Cargo.toml apps/settings/Cargo.toml"
+            [windows]="apps/windows/server/Cargo.toml apps/windows/tsf/Cargo.toml apps/settings/Cargo.toml"
             [android]="apps/android/core/Cargo.toml"
           )
           for platform in $PLATFORMS; do
@@ -96,7 +78,7 @@ jobs:
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          for platform in macos windows linux android; do
+          for platform in windows android; do
             [[ " $PLATFORMS " == *" $platform "* ]] && on=true || on=false
             echo "$platform=$on" >> "$GITHUB_OUTPUT"
           done
@@ -106,7 +88,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.gate.outputs.version }}
           WINDOWS: ${{ steps.gate.outputs.windows }}
-          LINUX: ${{ steps.gate.outputs.linux }}
           ANDROID: ${{ steps.gate.outputs.android }}
         run: |
           NOTES="$RUNNER_TEMP/notes.md"
@@ -114,95 +95,17 @@ jobs:
           if [[ "$WINDOWS" == "true" ]]; then
             printf '\n> Windows：这一版没有代码签名：安装时 SmartScreen 拦截请点「更多信息 → 仍要运行」；任务栏搜索、「设置」等系统应用里候选窗口可能被遮挡。\n' >> "$NOTES"
           fi
-          if [[ "$LINUX" == "true" ]]; then
-            printf '\n> Linux：Debian / Ubuntu 装 deb、Fedora 装 rpm（用 Fcitx5 再加装 qingjian-fcitx5 包）；Arch 等较新的发行版可用 AppImage；Ubuntu 24.04 等 Fcitx5 较老的系统与 Fcitx4 请用源码安装，说明见官网文档「Linux」。\n' >> "$NOTES"
-          fi
           if [[ "$ANDROID" == "true" ]]; then
             printf '\n> Android：预览版，功能比桌面版少；APK 只支持 arm64、Android 8.0 及以上，下载后在手机上安装，系统可能要你允许「安装未知应用」。\n' >> "$NOTES"
           fi
           case "$GITHUB_REF_NAME" in
-            macos-v*) TITLE="青简 macOS $VERSION" ;;
             windows-v*) TITLE="青简 Windows $VERSION" ;;
-            linux-v*) TITLE="青简 Linux $VERSION" ;;
             android-v*) TITLE="青简 Android $VERSION" ;;
             *) TITLE="青简 $VERSION" ;;
           esac
           # 带预发布后缀的版本（0.1.4-beta.1）是测试渠道的：标成预发布，不抢 GitHub 的 latest
           PRERELEASE=(); [[ "$VERSION" == *-* ]] && PRERELEASE=(--prerelease --latest=false)
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$TITLE" --notes-file "$NOTES" ${PRERELEASE[@]+"${PRERELEASE[@]}"}
-
-  macos:
-    needs: prepare
-    if: needs.prepare.outputs.macos == 'true'
-    runs-on: macos-26
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # bundle.sh 用提交数当构建号
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: 1.100.0
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-
-      - name: Fetch product data
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tools/release/data-fetch.sh --platform macos
-          ls -la data/generated
-
-      - name: Import signing certificates
-        env:
-          CERT_P12: ${{ secrets.QINGJIAN_CERT_P12 }}
-          CERT_PASSWORD: ${{ secrets.QINGJIAN_CERT_PASSWORD }}
-          SIGN_IDENTITY: ${{ secrets.QINGJIAN_SIGN_IDENTITY }}
-          INSTALLER_IDENTITY: ${{ secrets.QINGJIAN_INSTALLER_IDENTITY }}
-        run: |
-          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
-          security create-keychain -p "" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "" "$KEYCHAIN"
-          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          rm -f "$RUNNER_TEMP/cert.p12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild: -s -k "" "$KEYCHAIN" >/dev/null
-          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          {
-            echo "QINGJIAN_SIGN_IDENTITY=$SIGN_IDENTITY"
-            echo "QINGJIAN_INSTALLER_IDENTITY=$INSTALLER_IDENTITY"
-          } >> "$GITHUB_ENV"
-
-      - name: Store notarization credentials
-        env:
-          NOTARY_KEY: ${{ secrets.QINGJIAN_NOTARY_KEY }}
-          NOTARY_KEY_ID: ${{ secrets.QINGJIAN_NOTARY_KEY_ID }}
-          NOTARY_ISSUER: ${{ secrets.QINGJIAN_NOTARY_ISSUER }}
-        run: |
-          echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          xcrun notarytool store-credentials qingjian --key "$RUNNER_TEMP/AuthKey.p8" \
-            --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
-          rm -f "$RUNNER_TEMP/AuthKey.p8"
-          echo "QINGJIAN_NOTARY_PROFILE=qingjian" >> "$GITHUB_ENV"
-
-      - name: Build pkg (arm64)
-        run: QINGJIAN_TARGET=aarch64-apple-darwin apps/macos/scripts/bundle.sh --pkg
-
-      - name: Build pkg (x86_64)
-        run: QINGJIAN_TARGET=x86_64-apple-darwin apps/macos/scripts/bundle.sh --pkg
-
-      - name: Upload to draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release/upload-build.sh macos "macOS $(sw_vers -productVersion)" target/pkg/*.pkg
 
   windows:
     needs: prepare
@@ -263,81 +166,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/release/upload-build.sh windows "$(powershell -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption' | tr -d '\r')" target/installer/*.exe
-
-  # deb / rpm：全在容器里编（Rust 部分 Ubuntu 22.04，含设置程序；fcitx5 插件对着 Debian 13 / Fedora 42 各编一份），见 docs/notes/linux-packaging.md。
-  # 只挂在 Release 上、不进 releases.json：每种格式两个包（qingjian 与 qingjian-fcitx5），检查更新与官网下载页按 AppImage 认 Linux。
-  linux-packages:
-    needs: prepare
-    if: needs.prepare.outputs.linux == 'true'
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # build.sh 把本机的 ~/.cargo 与 ~/.rustup 挂进 Ubuntu 22.04 容器编 Rust 部分
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: 1.100.0
-
-      - name: Fetch product data
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release/data-fetch.sh --platform linux
-
-      - name: Build deb and rpm
-        run: apps/linux/packaging/build.sh deb rpm
-
-      # 在干净容器里装、自检（插件缺不缺库、打 nihao 出候选、卸载清干净）；图形会话里打字仍要真机试
-      - name: Smoke-test packages
-        run: apps/linux/packaging/smoke/run.sh debian:trixie ubuntu:26.04 fedora:42
-
-      - name: Upload to draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release/upload-build.sh linux-packages "deb：Debian 13 容器；rpm：Fedora 42 容器；Rust 部分：Ubuntu 22.04 容器" target/linux-pkg/out/*.deb target/linux-pkg/out/*.rpm
-
-  # AppImage：在 Debian 13 容器里编（Fcitx5 ≥ 5.1.8 里 glibc 最老的），见 docs/notes/linux-appimage.md。
-  # 进 releases.json，官网 Linux 的下载按钮直接给它。
-  linux-appimage:
-    needs: prepare
-    if: needs.prepare.outputs.linux == 'true'
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # 只给 upload-build.sh 记工具链版本；编译用的是容器里的同一版
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: 1.100.0
-
-      - name: Fetch product data
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release/data-fetch.sh --platform linux
-
-      - name: Build AppImage
-        run: apps/linux/appimage/build.sh
-
-      # Debian 13 容器里装、起 Fcitx5、Mousepad 里打字比对；Ubuntu 24.04（Fcitx5 5.1.7）应按预期拒装
-      - name: Smoke-test AppImage
-        timeout-minutes: 30
-        run: apps/linux/appimage/test/test.sh target/appimage/qingjian-*-linux-x86_64.AppImage debian13 ubuntu2404
-
-      - name: Upload to draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release/upload-build.sh linux-appimage "Debian 13 容器，Fcitx5 5.1.12" target/appimage/qingjian-*-linux-x86_64.AppImage
 
   android:
     needs: prepare
@@ -413,7 +241,7 @@ jobs:
         run: tools/release/upload-build.sh android "$(. /etc/os-release && echo "$PRETTY_NAME"), NDK $NDK_VERSION" target/android-package/*.apk
 
   publish:
-    needs: [prepare, macos, windows, linux-packages, linux-appimage, android]
+    needs: [prepare, windows, android]
     # 没选中的平台是 skipped，照样发；有平台失败就停在草稿
     if: ${{ !cancelled() && needs.prepare.result == 'success' && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-26.04

@@ -29,7 +29,7 @@ use crate::surface::icons::{PanelIcon, draw_panel_icon};
 use crate::theme::MobilePalette;
 use bamboo_slip::tiny_skia::Transform;
 use bamboo_slip::{Canvas, FontWeight, TextPainter};
-use qingjian_core::code::looks_like_code;
+use qingjian_code::looks_like_code;
 
 /// 绘制剪贴板 / 常用语面板，并返回当前列表最大滚动偏移。
 #[allow(clippy::too_many_arguments)]

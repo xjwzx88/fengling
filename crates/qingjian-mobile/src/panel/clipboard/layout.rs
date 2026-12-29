@@ -9,7 +9,7 @@ use crate::panel::clipboard::draw::clipboard_list_rect;
 use crate::panel::rect::PanelRect;
 use crate::theme::MobilePalette;
 use bamboo_slip::{Color, TextPainter, TextStyle};
-use qingjian_core::code::{CodeKind, highlight, looks_like_code};
+use qingjian_code::{CodeKind, highlight, looks_like_code};
 
 /// 摘要栏高度（逻辑点，与安卓 `ClipboardPanel.SUMMARY_DP` 同值）。
 pub(in crate::panel) const SUMMARY_PT: f32 = 24.0;

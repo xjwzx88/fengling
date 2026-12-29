@@ -1,6 +1,6 @@
 //! 交给壳的代码显示信息。
 
-use qingjian_core::code::CodeKind;
+use qingjian_code::CodeKind;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]

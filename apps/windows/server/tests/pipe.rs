@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 
-use fengling_core::Language;
 use fengling_platform::protocol::{
     ClientMessage, KeyEvent, PROTOCOL_VERSION, ServerMessage, SessionId,
 };

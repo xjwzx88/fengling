@@ -180,7 +180,9 @@ pub(super) fn on_thread_focus(foreground: bool) {
 
 /// 轮询发现前台会话没连着 Server（见 [`super::poll`]）：补连一次。
 pub(super) fn on_reconnect_tick() {
-    with_active(TextService_Impl::ensure_connected);
+    with_active(|service| {
+        service.ensure_connected();
+    });
 }
 
 /// 轮询在前台的一拍（见 [`super::poll`]）：任务栏深浅变了就让中 / 英图标重画。

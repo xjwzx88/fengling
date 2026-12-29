@@ -1,6 +1,6 @@
 //! 笔画输入法查询与消费：单字精确/前缀/通配/容错、分隔符多字词组连打、高频部首补全。
 
-use std::collections::HashSet;
+use foldhash::{HashSet, HashSetExt};
 use std::time::{Duration, Instant};
 
 use qingjian_dictionary::SyllablePattern;

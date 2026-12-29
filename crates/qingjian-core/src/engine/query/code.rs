@@ -1,6 +1,6 @@
 //! 形码查询：编码按前缀查码表，没有切分、没有整句，快捷写法与 emoji 照配；以及与拼音的混输。
 
-use std::collections::HashSet;
+use foldhash::{HashSet, HashSetExt};
 use std::time::Instant;
 
 use crate::engine::keys::choice_key;

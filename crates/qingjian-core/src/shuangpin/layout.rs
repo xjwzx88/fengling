@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use foldhash::HashSet;
 
 use qingjian_dictionary::{SyllablePattern, canonical_syllable};
 

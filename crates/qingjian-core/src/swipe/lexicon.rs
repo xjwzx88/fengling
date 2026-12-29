@@ -1,6 +1,6 @@
 //! 滑行解码的候选词：小写字母串加一个词频先验，按首尾字母分桶，解码时只看起点、终点附近那几个键开头结尾的词。
 
-use std::collections::HashMap;
+use foldhash::{HashMap, HashMapExt};
 
 use qingjian_dictionary::{Dictionary, WordList};
 

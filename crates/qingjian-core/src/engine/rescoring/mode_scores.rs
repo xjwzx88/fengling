@@ -3,7 +3,7 @@
 //! 与 [`super::NeuralCache`] 的重打分表分开存：那边是 `score` 的口径（只看前文与按键），
 //! 这里带输入模式与 `<eos>` 终止概率，和束搜索给生成整句的分可以直接比。
 
-use std::collections::HashMap;
+use foldhash::HashMap;
 
 use crate::sentence::GenerationMode;
 

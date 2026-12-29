@@ -87,7 +87,7 @@ impl Engine {
             .into_iter()
             .map(|phrase| (expand_variables(&phrase.text, &now).into_owned(), phrase))
             .collect();
-        let dedup: std::collections::HashSet<&str> =
+        let dedup: foldhash::HashSet<&str> =
             expanded.iter().map(|(text, _)| text.as_str()).collect();
         items.retain(|c| !dedup.contains(c.text.as_str()));
 

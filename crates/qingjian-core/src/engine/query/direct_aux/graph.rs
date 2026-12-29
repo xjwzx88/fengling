@@ -1,8 +1,8 @@
 //! 双拼直接辅码的字节偏移音节-辅码 DAG 构造、词图搜索与词级辅码查词排序。
 
+use foldhash::{HashSet, HashSetExt};
 use std::borrow::Cow;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 use qingjian_dictionary::{Match, SyllablePattern};
 

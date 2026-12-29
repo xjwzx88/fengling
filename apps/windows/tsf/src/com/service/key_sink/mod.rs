@@ -57,7 +57,13 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         {
             return Ok(eat.into());
         }
-        let eat = self.would_eat(&event);
+        let mut eat = self.would_eat(&event);
+        // Windows TSF 一旦在 `OnTestKeyDown` 返回 TRUE 就会把键从应用拦走，就算 `OnKeyDown`
+        // 随后回 FALSE 应用也收不到；所以断连 / 拉起被拒 / 宽限过期时必须在 Test 阶段就放行，
+        // 不能留到 `OnKeyDown` 才返回 FALSE，否则表现为完全打不出字的死键盘。
+        if eat && !self.ensure_connected() {
+            eat = self.eat_while_disconnected(&event);
+        }
         // 不吃的键交给应用：用户的动作已经离开这段组句了，
         // 「刚删空」到此作废（issue #932）。不清的话它会一直留着，
         // 下一轮在组句外长按退格时第一记被吃、系统的自动重复被截断，
@@ -390,26 +396,24 @@ impl TextService_Impl {
         self.forward_key(pic, event)
     }
 
+    /// 没连上 Server（没起、刚重启、转发失败后的退避期）时的吃键判定：
+    /// 只在「拉起宽限期」内吃「可能是在打拼音」的键，宽限一过或无法拉起就全放行。
+    fn eat_while_disconnected(&self, event: &KeyEvent) -> bool {
+        let (eat, grace_expired) =
+            decide_disconnected_eat(event, self.launch_grace_until.get(), Instant::now());
+        if grace_expired && !self.launch_grace_logged.get() {
+            self.launch_grace_logged.set(true);
+            log(
+                "server still not ready after the launch grace period: letters pass through until it connects",
+            );
+        }
+        eat
+    }
+
     /// 把按键送给 Server 并按结果更新文档；返回吃不吃。
     fn forward_key(&self, pic: Ref<ITfContext>, event: KeyEvent) -> bool {
-        // 没连上 Server（没起、刚重启、转发失败后的退避期）：只在「拉起宽限期」内吃「可能是在打拼音」的键，
-        // 别让拼音字母漏进应用；宽限一过（Server 迟迟不来）就全放行——死键盘比漏字母难看，
-        // 而且一律吃掉会表现为「按了没反应」（连不上时按 `-`、数字都没反应）。
         if !self.ensure_connected() {
-            let grace = match self.launch_grace_until.get() {
-                Some(until) if Instant::now() < until => true,
-                Some(_) => {
-                    if !self.launch_grace_logged.get() {
-                        self.launch_grace_logged.set(true);
-                        log(
-                            "server still not ready after the launch grace period: letters pass through until it connects",
-                        );
-                    }
-                    false
-                }
-                None => false,
-            };
-            let eat = eats_without_server(&event, grace);
+            let eat = self.eat_while_disconnected(&event);
             if eat {
                 log(&format!(
                     "server not connected, key swallowed: {}",
@@ -610,6 +614,20 @@ fn eats_without_server(event: &KeyEvent, grace_active: bool) -> bool {
         && !event.modifiers.has_command_key()
         && is_letter(event.virtual_key)
         && !(event.modifiers.caps || event.modifiers.english_mode)
+}
+
+/// 断连时的纯吃键判定：返回 `(是否吃键, 宽限期是否已过期)`，供 `OnTestKeyDown` 与 `forward_key` 共用。
+fn decide_disconnected_eat(
+    event: &KeyEvent,
+    grace_until: Option<Instant>,
+    now: Instant,
+) -> (bool, bool) {
+    let (grace_active, grace_expired) = match grace_until {
+        Some(until) if now < until => (true, false),
+        Some(_) => (false, true),
+        None => (false, false),
+    };
+    (eats_without_server(event, grace_active), grace_expired)
 }
 
 /// Ctrl+A：面板停在翻译框时交给 Server 全选框里的字。

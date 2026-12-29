@@ -5,9 +5,12 @@ use fengling_platform::protocol::{KeyEvent, KeyModifiers};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_BACK, VK_RETURN, VK_SPACE};
 
 use super::preflight::{is_direct_key, moves_caret, passthrough_native};
+use std::time::{Duration, Instant};
+
 use super::{
-    eats_key, eats_without_server, guard_backspace, passthrough_digit_to_app, pronounce_key,
-    should_preflight_passthrough, should_preflight_syllable_jump,
+    decide_disconnected_eat, eats_key, eats_without_server, guard_backspace,
+    passthrough_digit_to_app, pronounce_key, should_preflight_passthrough,
+    should_preflight_syllable_jump,
 };
 use crate::com::key::event::to_key_event;
 use crate::com::service::next::Next;
@@ -183,6 +186,21 @@ fn nothing_is_eaten_once_the_launch_grace_expires() {
     assert!(!eats_without_server(&key(0x41, caps, english), false));
     assert!(!eats_without_server(&key(0x41, false, true), false));
     assert!(!eats_without_server(&key(0xBD, caps, english), false));
+
+    let now = Instant::now();
+    let letter_a = key(0x41, caps, english);
+    assert_eq!(
+        decide_disconnected_eat(&letter_a, Some(now + Duration::from_secs(1)), now),
+        (true, false)
+    );
+    assert_eq!(
+        decide_disconnected_eat(&letter_a, Some(now), now),
+        (false, true)
+    );
+    assert_eq!(
+        decide_disconnected_eat(&letter_a, None, now),
+        (false, false)
+    );
 }
 
 #[test]

@@ -84,15 +84,22 @@ fn init_logging(config: &Config) -> Option<tracing_appender::non_blocking::Worke
     };
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new(level));
-    match log_dir() {
-        Some(dir) => {
-            let appender = tracing_appender::rolling::RollingFileAppender::builder()
-                .rotation(tracing_appender::rolling::Rotation::DAILY)
-                .filename_prefix("server")
-                .filename_suffix("log")
-                .max_log_files(7)
-                .build(&dir)
-                .expect("构建滚动日志文件");
+    match log_dir().and_then(|dir| {
+        match tracing_appender::rolling::RollingFileAppender::builder()
+            .rotation(tracing_appender::rolling::Rotation::DAILY)
+            .filename_prefix("server")
+            .filename_suffix("log")
+            .max_log_files(7)
+            .build(&dir)
+        {
+            Ok(appender) => Some(appender),
+            Err(error) => {
+                eprintln!("构建滚动日志文件失败（回退 stderr）: {error}");
+                None
+            }
+        }
+    }) {
+        Some(appender) => {
             let (writer, guard) = tracing_appender::non_blocking(appender);
             tracing_subscriber::fmt()
                 .with_env_filter(filter)

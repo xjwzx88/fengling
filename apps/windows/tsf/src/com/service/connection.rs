@@ -35,14 +35,23 @@ impl TextService_Impl {
                 // 这里自己起一次（进程内冷却 + 跨进程互斥体，不会砸出一串 Server）。
                 match launch::launch_server() {
                     launch::LaunchOutcome::Requested | launch::LaunchOutcome::InFlight => {
-                        // 不等 RECONNECT_INTERVAL：Server 一百多毫秒就监听管道，下一键就该连上。
-                        self.last_connect_failure.set(None);
                         // 拉起在路上：给一小段宽限继续吞拼音键。只在这次断连里记一次（`is_none` 挡住），
                         // 别让每 5 秒一次的重试把宽限无限续下去——宽限到点必须真的放行。
-                        if self.launch_grace_until.get().is_none() {
-                            self.launch_grace_until
-                                .set(Some(Instant::now() + LAUNCH_GRACE));
-                            self.launch_grace_logged.set(false);
+                        let now = Instant::now();
+                        let until = match self.launch_grace_until.get() {
+                            Some(until) => until,
+                            None => {
+                                let until = now + LAUNCH_GRACE;
+                                self.launch_grace_until.set(Some(until));
+                                self.launch_grace_logged.set(false);
+                                until
+                            }
+                        };
+                        // 仅在宽限期内取消退避：Server 一百多毫秒就监听管道，下一键就该连上；
+                        // 宽限一过仍连不上时保留 `last_connect_failure`，按 `RECONNECT_INTERVAL` 退避，
+                        // 避免每按一键都在宿主 UI 线程同步重试建连。
+                        if now < until {
+                            self.last_connect_failure.set(None);
                         }
                     }
                     launch::LaunchOutcome::Refused => {

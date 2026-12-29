@@ -117,7 +117,7 @@ Filename: "{sys}\regsvr32.exe"; Parameters: "/s ""{app}\{#TsfDll}"""; \
 ; 32 位那份用 SysWOW64 里的 32 位 regsvr32 注册，InprocServer32 才落到 WOW6432Node 下给 32 位进程用。
 Filename: "{syswow64}\regsvr32.exe"; Parameters: "/s ""{app}\{#TsfDll32}"""; \
   Flags: runhidden waituntilterminated; StatusMsg: "注册输入法（32 位）…"
-; ④ 装完立即起一次 Server 见 [Code] 的 NextButtonClick：uiAccess=true 的 exe 不能用
+; ④ 装完立即起一次 Server 见 [Code] 的 CurStepChanged(ssPostInstall)：uiAccess=true 的 exe 不能用
 ;    CreateProcess / runasoriginaluser 拉起（报 740），必须走 ShellExecute（等同双击）。
 
 [UninstallRun]
@@ -174,14 +174,48 @@ Type: files; Name: "{app}\fengling-server.old-*.exe"
 Type: filesandordirs; Name: "{localappdata}\Fengling\logs"
 
 [Code]
+var
+  InstallerMutex: THandle;
+  ServerLaunched: Boolean;
+
 function CreateMutex(Attributes: Longint; InitialOwner: BOOL; Name: String): THandle;
   external 'CreateMutexW@kernel32.dll stdcall';
+function CloseHandle(hObject: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
 
-{ 安装 / 卸载期间持有的互斥体，名字与 tsf 的 launch.rs 一致；句柄不关，进程退出时系统收回。 }
+{ 安装 / 卸载期间持有的互斥体，名字与 tsf 的 launch.rs 一致；
+  安装完成进入 ssPostInstall 后立即释放，避免用户停在完成页试打字时被 installer_running() 挡住。 }
 procedure HoldInstallerMutex;
 begin
-  if CreateMutex(0, False, 'Global\FenglingInstaller') = 0 then
-    Log('建安装互斥体失败');
+  if InstallerMutex = 0 then
+  begin
+    InstallerMutex := CreateMutex(0, False, 'Global\FenglingInstaller');
+    if InstallerMutex = 0 then
+      Log('建安装互斥体失败');
+  end;
+end;
+
+procedure ReleaseInstallerMutex;
+begin
+  if InstallerMutex <> 0 then
+  begin
+    CloseHandle(InstallerMutex);
+    InstallerMutex := 0;
+  end;
+end;
+
+{ 以原（非提升）用户身份 ShellExecute 拉起 Server（等同双击），AppInfo 才会授予 uiAccess 高 z-band 权限。 }
+procedure LaunchServerOnce;
+var
+  ErrorCode: Integer;
+begin
+  if ServerLaunched then
+    Exit;
+  ServerLaunched := True;
+  if not ShellExecAsOriginalUser(
+    '', ExpandConstant('{app}\fengling-server.exe'), '', ExpandConstant('{app}'),
+    SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+    Log('启动 fengling-server.exe 失败，错误码: ' + IntToStr(ErrorCode));
 end;
 
 function InitializeSetup: Boolean;
@@ -308,7 +342,14 @@ begin
     DeleteLegacyLogonTask;
     DeleteStaleDlls;
     DeleteRetiredServers;
+    ReleaseInstallerMutex;
+    LaunchServerOnce;
   end;
+end;
+
+procedure DeinitializeSetup;
+begin
+  ReleaseInstallerMutex;
 end;
 
 { 卸载同理：[UninstallRun] 杀 Server 之前先改名，旧版 DLL 拉不起它，文件才删得掉。 }
@@ -318,16 +359,7 @@ begin
     RetireServerExe;
 end;
 
-{ 装完在完成页点 Finish 后立即起一次 Server。
-  uiAccess=true 的 exe 不能用 CreateProcess / runasoriginaluser 拉起（报 740），
-  必须以原（非提升）用户身份 ShellExecute（等同双击），AppInfo 才会授予 uiAccess 高 z-band 权限。 }
-function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  ErrorCode: Integer;
+procedure DeinitializeUninstall;
 begin
-  Result := True;
-  if (CurPageID = wpFinished) and (not WizardSilent) then
-    ShellExecAsOriginalUser(
-      '', ExpandConstant('{app}\fengling-server.exe'), '', '',
-      SW_SHOWNORMAL, ewNoWait, ErrorCode);
+  ReleaseInstallerMutex;
 end;

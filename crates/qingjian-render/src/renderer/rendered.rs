@@ -1,6 +1,6 @@
 //! 渲染结果：位图加内容区（阴影边之外的那块）的位置。
 
-use bamboo_slip::{Painted, Pixmap};
+use bamboo_slip::{FrameMeta, Painted, Pixmap};
 
 use super::{HitRegion, HitTarget, PreeditHit};
 use crate::MaterialBacking;
@@ -115,6 +115,57 @@ impl Rendered {
         (
             self.content_width as f32 / self.scale,
             self.content_height as f32 / self.scale,
+        )
+    }
+}
+
+/// 缓冲复用版渲染元数据（像素直接写入调用方持有的 `Pixmap`，避免每帧整图堆分配）。
+pub struct RenderedMeta {
+    /// 底层位图与脏区元数据。
+    pub frame: FrameMeta,
+
+    /// 候选窗口里可点的区域。
+    pub hits: Vec<HitRegion>,
+
+    /// 壳要在内容区底下垫的系统材质。
+    pub material: Option<MaterialBacking>,
+
+    /// 拼音行上各字之间的位置。
+    pub preedit: Option<PreeditHit>,
+}
+
+impl RenderedMeta {
+    pub(crate) fn new(frame: FrameMeta, hits: Vec<HitRegion>) -> Self {
+        Self {
+            frame,
+            hits,
+            material: None,
+            preedit: None,
+        }
+    }
+
+    pub(crate) fn with_preedit(self, preedit: Option<PreeditHit>) -> Self {
+        Self { preedit, ..self }
+    }
+
+    pub(crate) fn with_material(self, material: Option<MaterialBacking>) -> Self {
+        Self { material, ..self }
+    }
+
+    /// 内容区里一点（点，左上为原点）点中了什么。
+    pub fn hit_at(&self, x: f32, y: f32) -> Option<HitTarget> {
+        let (x, y) = (x * self.frame.scale, y * self.frame.scale);
+        self.hits
+            .iter()
+            .find(|region| region.contains(x, y))
+            .map(|region| region.target)
+    }
+
+    /// 内容区宽高换回点。
+    pub fn content_size_points(&self) -> (f32, f32) {
+        (
+            self.frame.content_width as f32 / self.frame.scale,
+            self.frame.content_height as f32 / self.frame.scale,
         )
     }
 }

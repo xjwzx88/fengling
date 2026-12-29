@@ -20,4 +20,4 @@ pub use target::Target;
 pub use version::Version;
 
 /// 下载页，提示里点开的就是它。
-pub const DOWNLOAD_URL: &str = "https://qingjian.app/download";
+pub const DOWNLOAD_URL: &str = "https://github.com/xjwzx88/qingjian/releases";

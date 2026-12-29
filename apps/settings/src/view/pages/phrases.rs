@@ -12,7 +12,7 @@ use bamboo_slip::{
     RowMeta, SettingRow, Stepper, StepperActions, TableColumn, TableEvent, TableLabels, TextField,
     Ui, Visual, group, paragraph, section_title, table_cell,
 };
-use qingjian_core::custom_phrase::WEIGHTS;
+use fengling_core::custom_phrase::WEIGHTS;
 
 use crate::i18n::{tr, tr_args};
 use crate::message::{FieldId, Message, Popup};

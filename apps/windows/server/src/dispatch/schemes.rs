@@ -1,11 +1,11 @@
 //! 输入方案的装载：拼音侧（内置或用户双拼）与形码侧按配置找出来挂到引擎上。
 //!
-//! 随包方案在安装目录的 `data/generated/schemes/`（词库仓库发的 `<id>.qj`），用户方案在 `%APPDATA%\Qingjian\schemes\<id>\`，
-//! 找法与「没变不重读」见 [`qingjian_platform::SchemeSlot`]。
+//! 随包方案在安装目录的 `data/generated/schemes/`（词库仓库发的 `<id>.qj`），用户方案在 `%APPDATA%\Fengling\schemes\<id>\`，
+//! 找法与「没变不重读」见 [`fengling_platform::SchemeSlot`]。
 
 use std::path::{Path, PathBuf};
 
-use qingjian_platform::Config;
+use fengling_platform::Config;
 
 use super::Router;
 
@@ -32,7 +32,7 @@ impl Router {
 
     /// 热加载：按新配置的两条轴重新装配；方案与码表都没变时不重读码表。
     pub(super) fn reload_schemes(&mut self, config: &Config) {
-        let custom = qingjian_platform::dirs::user_dirs().map(|dirs| dirs.custom());
+        let custom = fengling_platform::dirs::user_dirs().map(|dirs| dirs.custom());
         self.scheme_slot.apply(
             &mut self.engine,
             config,

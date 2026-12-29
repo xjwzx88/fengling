@@ -18,8 +18,8 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use qingjian_core::Engine;
-use qingjian_core::nine_key::Keypad;
+use fengling_core::Engine;
+use fengling_core::nine_key::Keypad;
 
 use crate::zhiyi::Reranker;
 
@@ -272,7 +272,7 @@ pub enum EvalError {
     },
 
     #[error("P2C generation failed: {0}")]
-    Generate(#[from] qingjian_neural::NeuralError),
+    Generate(#[from] fengling_neural::NeuralError),
 }
 
 /// 冻结集里的全拼转成九宫格 / 十四键的码，分隔符等非字母字符跳过。
@@ -285,7 +285,7 @@ fn keypad_codes(pinyin: &str, keypad: Keypad) -> String {
 fn shuangpin_codes(
     text: &str,
     pinyin: &str,
-    layout: &qingjian_core::ShuangpinLayout,
+    layout: &fengling_core::ShuangpinLayout,
     char_readings: Option<&CharReadings>,
 ) -> Option<String> {
     if let Some(aligned) = char_readings.and_then(|r| r.align(text, pinyin))
@@ -294,7 +294,7 @@ fn shuangpin_codes(
         return Some(keys);
     }
     let char_count = text.chars().count();
-    let segs = qingjian_core::parser::segment(&pinyin.to_ascii_lowercase()).ok()?;
+    let segs = fengling_core::parser::segment(&pinyin.to_ascii_lowercase()).ok()?;
     let seg = segs
         .iter()
         .find(|s| s.syllables.len() == char_count && s.syllables.iter().all(|x| x.complete))
@@ -306,7 +306,7 @@ fn shuangpin_codes(
 
 fn encode_shuangpin_syllables<S: AsRef<str>>(
     syllables: &[S],
-    layout: &qingjian_core::ShuangpinLayout,
+    layout: &fengling_core::ShuangpinLayout,
 ) -> Option<String> {
     let mut keys = String::with_capacity(syllables.len() * 2);
     for syllable in syllables {
@@ -320,9 +320,9 @@ fn encode_shuangpin_syllables<S: AsRef<str>>(
 #[cfg(test)]
 mod tests {
     use super::{CharReadings, keypad_codes, shuangpin_codes};
-    use qingjian_core::nine_key::Keypad;
-    use qingjian_core::shuangpin::Scheme;
-    use qingjian_dictionary::Dictionary;
+    use fengling_core::nine_key::Keypad;
+    use fengling_core::shuangpin::Scheme;
+    use fengling_dictionary::Dictionary;
 
     #[test]
     fn keypad_codes_map_letters_and_skip_separators() {

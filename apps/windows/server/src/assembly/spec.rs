@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use qingjian_platform::{DictionariesConfig, UserDirs};
+use fengling_platform::{DictionariesConfig, UserDirs};
 
 use super::LanguageModelFiles;
 
@@ -25,7 +25,7 @@ pub struct AssemblySpec {
     pub dictionaries: DictionariesConfig,
 
     /// 屏蔽词。
-    pub blocked_words: Vec<qingjian_core::BlockedWord>,
+    pub blocked_words: Vec<fengling_core::BlockedWord>,
 
     /// 随包年号表（随包根 `data/generated/reigns.tsv`）。
     pub bundled_reigns: Option<PathBuf>,
@@ -36,7 +36,7 @@ pub struct AssemblySpec {
     /// 随包拆字表与笔顺表的目录（随包根 `data/generated/chars/`，没有就用样例）。
     pub bundled_chars_dir: Option<PathBuf>,
 
-    /// 用户数据（`%APPDATA%\Qingjian` 与 `%LOCALAPPDATA%\Qingjian`，分类见 `UserDirs`）；没有就都只在内存。
+    /// 用户数据（`%APPDATA%\Fengling` 与 `%LOCALAPPDATA%\Fengling`，分类见 `UserDirs`）；没有就都只在内存。
     pub user: Option<UserDirs>,
 
     /// 是否写输入日志（`[general] input_log`）。

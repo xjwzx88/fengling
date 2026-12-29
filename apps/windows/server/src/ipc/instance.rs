@@ -14,7 +14,7 @@ pub struct Instance(HANDLE);
 impl Instance {
     /// 已有 Server 占着返回 `None`。互斥体建不出来（不该发生）时也放行，交给管道那道闸门。
     pub fn acquire() -> Option<Self> {
-        let Ok(handle) = (unsafe { CreateMutexW(None, false, w!("Local\\QingjianServer")) }) else {
+        let Ok(handle) = (unsafe { CreateMutexW(None, false, w!("Local\\FenglingServer")) }) else {
             return Some(Self(HANDLE::default()));
         };
         if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {

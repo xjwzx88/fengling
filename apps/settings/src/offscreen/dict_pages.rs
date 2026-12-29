@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use bamboo_slip::{FontLibrary, Key, Runner};
-use qingjian_download::dicts::DictIndex;
+use fengling_download::dicts::DictIndex;
 
 use crate::i18n::tr;
 use crate::page_id::PageId;

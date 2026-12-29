@@ -13,7 +13,7 @@ use windows::Win32::UI::TextServices::{
 };
 use windows::core::{Error, Result, implement};
 
-use qingjian_platform::protocol::CaretEdit;
+use fengling_platform::protocol::CaretEdit;
 
 use crate::com::composition::{Shared, apply, apply_pair_backspace};
 use crate::com::log::{log, slow};

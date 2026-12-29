@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use qingjian_clipboard_sync::record::content_id;
-use qingjian_clipboard_sync::{MAX_STAMPS, Record, RecordKind, Replica, Stamp, SyncError};
-use qingjian_learning::{ClipboardEntry, ClipboardHistory, MAX_CLIPBOARD_TEXT_CHARS};
+use fengling_clipboard_sync::record::content_id;
+use fengling_clipboard_sync::{MAX_STAMPS, Record, RecordKind, Replica, Stamp, SyncError};
+use fengling_learning::{ClipboardEntry, ClipboardHistory, MAX_CLIPBOARD_TEXT_CHARS};
 use serde::{Deserialize, Serialize};
 
 use super::LOCK;

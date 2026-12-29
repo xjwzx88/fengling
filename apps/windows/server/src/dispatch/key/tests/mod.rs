@@ -1,9 +1,9 @@
 //! Tab 与分页的三端约定；直接注入整句补全状态，不接云服务。
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::{CustomPhrase, Engine, ModeKeys};
-use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_platform::AppsConfig;
-use qingjian_platform::protocol::{
+use fengling_core::{CustomPhrase, Engine, ModeKeys};
+use fengling_dictionary::{Dictionary, WordList};
+use fengling_platform::AppsConfig;
+use fengling_platform::protocol::{
     ClientMessage, Frame, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ServerMessage,
     SessionId,
 };
@@ -109,7 +109,7 @@ fn wheel_and_page_arrows_turn_pages_like_page_keys() {
     assert_eq!(router.self_drawn_frame().page, 1);
     router.handle_candidate_mouse(CandidateMouse::Page(5));
     assert_eq!(router.self_drawn_frame().page, 2);
-    router.handle_candidate_mouse(CandidateMouse::Click(qingjian_render::HitTarget::Page(-1)));
+    router.handle_candidate_mouse(CandidateMouse::Click(fengling_render::HitTarget::Page(-1)));
     let frame = router.self_drawn_frame();
     assert_eq!((frame.page, frame.highlight), (1, 0));
     let expected = frame.candidates.items[0].text.clone();

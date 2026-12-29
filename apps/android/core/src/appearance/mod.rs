@@ -1,11 +1,11 @@
 //! 外观：内置主题的列表、按主题推出的键盘配色、设置页的主题预览，以及设置里的字号档换成渲染器的字号。
-//! 主题与推导规则都在 `qingjian-render`，这里只把它们交给壳（见 `docs/notes/android.md`「外观」）。
+//! 主题与推导规则都在 `fengling-render`，这里只把它们交给壳（见 `docs/notes/android.md`「外观」）。
 
 mod entry;
 mod palette;
 mod preview;
 
-use qingjian_render::{Color, TextSizes, Theme};
+use fengling_render::{Color, TextSizes, Theme};
 
 pub use self::entry::ThemeEntry;
 pub use self::palette::KeyboardPalette;
@@ -51,13 +51,13 @@ mod tests {
     fn lists_every_builtin_theme_with_the_default_first() {
         let themes = themes();
         assert_eq!(themes.len(), Theme::builtins().len());
-        assert_eq!(themes[0].id, "qingjian");
+        assert_eq!(themes[0].id, "fengling");
         assert!(themes.iter().any(|theme| theme.id == "sakura"));
     }
 
     #[test]
     fn unknown_theme_falls_back_to_the_default() {
-        assert_eq!(theme("nope", false).id(), "qingjian");
+        assert_eq!(theme("nope", false).id(), "fengling");
         assert_eq!(theme("wechat", true).id(), "wechat");
     }
 
@@ -74,6 +74,6 @@ mod tests {
     #[test]
     fn locked_light_themes_stay_light_in_dark_mode() {
         assert!(!palette("sakura", true).dark);
-        assert!(palette("qingjian", true).dark);
+        assert!(palette("fengling", true).dark);
     }
 }

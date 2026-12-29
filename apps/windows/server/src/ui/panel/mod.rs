@@ -1,5 +1,5 @@
 //! 符号面板窗口：与候选窗同款的不抢焦点、置顶分层窗口，贴在光标下方（从菜单打开时在鼠标旁），尺寸固定。
-//! 面板由青简渲染器按主题画成位图贴上去（[`qingjian_render::Renderer::render_panel`]），点击区域随位图一起给出。
+//! 面板由风铃渲染器按主题画成位图贴上去（[`fengling_render::Renderer::render_panel`]），点击区域随位图一起给出。
 //! 鼠标：单击选格、双击上屏、点胶囊 / 标签换组换类、滚轮滚行、点 ✕ 收起，认出来经回调交给 Router；
 //! 翻译框的原文点哪里光标放到哪里，按住拖动选字（按下时抓住鼠标，拖出窗口也跟着），Shift 点击扩选区。
 //! 双击要窗口类带 `CS_DBLCLKS`。按下不激活窗口，焦点留在应用里。
@@ -21,9 +21,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, Result, w};
 
-use qingjian_core::GRID_ROWS;
-use qingjian_platform::monitor;
-use qingjian_render::{FontLibrary, HitRegion, HitTarget, PanelHit, Renderer, Theme, system_fonts};
+use fengling_core::GRID_ROWS;
+use fengling_platform::monitor;
+use fengling_render::{FontLibrary, HitRegion, HitTarget, PanelHit, Renderer, Theme, system_fonts};
 
 use super::candidates::resolve_dark;
 use super::layered;
@@ -31,7 +31,7 @@ use super::painter::SharedPainter;
 use super::window_class::WindowClass;
 use crate::dispatch::{PanelFrame, PanelMouse};
 
-const CLASS_NAME: PCWSTR = w!("QingjianSymbolPanel");
+const CLASS_NAME: PCWSTR = w!("FenglingSymbolPanel");
 static CLASS: WindowClass = WindowClass::new();
 
 const HINT: &str = "Tab 换组 · [ ] 换类 · 双击或空格上屏";
@@ -66,7 +66,7 @@ pub(super) struct PanelWindow {
     /// 建不成为 `Some(None)`，不再试。
     renderer: RefCell<Option<Option<Renderer>>>,
 
-    /// 候选窗那份渲染器与主题；系统绘制时为空，面板用青简绿。
+    /// 候选窗那份渲染器与主题；系统绘制时为空，面板用风铃绿。
     painter: SharedPainter,
 
     shared: Rc<Shared>,
@@ -88,7 +88,7 @@ impl PanelWindow {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
                 CLASS_NAME,
-                w!("青简符号面板"),
+                w!("风铃符号面板"),
                 WS_POPUP,
                 0,
                 0,
@@ -201,7 +201,7 @@ impl PanelWindow {
         }
     }
 
-    /// 候选窗用的主题（浅色那一份）；系统绘制时是青简绿。
+    /// 候选窗用的主题（浅色那一份）；系统绘制时是风铃绿。
     fn theme(&self) -> Theme {
         self.painter
             .borrow()
@@ -218,8 +218,8 @@ impl Drop for PanelWindow {
 }
 
 /// Router 给的一帧换成渲染器的。
-fn content(frame: PanelFrame) -> qingjian_render::PanelFrame {
-    qingjian_render::PanelFrame {
+fn content(frame: PanelFrame) -> fengling_render::PanelFrame {
+    fengling_render::PanelFrame {
         groups: frame.groups,
         group: frame.group,
         sections: frame.sections,

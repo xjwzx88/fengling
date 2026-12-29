@@ -4,7 +4,7 @@
 use windows::Win32::Foundation::POINT;
 use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
 
-use qingjian_platform::protocol::IndicatorCommand;
+use fengling_platform::protocol::IndicatorCommand;
 
 use super::TextService_Impl;
 use crate::com::log::log;

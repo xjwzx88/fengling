@@ -1282,6 +1282,382 @@ dependencies = [
 ]
 
 [[package]]
+name = "fengling-android"
+version = "0.4.2"
+dependencies = [
+ "bamboo-slip",
+ "bamboo-slip-i18n",
+ "fengling-clipboard-sync",
+ "fengling-code",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-download",
+ "fengling-format",
+ "fengling-learning",
+ "fengling-lm",
+ "fengling-mobile",
+ "fengling-render",
+ "fengling-update",
+ "jiff",
+ "jni 0.21.1",
+ "ndk",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-android",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "fengling-cli"
+version = "0.1.1"
+dependencies = [
+ "clap",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-learning",
+ "fengling-lm",
+ "fengling-neural",
+ "fengling-platform",
+ "fengling-render",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "fengling-clipboard"
+version = "0.1.1"
+dependencies = [
+ "fengling-clipboard-sync",
+ "fengling-code",
+ "rusqlite",
+ "serde",
+ "thiserror 2.0.21",
+ "toml",
+ "toml_edit",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-clipboard-app"
+version = "0.1.1-dev"
+dependencies = [
+ "arboard",
+ "bamboo-slip",
+ "bamboo-slip-i18n",
+ "fengling-clipboard",
+ "fengling-clipboard-sync",
+ "fengling-code",
+ "image",
+ "jiff",
+ "resvg",
+ "tracing",
+ "windows",
+ "winresource",
+]
+
+[[package]]
+name = "fengling-clipboard-sync"
+version = "0.1.1"
+dependencies = [
+ "if-addrs",
+ "mdns-sd",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "snow",
+ "spake2",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-code"
+version = "0.1.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "fengling-core"
+version = "0.1.1"
+dependencies = [
+ "bamboo-slip-i18n",
+ "csscolorparser",
+ "fengling-dictionary",
+ "ferrous-opencc",
+ "foldhash",
+ "jiff",
+ "lunar-lite",
+ "palette",
+ "regex",
+ "serde",
+ "thiserror 2.0.21",
+ "toml",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "fengling-dict-convert"
+version = "0.1.1"
+dependencies = [
+ "clap",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-format",
+ "fengling-lm",
+ "fengling-neural",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "fengling-dictionary"
+version = "0.1.1"
+dependencies = [
+ "fengling-format",
+ "thiserror 2.0.21",
+ "tracing",
+ "zerocopy",
+]
+
+[[package]]
+name = "fengling-download"
+version = "0.1.1"
+dependencies = [
+ "fengling-format",
+ "flate2",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tar",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "webpki-roots",
+]
+
+[[package]]
+name = "fengling-format"
+version = "0.1.1"
+dependencies = [
+ "flate2",
+ "memmap2",
+ "serde",
+ "simdutf8",
+ "thiserror 2.0.21",
+ "toml",
+ "zerocopy",
+]
+
+[[package]]
+name = "fengling-learning"
+version = "0.1.1"
+dependencies = [
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-format",
+ "foldhash",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-lm"
+version = "0.1.1"
+dependencies = [
+ "fengling-core",
+ "fengling-format",
+ "memmap2",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-mobile"
+version = "0.1.1"
+dependencies = [
+ "bamboo-slip",
+ "fengling-code",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-learning",
+ "fengling-lm",
+ "fengling-neural",
+ "fengling-render",
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-neural"
+version = "0.1.1"
+dependencies = [
+ "fengling-core",
+ "fengling-format",
+ "memmap2",
+ "rayon",
+ "safetensors",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokenizers",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-platform"
+version = "0.1.1"
+dependencies = [
+ "bamboo-slip-i18n",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-format",
+ "libc",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml",
+ "toml_edit",
+ "tracing",
+ "windows",
+]
+
+[[package]]
+name = "fengling-release-sign"
+version = "0.1.1"
+dependencies = [
+ "base64 0.23.1",
+ "clap",
+ "ed25519-dalek",
+ "fengling-update",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fengling-render"
+version = "0.1.1"
+dependencies = [
+ "bamboo-slip",
+ "clap",
+ "cosmic-text",
+ "image-webp",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "thiserror 2.0.21",
+ "tiny-skia 0.12.0",
+ "tracing",
+ "tracing-subscriber",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "fengling-settings"
+version = "0.4.2"
+dependencies = [
+ "bamboo-slip",
+ "bamboo-slip-i18n",
+ "cosmic-text",
+ "fengling-clipboard",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-download",
+ "fengling-format",
+ "fengling-learning",
+ "fengling-platform",
+ "fengling-render",
+ "fengling-update",
+ "jiff",
+ "rfd",
+ "serde",
+ "serde_json",
+ "toml",
+ "toml_edit",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows",
+ "winresource",
+ "zip",
+]
+
+[[package]]
+name = "fengling-update"
+version = "0.1.1"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "fengling-download",
+ "fengling-platform",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "fengling-windows-server"
+version = "0.4.2"
+dependencies = [
+ "arboard",
+ "bamboo-slip-i18n",
+ "embed-manifest",
+ "fengling-core",
+ "fengling-dictionary",
+ "fengling-learning",
+ "fengling-lm",
+ "fengling-neural",
+ "fengling-platform",
+ "fengling-render",
+ "fengling-update",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml_edit",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows",
+ "windows-numerics",
+ "windows-registry",
+ "winresource",
+]
+
+[[package]]
+name = "fengling-windows-tsf"
+version = "0.4.2"
+dependencies = [
+ "fengling-core",
+ "fengling-platform",
+ "fengling-windows-server",
+ "png",
+ "thiserror 2.0.21",
+ "windows",
+ "windows-core",
+ "windows-registry",
+]
+
+[[package]]
 name = "ferrous-opencc"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3302,382 +3678,6 @@ name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
-
-[[package]]
-name = "qingjian-android"
-version = "0.4.2"
-dependencies = [
- "bamboo-slip",
- "bamboo-slip-i18n",
- "jiff",
- "jni 0.21.1",
- "ndk",
- "qingjian-clipboard-sync",
- "qingjian-code",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-download",
- "qingjian-format",
- "qingjian-learning",
- "qingjian-lm",
- "qingjian-mobile",
- "qingjian-render",
- "qingjian-update",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
- "tracing-android",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "qingjian-cli"
-version = "0.1.1"
-dependencies = [
- "clap",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-learning",
- "qingjian-lm",
- "qingjian-neural",
- "qingjian-platform",
- "qingjian-render",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "qingjian-clipboard"
-version = "0.1.1"
-dependencies = [
- "qingjian-clipboard-sync",
- "qingjian-code",
- "rusqlite",
- "serde",
- "thiserror 2.0.21",
- "toml",
- "toml_edit",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-clipboard-app"
-version = "0.1.1-dev"
-dependencies = [
- "arboard",
- "bamboo-slip",
- "bamboo-slip-i18n",
- "image",
- "jiff",
- "qingjian-clipboard",
- "qingjian-clipboard-sync",
- "qingjian-code",
- "resvg",
- "tracing",
- "windows",
- "winresource",
-]
-
-[[package]]
-name = "qingjian-clipboard-sync"
-version = "0.1.1"
-dependencies = [
- "if-addrs",
- "mdns-sd",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "snow",
- "spake2",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-code"
-version = "0.1.1"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "qingjian-core"
-version = "0.1.1"
-dependencies = [
- "bamboo-slip-i18n",
- "csscolorparser",
- "ferrous-opencc",
- "foldhash",
- "jiff",
- "lunar-lite",
- "palette",
- "qingjian-dictionary",
- "regex",
- "serde",
- "thiserror 2.0.21",
- "toml",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qingjian-dict-convert"
-version = "0.1.1"
-dependencies = [
- "clap",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-format",
- "qingjian-lm",
- "qingjian-neural",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "qingjian-dictionary"
-version = "0.1.1"
-dependencies = [
- "qingjian-format",
- "thiserror 2.0.21",
- "tracing",
- "zerocopy",
-]
-
-[[package]]
-name = "qingjian-download"
-version = "0.1.1"
-dependencies = [
- "flate2",
- "qingjian-format",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tar",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "webpki-roots",
-]
-
-[[package]]
-name = "qingjian-format"
-version = "0.1.1"
-dependencies = [
- "flate2",
- "memmap2",
- "serde",
- "simdutf8",
- "thiserror 2.0.21",
- "toml",
- "zerocopy",
-]
-
-[[package]]
-name = "qingjian-learning"
-version = "0.1.1"
-dependencies = [
- "foldhash",
- "jiff",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-format",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-lm"
-version = "0.1.1"
-dependencies = [
- "memmap2",
- "qingjian-core",
- "qingjian-format",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-mobile"
-version = "0.1.1"
-dependencies = [
- "bamboo-slip",
- "image",
- "qingjian-code",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-learning",
- "qingjian-lm",
- "qingjian-neural",
- "qingjian-render",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-neural"
-version = "0.1.1"
-dependencies = [
- "memmap2",
- "qingjian-core",
- "qingjian-format",
- "rayon",
- "safetensors",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokenizers",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-platform"
-version = "0.1.1"
-dependencies = [
- "bamboo-slip-i18n",
- "libc",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-format",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
- "toml_edit",
- "tracing",
- "windows",
-]
-
-[[package]]
-name = "qingjian-release-sign"
-version = "0.1.1"
-dependencies = [
- "base64 0.23.1",
- "clap",
- "ed25519-dalek",
- "qingjian-update",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "qingjian-render"
-version = "0.1.1"
-dependencies = [
- "bamboo-slip",
- "clap",
- "cosmic-text",
- "image-webp",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "thiserror 2.0.21",
- "tiny-skia 0.12.0",
- "tracing",
- "tracing-subscriber",
- "zune-jpeg",
-]
-
-[[package]]
-name = "qingjian-settings"
-version = "0.4.2"
-dependencies = [
- "bamboo-slip",
- "bamboo-slip-i18n",
- "cosmic-text",
- "jiff",
- "qingjian-clipboard",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-download",
- "qingjian-format",
- "qingjian-learning",
- "qingjian-platform",
- "qingjian-render",
- "qingjian-update",
- "rfd",
- "serde",
- "serde_json",
- "toml",
- "toml_edit",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows",
- "winresource",
- "zip",
-]
-
-[[package]]
-name = "qingjian-update"
-version = "0.1.1"
-dependencies = [
- "base64 0.23.1",
- "ed25519-dalek",
- "qingjian-download",
- "qingjian-platform",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "qingjian-windows-server"
-version = "0.4.2"
-dependencies = [
- "arboard",
- "bamboo-slip-i18n",
- "embed-manifest",
- "qingjian-core",
- "qingjian-dictionary",
- "qingjian-learning",
- "qingjian-lm",
- "qingjian-neural",
- "qingjian-platform",
- "qingjian-render",
- "qingjian-update",
- "serde_json",
- "thiserror 2.0.21",
- "toml_edit",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows",
- "windows-numerics",
- "windows-registry",
- "winresource",
-]
-
-[[package]]
-name = "qingjian-windows-tsf"
-version = "0.4.2"
-dependencies = [
- "png",
- "qingjian-core",
- "qingjian-platform",
- "qingjian-windows-server",
- "thiserror 2.0.21",
- "windows",
- "windows-core",
- "windows-registry",
-]
 
 [[package]]
 name = "quick-error"

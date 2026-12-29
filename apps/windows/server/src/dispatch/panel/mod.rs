@@ -1,13 +1,13 @@
 //! 符号面板：组句中高亮还在第一个、没动过时按 ↑ 打开（按键在 [`super::key`]），也能从悬浮条与任务栏图标菜单打开，
-//! 那时没在组句就没有搜索组。分类与搜索在 Core（[`qingjian_core::SymbolPanel`]），当前分类的格子在 [`PanelGrid`]，
+//! 那时没在组句就没有搜索组。分类与搜索在 Core（[`fengling_core::SymbolPanel`]），当前分类的格子在 [`PanelGrid`]，
 //! 画面由 UI 线程按 [`PanelFrame`] 自绘；鼠标经 [`PanelMouse`] 回来。
 
 mod frame;
 mod grid;
 mod mouse;
 
-use qingjian_core::SymbolPanel;
-use qingjian_platform::protocol::SessionId;
+use fengling_core::SymbolPanel;
+use fengling_platform::protocol::SessionId;
 
 pub use self::frame::{PanelCell, PanelFrame};
 pub(super) use self::grid::PanelGrid;

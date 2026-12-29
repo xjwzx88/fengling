@@ -11,7 +11,7 @@ use bamboo_slip::taffy::{Dimension, FlexDirection, LengthPercentage, NodeId, Rec
 use bamboo_slip::{
     Interact, KeyCode, Menu, RenderError, ScrollArea, TextStyle, Ui, Visual, WidgetTheme,
 };
-use qingjian_clipboard::ClipItem;
+use fengling_clipboard::ClipItem;
 
 use crate::app::{ClipboardApp, MENU_EDIT, Message, now_millis};
 use crate::i18n::tr;

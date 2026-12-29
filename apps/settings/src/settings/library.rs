@@ -1,6 +1,6 @@
 //! 词库导入完成后的收尾，升级后补下词库。
 
-use qingjian_download::Item;
+use fengling_download::Item;
 
 use super::Settings;
 

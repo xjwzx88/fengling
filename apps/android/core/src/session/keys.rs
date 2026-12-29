@@ -28,11 +28,11 @@ impl Session {
             self.offer_follow_ups(&text, &mut frame);
         }
         let mut labels = Vec::new();
-        for completion in qingjian_core::email_completions(before_cursor) {
+        for completion in fengling_core::email_completions(before_cursor) {
             labels.push(completion.domain.to_owned());
             self.completions.push((0, completion.insert));
         }
-        for completion in qingjian_core::calculation_completions(before_cursor) {
+        for completion in fengling_core::calculation_completions(before_cursor) {
             labels.push(completion.label);
             self.completions
                 .push((completion.replace, completion.insert));
@@ -146,7 +146,7 @@ impl Session {
     }
 
     /// 组句中按空格：选第一个候选；切不出候选就原样上屏。
-    /// 第一个候选没吃完拼音时选的词留在组句里（见 [`qingjian_core::Engine::take_held`]），接着选后面的。
+    /// 第一个候选没吃完拼音时选的词留在组句里（见 [`fengling_core::Engine::take_held`]），接着选后面的。
     pub fn space(&mut self) -> Frame {
         if !self.candidates.items.is_empty() {
             self.select(0)

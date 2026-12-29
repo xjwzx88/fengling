@@ -1,16 +1,16 @@
 ﻿<#
 .SYNOPSIS
-    在 Windows 上打青简安装包：release 构建三个产物 + 用 Inno Setup 编 qingjian.iss。
+    在 Windows 上打风铃安装包：release 构建三个产物 + 用 Inno Setup 编 fengling.iss。
 .DESCRIPTION
     在编译机（MSVC 工具链 + Inno Setup）上跑。步骤：
       1) cargo build --release 出 DLL / Server / 设置程序，再单独编一份 32 位 DLL；
       2) 从 apps\windows\server\Cargo.toml 读版本号（-dev 版接 git 短哈希）；
       3) 找 ISCC.exe（PATH 或常见安装位置）；
-      4) iscc /DAppVersion=<版本> 编脚本，成品在 target\installer\qingjian-<版本>-windows-x86_64-setup.exe。
+      4) iscc /DAppVersion=<版本> 编脚本，成品在 target\installer\fengling-<版本>-windows-x86_64-setup.exe。
     随包数据（.qj / .tsv）直接由 .iss 从仓库 data\generated 与 assets 里取，不另建暂存目录；
     语言模型每次按 tools\release\models.lock 从模型仓库取，随包词库与码表按 dicts.lock 从词库仓库取（已下过的只核对），
     编译前再查一遍文件齐不齐，缺了就停。
-    uiAccess 跟着 -Sign 走，不用手设 QINGJIAN_UIACCESS（见 -Sign）。
+    uiAccess 跟着 -Sign 走，不用手设 FENGLING_UIACCESS（见 -Sign）。
 .PARAMETER SkipBuild
     跳过 cargo build（数据或 .iss 改了、二进制没变时重编安装包用）。
 .PARAMETER Sign
@@ -25,10 +25,10 @@ $ErrorActionPreference = 'Stop'
 
 # 仓库根：本脚本在 apps\windows\installer 下，往上三层是 ime\。
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$Iss  = Join-Path $PSScriptRoot 'qingjian.iss'
+$Iss  = Join-Path $PSScriptRoot 'fengling.iss'
 
 # uiAccess 跟着 -Sign 走（server\build.rs 读这个变量，改了会自动重编 Server）；理由见 -Sign 的说明。
-$env:QINGJIAN_UIACCESS = if ($Sign) { '1' } else { '0' }
+$env:FENGLING_UIACCESS = if ($Sign) { '1' } else { '0' }
 if ($Sign) {
     Write-Host 'uiAccess=1（-Sign：仅本机真机测，别用于对外分发）' -ForegroundColor Yellow
 } else {
@@ -65,22 +65,22 @@ if (-not $SkipBuild) {
         $build = (git rev-parse --short HEAD 2>$null)
         if ($LASTEXITCODE -eq 0 -and $build) {
             if (git status --porcelain 2>$null) { $build = "$build+" }
-            $env:QINGJIAN_BUILD = "$build · $(Get-Date -Format yyyy-MM-dd)"
+            $env:FENGLING_BUILD = "$build · $(Get-Date -Format yyyy-MM-dd)"
         }
-        cargo build --release --locked -p qingjian-windows-server -p qingjian-windows-tsf -p qingjian-settings -p qingjian-clipboard-app
+        cargo build --release --locked -p fengling-windows-server -p fengling-windows-tsf -p fengling-settings -p fengling-clipboard-app
         if ($LASTEXITCODE -ne 0) { throw "cargo build 失败（退出码 $LASTEXITCODE）" }
-        cargo build --release --locked -p qingjian-windows-tsf --target i686-pc-windows-msvc
+        cargo build --release --locked -p fengling-windows-tsf --target i686-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) { throw "32 位 DLL cargo build 失败（退出码 $LASTEXITCODE）" }
     } finally { Pop-Location }
 }
 
 # 缺一个产物就早报错。
 $targets = @(
-    'release\qingjian_tsf.dll',
-    'i686-pc-windows-msvc\release\qingjian_tsf.dll',
-    'release\qingjian-server.exe',
-    'release\qingjian-settings.exe',
-    'release\qingjian-clipboard.exe'
+    'release\fengling_tsf.dll',
+    'i686-pc-windows-msvc\release\fengling_tsf.dll',
+    'release\fengling-server.exe',
+    'release\fengling-settings.exe',
+    'release\fengling-clipboard.exe'
 )
 foreach ($t in $targets) {
     $p = Join-Path $Repo "target\$t"
@@ -115,8 +115,8 @@ $VersionNumeric = $Version -replace '-.*$', ''
 Write-Host "版本 $Version" -ForegroundColor Cyan
 
 # 3) 找 ISCC.exe：先 Program Files 里的 7（与开发机同版本；CI 镜像 PATH 上自带 Chocolatey 的 6，不带简中翻译，不能让它抢先），
-#    再 PATH，最后 6。QINGJIAN_ISCC 环境变量可直接指定。
-$iscc = $env:QINGJIAN_ISCC
+#    再 PATH，最后 6。FENGLING_ISCC 环境变量可直接指定。
+$iscc = $env:FENGLING_ISCC
 if (-not $iscc) {
     $candidates = @(
         "${env:ProgramFiles}\Inno Setup 7\ISCC.exe",
@@ -132,12 +132,12 @@ if (-not $iscc) {
     )
     $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
-if (-not $iscc) { throw '找不到 ISCC.exe：装 Inno Setup 7 或用 QINGJIAN_ISCC 指定' }
+if (-not $iscc) { throw '找不到 ISCC.exe：装 Inno Setup 7 或用 FENGLING_ISCC 指定' }
 Write-Host "用 $iscc" -ForegroundColor Cyan
 
 # 4) 编安装包。
 & $iscc "/DAppVersion=$Version" "/DAppVersionNumeric=$VersionNumeric" $Iss
 if ($LASTEXITCODE -ne 0) { throw "iscc 失败（退出码 $LASTEXITCODE）" }
 
-$out = Join-Path $Repo "target\installer\qingjian-$Version-windows-x86_64-setup.exe"
+$out = Join-Path $Repo "target\installer\fengling-$Version-windows-x86_64-setup.exe"
 Write-Host "完成：$out" -ForegroundColor Green

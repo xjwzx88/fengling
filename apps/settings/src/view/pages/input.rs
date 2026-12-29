@@ -5,8 +5,8 @@ use bamboo_slip::taffy::{Dimension, FlexDirection, FlexWrap, NodeId, Rect, Size,
 use bamboo_slip::{
     Branch, Checkbox, RenderError, SettingRow, TextField, Ui, Visual, group, section_title,
 };
-use qingjian_core::FuzzyRules;
-use qingjian_platform::{KeyHintMode, Scheme};
+use fengling_core::FuzzyRules;
+use fengling_platform::{KeyHintMode, Scheme};
 
 use crate::i18n::{tr, tr_args};
 use crate::message::{FieldId, Message, Popup};

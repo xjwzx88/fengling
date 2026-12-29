@@ -9,7 +9,7 @@ use std::sync::mpsc::Sender;
 use std::time::{Duration, SystemTime};
 
 use bamboo_slip::Waker;
-use qingjian_clipboard::{ClipSettings, Hotkey, WorkArea};
+use fengling_clipboard::{ClipSettings, Hotkey, WorkArea};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
@@ -206,7 +206,7 @@ fn write_flag(window: HWND, key: &str, value: bool) {
 fn settings_program() -> Option<PathBuf> {
     let program = std::env::current_exe()
         .ok()?
-        .with_file_name("qingjian-settings.exe");
+        .with_file_name("fengling-settings.exe");
     program.is_file().then_some(program)
 }
 
@@ -255,7 +255,7 @@ fn turn_off() {
 fn run(watch: Watch) -> windows::core::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let class = w!("QingjianClipboardListener");
+        let class = w!("FenglingClipboardListener");
         let description = WNDCLASSW {
             lpfnWndProc: Some(procedure),
             hInstance: instance.into(),

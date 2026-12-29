@@ -4,7 +4,7 @@
 //! - 未设 `KEYBOARD_DISABLED` 的 `IS_NUMERIC_PASSWORD`（绿联等）里 `InsertTextAtSelection` 光标不前进，数字会倒序；
 //! - Tk 把输入法上屏字符的编码当虚拟键码用：`.` 是 `VK_DELETE`、`-` 是 `VK_INSERT`、`'` 是 `VK_RIGHT`。
 
-use qingjian_platform::protocol::KeyEvent;
+use fengling_platform::protocol::KeyEvent;
 use windows::Win32::Foundation::LPARAM;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_DELETE, VK_TAB};
 use windows::Win32::UI::TextServices::ITfContext;

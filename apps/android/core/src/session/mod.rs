@@ -13,7 +13,7 @@ mod swipe;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use qingjian_core::{
+use fengling_core::{
     CandidateList, Engine, ShapeDecoder, SwipeDecoder, SwipeLexicon, TraditionalVariant,
     differs_from_lead,
 };
@@ -68,7 +68,7 @@ pub struct Session {
     /// 候选条上放着联想词时，刚上屏的那段文字；光标前的文字不再以它结尾、或有别的操作就清掉。
     after_commit: Option<String>,
 
-    /// 联想词在 `completions` 里从第几个开始；选到这之后的走 [`qingjian_core::Engine::commit_follow_up`]。
+    /// 联想词在 `completions` 里从第几个开始；选到这之后的走 [`fengling_core::Engine::commit_follow_up`]。
     follow_up_at: Option<usize>,
 
     /// 删除键上划刚清掉的文字，候选条上放着「撤销」；光标前又有字、或有别的操作就清掉。
@@ -84,12 +84,12 @@ pub struct Session {
     swipe_english: OnceLock<SwipeLexicon>,
 
     /// 本地纯 Rust SIMD 神经模型状态（缺省开，无模型时自动回退）。
-    local_model: qingjian_mobile::LocalModelState,
+    local_model: fengling_mobile::LocalModelState,
 }
 
 impl Session {
     pub fn new(mut engine: Engine, data_dir: PathBuf, user_dir: PathBuf) -> Self {
-        let mut local_model = qingjian_mobile::LocalModelState::default();
+        let mut local_model = fengling_mobile::LocalModelState::default();
         local_model.sync(true, &mut engine, Some(&data_dir), Some(&user_dir));
         Self {
             data_dir,

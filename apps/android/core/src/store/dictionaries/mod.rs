@@ -1,7 +1,7 @@
 //! 词库页：随包的领域词库（`data/dicts/`）与「我的词库」（导入的在学习数据目录的 `dicts/`，词库页下载的在 `downloads/dicts/`），列出、导入、删除。
 //! 下载的与导入的同一组开关、同样能删，同 PC 设置程序。
 //! 开关不在这里：开着哪些存在设置里，随键盘选项交给会话（[`crate::Session::set_options`]），会话按文件变化重挂。
-//! 导入用 `qingjian_dictionary::import`，与 PC 设置程序同一套（青简 TSV、Rime `.dict.yaml`、只有词的表、`.qj`，都转成 `.qj`；
+//! 导入用 `fengling_dictionary::import`，与 PC 设置程序同一套（风铃 TSV、Rime `.dict.yaml`、只有词的表、`.qj`，都转成 `.qj`；
 //! 只有词的表按随包词库派生读音）。
 
 mod entry;
@@ -14,12 +14,12 @@ pub use request::DictionaryRequest;
 
 use std::path::{Path, PathBuf};
 
-use qingjian_dictionary::{Dictionary, DictionaryError, import};
+use fengling_dictionary::{Dictionary, DictionaryError, import};
 
 use crate::store::downloads::downloads_dir;
 
 /// 随包领域词库的名字都以这个开头，页面上去掉。
-const DOMAIN_PREFIX: &str = "青简领域词库：";
+const DOMAIN_PREFIX: &str = "风铃领域词库：";
 
 /// 随包领域词库的目录。
 pub(crate) fn domains_dir(data_dir: &Path) -> PathBuf {

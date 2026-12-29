@@ -14,7 +14,7 @@ mod tally;
 use std::path::Path;
 use std::sync::Arc;
 
-use qingjian_core::{Engine, InputLogEntry, InputSource, ShuangpinLayout};
+use fengling_core::{Engine, InputLogEntry, InputSource, ShuangpinLayout};
 
 pub use report::Report;
 
@@ -117,7 +117,7 @@ pub fn run(
 fn replay_commit(
     engine: &mut Engine,
     switcher: &mut SchemeSwitcher,
-    commit: &qingjian_core::CommitEntry,
+    commit: &fengling_core::CommitEntry,
     report: &mut Report,
     show_misses: usize,
     reranker: Option<&mut Reranker>,

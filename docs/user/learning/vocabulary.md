@@ -33,4 +33,4 @@ description: 设置「生词本」页：按天的时间线与词表、筛选与�
 - **导出**：把词表当前筛选与搜索出的词导出为 CSV（用表格软件打开）、Anki 导入文件（正面译词，背面中文与例句）或网页（用浏览器打开、打印）。
 - **清空**：删掉正在查看的这门语言的全部记录，连同时间线，需点两次确认。
 
-Android 的生词本在青简应用里，见 [Android：生词本与设置](../platforms/android-settings.md#生词本与统计)。
+Android 的生词本在风铃应用里，见 [Android：生词本与设置](../platforms/android-settings.md#生词本与统计)。

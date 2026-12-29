@@ -108,7 +108,7 @@ pub fn sidebar(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError>
     )
 }
 
-/// 22 点的彩色圆角方块，上浅下深，中间白色的线条图标；「关于」是白底方块上的青简 logo，像应用图标。
+/// 22 点的彩色圆角方块，上浅下深，中间白色的线条图标；「关于」是白底方块上的风铃 logo，像应用图标。
 pub fn tile(ui: &mut Ui<Message>, page: &Page, id: PageId) -> Result<NodeId, RenderError> {
     let id = id.top_level();
     if id == PageId::About {

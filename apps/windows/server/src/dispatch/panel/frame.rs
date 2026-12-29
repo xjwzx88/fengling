@@ -1,7 +1,7 @@
 //! 面板一次要画的内容，Router 产出、UI 线程画。
 
-use qingjian_platform::Appearance;
-pub use qingjian_render::PanelCell;
+use fengling_platform::Appearance;
+pub use fengling_render::PanelCell;
 
 /// 面板一帧：两行标签、视口里的格子与信息行。
 #[derive(Debug, Clone, PartialEq, Eq)]

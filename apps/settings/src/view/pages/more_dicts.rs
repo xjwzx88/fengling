@@ -2,9 +2,9 @@
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Button, DownloadRow, RenderError, Ui, group, paragraph, toolbar};
-use qingjian_core::Language;
-use qingjian_download::dicts::DictEntry;
-use qingjian_download::{Item, Status};
+use fengling_core::Language;
+use fengling_download::dicts::DictEntry;
+use fengling_download::{Item, Status};
 
 use crate::i18n::tr;
 use crate::message::Message;

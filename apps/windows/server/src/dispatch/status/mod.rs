@@ -1,6 +1,6 @@
 //! 中英模式与悬浮状态条：模式由 Server 统一管理，DLL 切了用 `ModeChanged` 报来，激活 / 获焦 / 轮询时用
-//! `SyncMode` 取走（取的同时说明青简是当前输入法，状态条显示）；切成别的输入法时 DLL 发 `ImeSwitched` 收起，
-//! 前台切到未加载青简的窗口或全屏应用退出落回非青简窗口时，UI 线程宽限确认后发 `ForegroundInactive` 收起。
+//! `SyncMode` 取走（取的同时说明风铃是当前输入法，状态条显示）；切成别的输入法时 DLL 发 `ImeSwitched` 收起，
+//! 前台切到未加载风铃的窗口或全屏应用退出落回非风铃窗口时，UI 线程宽限确认后发 `ForegroundInactive` 收起。
 //! 状态条上的点击经 [`StatusEvent`] 回到这里：
 //! 切模式改当前应用或全局模式，各 DLL 下一拍取走；切标点 / 拖动写回配置文件（热加载会再读回来）。
 
@@ -9,10 +9,10 @@ mod indicator_menu;
 mod sink;
 mod view;
 
-use qingjian_core::TraditionalVariant;
-use qingjian_platform::Config;
-use qingjian_platform::protocol::{IndicatorCommand, SessionId};
-use qingjian_render::StatusMode;
+use fengling_core::TraditionalVariant;
+use fengling_platform::Config;
+use fengling_platform::protocol::{IndicatorCommand, SessionId};
+use fengling_render::StatusMode;
 
 pub use self::event::StatusEvent;
 pub use self::indicator_menu::IndicatorMenu;
@@ -21,7 +21,7 @@ pub use self::view::StatusView;
 use super::Router;
 
 impl Router {
-    /// 记录一次来自前台青简 DLL 的活跃消息，递增序号并同步给 UI 线程。
+    /// 记录一次来自前台风铃 DLL 的活跃消息，递增序号并同步给 UI 线程。
     pub(super) fn note_ime_activity(&mut self) {
         self.ime_activity_seq = self.ime_activity_seq.wrapping_add(1);
         self.status.note_ime_activity(self.ime_activity_seq);
@@ -37,7 +37,7 @@ impl Router {
         self.reconcile_status();
     }
 
-    /// 有 DLL 来取模式：青简是当前输入法。
+    /// 有 DLL 来取模式：风铃是当前输入法。
     pub(super) fn handle_ime_active(&mut self) {
         self.note_ime_activity();
         if !self.config.english_mode {
@@ -204,7 +204,7 @@ impl Router {
         }
     }
 
-    /// 开着且青简在前台就显示，否则收起。热加载后也调一次。
+    /// 开着且风铃在前台就显示，否则收起。热加载后也调一次。
     pub(super) fn reconcile_status(&mut self) {
         match self.ime_active.then_some(self.english) {
             Some(english) if self.config.status_enabled => {

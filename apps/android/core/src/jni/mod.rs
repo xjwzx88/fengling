@@ -1,4 +1,4 @@
-//! JNI 出口，对应 Kotlin 的 `app.qingjian.inputmethod.core.Native`。
+//! JNI 出口，对应 Kotlin 的 `app.fengling.inputmethod.core.Native`。
 //!
 //! 句柄是 `Box<Handle>`（会话加候选条画笔）的裸指针，Kotlin 侧只在主线程调；每个出口都拦 panic，
 //! 穿出 JNI 边界进程就没了。这里是句柄的生命周期，各个操作在 `operations`，候选条位图在 `strip`。
@@ -31,7 +31,7 @@ use crate::session::Session;
 
 /// 装配 Engine，返回句柄；失败返回 0，原因在 logcat。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_create<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     data_dir: JString<'local>,
@@ -66,7 +66,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_destroy<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_destroy<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -80,7 +80,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_destroy<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_reset<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_reset<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

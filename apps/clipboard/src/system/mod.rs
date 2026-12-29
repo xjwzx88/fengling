@@ -10,8 +10,8 @@ mod windows;
 #[cfg(windows)]
 use windows as platform;
 
-use qingjian_clipboard::{Capture, ClipSettings, WorkArea};
-use qingjian_clipboard_sync::SyncEvent;
+use fengling_clipboard::{Capture, ClipSettings, WorkArea};
+use fengling_clipboard_sync::SyncEvent;
 
 pub use neon::Neon;
 pub use payload::Payload;

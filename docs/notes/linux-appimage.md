@@ -7,17 +7,17 @@
 
 AppImage 的思路是程序留在包里、运行时挂载，什么都不装。输入法的两半不一样：
 
-- **Server 与设置程序**是独立进程，从挂载点里跑没问题（资源按 exe 上两级的 `share/qingjian/resources` 找，包里照 `usr/` 布局放，代码不用改）。
+- **Server 与设置程序**是独立进程，从挂载点里跑没问题（资源按 exe 上两级的 `share/fengling/resources` 找，包里照 `usr/` 布局放，代码不用改）。
 - **Fcitx5 插件**要被宿主的 Fcitx5 进程 `dlopen`，而 AppImage 每次挂载的位置都不同、退出就卸掉。所以必须拷到磁盘上。
 
-于是 `AppRun install` 做四件事，全在用户目录，并把写过的文件记进 `~/.local/share/qingjian-appimage/installed`，`uninstall` 照单删：
+于是 `AppRun install` 做四件事，全在用户目录，并把写过的文件记进 `~/.local/share/fengling-appimage/installed`，`uninstall` 照单删：
 
 | 文件 | 作用 |
 |---|---|
-| `~/.local/share/qingjian-appimage/qingjian.so` | 插件的拷贝；不放 `~/.local/share/qingjian`，那是学习数据 |
-| `~/.local/share/fcitx5/{addon,inputmethod}/qingjian.conf` | `Library=` 指向上面那份拷贝 |
-| `~/.config/autostart/qingjian-server.desktop` | 登录时 `"<AppImage 路径>" server`；XDG 自启，各桌面都认，不依赖 systemd 用户会话 |
-| `~/.local/share/applications/qingjian-settings.desktop` | 菜单里的「青简设置」，`"<AppImage 路径>" settings` |
+| `~/.local/share/fengling-appimage/fengling.so` | 插件的拷贝；不放 `~/.local/share/fengling`，那是学习数据 |
+| `~/.local/share/fcitx5/{addon,inputmethod}/fengling.conf` | `Library=` 指向上面那份拷贝 |
+| `~/.config/autostart/fengling-server.desktop` | 登录时 `"<AppImage 路径>" server`；XDG 自启，各桌面都认，不依赖 systemd 用户会话 |
+| `~/.local/share/applications/fengling-settings.desktop` | 菜单里的「风铃设置」，`"<AppImage 路径>" settings` |
 
 另拷 hicolor 图标（同名的已经在、又不是上次自己装的就不动）。装完立刻在后台起 Server，等它的进程真出现了才返回（不等的话紧接着的 `uninstall` 会漏停它），不用重新登录。
 
@@ -49,10 +49,10 @@ squashfs 由 `mksquashfs`（zstd）直接打，再接在 runtime 后面，不依
 
 `apps/linux/appimage/test/test.sh` 每个发行版一个容器，装真的 Fcitx5、Mousepad（GTK3）、Xvfb 与 FUSE，以普通用户跑 `test/guest.sh`：
 
-1. 把 AppImage 放到带空格与中文的路径（`~/Applications/青简 测试/`），`--version`、`install`；
+1. 把 AppImage 放到带空格与中文的路径（`~/Applications/风铃 测试/`），`--version`、`install`；
 2. 检查装出的文件、`Library=` 指的插件在、两个 `.desktop` 过 `desktop-file-validate`；
 3. 确认 `install` 起了 Server，停掉后**照自启项的 `Exec=` 原样再起一次**（引号与转义错了登录时就起不来）；
-4. Xvfb + `dbus-run-session` 里起 Fcitx5（profile 里只放键盘与青简）、开 Mousepad，xdotool 打字，全选复制读剪贴板比对；
+4. Xvfb + `dbus-run-session` 里起 Fcitx5（profile 里只放键盘与风铃）、开 Mousepad，xdotool 打字，全选复制读剪贴板比对；
 5. 设置程序 `--png` 截图（只验能从 AppImage 起来、画得出页面）；
 6. 重装一次再 `uninstall`，确认文件（含图标）删了、Server 停了、用户数据还在。
 
@@ -86,8 +86,8 @@ Fedora 桌面默认装的是 Noto 可变字体，设置程序原来的字体清�
 
 真桌面（QEMU/KVM 虚拟机，Debian 13.7 官方 generic 镜像 + XFCE 4.20 + LightDM 自动登录，Fcitx5 5.1.12 由 im-config 设为输入法）：
 
-1. AppImage 放在 `~/Applications/青简 测试/`，`install` 后起了 Server，把青简加进 Fcitx5 后在 Mousepad 里打字 4/4，候选窗是 Fcitx5 的默认面板（带译词注记）；
-2. 照「青简设置」菜单项（`gio launch`）打开设置窗口，界面正常；
+1. AppImage 放在 `~/Applications/风铃 测试/`，`install` 后起了 Server，把风铃加进 Fcitx5 后在 Mousepad 里打字 4/4，候选窗是 Fcitx5 的默认面板（带译词注记）；
+2. 照「风铃设置」菜单项（`gio launch`）打开设置窗口，界面正常；
 3. **重启虚拟机**：自动登录后 Server 由 XFCE 的自启项拉起（进程在 `/tmp/.mount_*` 下），不做任何操作直接打字 4/4；
 4. 把拷出去的插件改坏一个字节再起 `server`：提示「插件已换成这个 AppImage 里的版本」，校验值复原，重启 Fcitx5 后打字照常；
 5. `uninstall` 后再重启：没有 Server 进程，自启项与 addon 配置都没了，配置与学习数据还在。

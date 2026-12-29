@@ -1,6 +1,6 @@
 [package]
-name = "qingjian-clipboard-app"
-description = "青简剪贴板：全局快捷键呼出的剪贴板历史面板，可单独使用，也可由输入法的设置打开"
+name = "fengling-clipboard-app"
+description = "风铃剪贴板：全局快捷键呼出的剪贴板历史面板，可单独使用，也可由输入法的设置打开"
 version = "0.1.1-dev"
 edition.workspace = true
 rust-version.workspace = true
@@ -12,9 +12,9 @@ publish = false
 workspace = true
 
 [[bin]]
-name = "qingjian-clipboard"
+name = "fengling-clipboard"
 path = "src/main.rs"
-# 与 qingjian-clipboard lib 同名，一起出文档会撞文件名；bin 没有文档内容
+# 与 fengling-clipboard lib 同名，一起出文档会撞文件名；bin 没有文档内容
 doc = false
 
 [dev-dependencies]
@@ -26,11 +26,11 @@ winresource = "0.1.31"
 [target."cfg(windows)".dependencies]
 bamboo-slip = { workspace = true, features = ["host"] }
 bamboo-slip-i18n.workspace = true
-qingjian-clipboard.workspace = true
-qingjian-clipboard-sync.workspace = true
+fengling-clipboard.workspace = true
+fengling-clipboard-sync.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 arboard = { workspace = true, features = ["image-data"] }
-qingjian-code.workspace = true
+fengling-code.workspace = true
 jiff.workspace = true
 tracing.workspace = true
 windows = { version = "0.62.2", features = [

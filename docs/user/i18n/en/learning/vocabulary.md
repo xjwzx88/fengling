@@ -33,4 +33,4 @@ One gloss per row, with the Chinese, an example sentence and how many times it w
 - **Export**: exports the words currently filtered and searched in the word list as CSV (open it in a spreadsheet), an Anki import file (gloss on the front, Chinese and example sentence on the back) or a web page (open it in a browser, print it).
 - **Clear**: deletes all records for the language you're viewing, timeline included; you need to click twice to confirm.
 
-On Android the vocabulary book is in the Qingjian app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Vocabulary-book-and-statistics).
+On Android the vocabulary book is in the Fengling app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Vocabulary-book-and-statistics).

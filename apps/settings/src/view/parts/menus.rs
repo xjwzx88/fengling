@@ -2,8 +2,8 @@
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Menu, RenderError, Ui};
-use qingjian_core::TraditionalVariant;
-use qingjian_platform::{
+use fengling_core::TraditionalVariant;
+use fengling_platform::{
     EmojiCount, GeneralConfig, KeyHintMode, Scheme, UI_LANGUAGE_DEFAULT, UI_LANGUAGE_SYSTEM,
 };
 

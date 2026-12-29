@@ -7,7 +7,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::TextServices::{ITfComposition, ITfContext};
 use windows::core::Interface;
 
-use qingjian_platform::protocol::{Frame, ScreenRect};
+use fengling_platform::protocol::{Frame, ScreenRect};
 
 use crate::com::candidate_list::CandidateList;
 use crate::com::candidates::{CandidateWindow, Style};

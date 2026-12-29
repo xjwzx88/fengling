@@ -4,7 +4,7 @@
 
 ## 目标与范围
 
-让 Linux 用户在「青简设置 → 输入」选择五笔（86），可以关闭拼音只用五笔，也可以保留拼音混输。
+让 Linux 用户在「风铃设置 → 输入」选择五笔（86），可以关闭拼音只用五笔，也可以保留拼音混输。
 交付按可提交上游的标准准备：实现、自动化测试、可用环境的真实输入验证、安装资源与用户文档一起完成。
 
 覆盖共用 Linux Server，以及 Fcitx5、Fcitx4、IBus 三个前端的既有协议链路。
@@ -17,7 +17,7 @@
 ## 改动前的缺口
 
 - Core 已有 `CodeScheme`、纯形码与拼音混输、`code_tops`、`commit_unique_code` 和对应测试。
-- `qingjian-platform::scheme::SchemeSlot` 已负责加载方案、应用规则与纯形码时的拼音开关，Windows 已接入。
+- `fengling-platform::scheme::SchemeSlot` 已负责加载方案、应用规则与纯形码时的拼音开关，Windows 已接入。
 - Linux 启动与配置热加载目前分别设置内置双拼、注音，没有接入形码方案和 `set_phonetic`。
 - Linux 字母路径直接调用 `Engine::push`，没有返回顶字与满码自动上屏产生的提交。
 - Linux 安装资源清单只复制 sample、glossary、levels、emoji 与产品数据，没有复制 `assets/schemes`；当前锁定的产品数据包也没有该目录。

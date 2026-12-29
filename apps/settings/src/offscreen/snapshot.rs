@@ -24,8 +24,8 @@ pub fn run(config: Option<&Path>, directory: &Path) -> Result<(), Box<dyn std::e
         Some(path) => {
             std::fs::copy(path, &copy)?;
             for extra in [
-                qingjian_platform::CUSTOM_PHRASES_FILE,
-                qingjian_platform::BLOCKED_WORDS_FILE,
+                fengling_platform::CUSTOM_PHRASES_FILE,
+                fengling_platform::BLOCKED_WORDS_FILE,
             ] {
                 let src = path.with_file_name(extra);
                 let dst = directory.join(extra);
@@ -38,8 +38,8 @@ pub fn run(config: Option<&Path>, directory: &Path) -> Result<(), Box<dyn std::e
         }
         None => {
             let _ = std::fs::remove_file(&copy);
-            let _ = std::fs::remove_file(directory.join(qingjian_platform::CUSTOM_PHRASES_FILE));
-            let _ = std::fs::remove_file(directory.join(qingjian_platform::BLOCKED_WORDS_FILE));
+            let _ = std::fs::remove_file(directory.join(fengling_platform::CUSTOM_PHRASES_FILE));
+            let _ = std::fs::remove_file(directory.join(fengling_platform::BLOCKED_WORDS_FILE));
         }
     }
     let settings = Settings::load(copy);
@@ -133,7 +133,7 @@ pub fn run(config: Option<&Path>, directory: &Path) -> Result<(), Box<dyn std::e
     click(&mut runner, Key::ROOT.child("phrase-save"))?;
     shot(&mut runner, "空着点保存：卡片里说原因")?;
     click(&mut runner, Key::ROOT.child("phrase-text"))?;
-    let long = "您好，这里是青简输入法的自定义短语示例，内容很长时按框宽自动折行。详情见 https://qingjian.app/docs/personalize/phrases 。";
+    let long = "您好，这里是风铃输入法的自定义短语示例，内容很长时按框宽自动折行。详情见 https://qingjian.app/docs/personalize/phrases 。";
     runner.handle(&Event::Text(TextInput::Insert(long.repeat(4))));
     shot(
         &mut runner,

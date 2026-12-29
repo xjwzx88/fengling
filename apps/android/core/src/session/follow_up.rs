@@ -1,5 +1,5 @@
 //! 上屏后的联想（#861）：中文词上屏、组句结束后，候选条接着放可能跟在后面的词，点了直接上屏并接着联想。
-//! 联想词由 Core 的 [`qingjian_core::Engine::follow_ups`] 给；只在候选条上显示，空格、回车、标点照常交给应用。
+//! 联想词由 Core 的 [`fengling_core::Engine::follow_ups`] 给；只在候选条上显示，空格、回车、标点照常交给应用。
 
 use super::Session;
 use crate::frame::{Frame, FrameCandidate};

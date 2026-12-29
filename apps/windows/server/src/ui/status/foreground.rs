@@ -1,9 +1,9 @@
 //! 前台窗口切换监测：状态条显示期间监听 `EVENT_SYSTEM_FOREGROUND`（同时由全屏定时器的每秒检查兜底），
 //! 切到非本进程窗口后跑两阶段宽限确认（先静置避开旧窗退出前的滞后 IPC 包，再观察一个完整 TSF 轮询窗口），
-//! 期间若未收到任何青简 DLL 活跃信号（`SyncMode` / `ModeChanged` / `Key` / `Poll`），通知 Router 收起状态条。
+//! 期间若未收到任何风铃 DLL 活跃信号（`SyncMode` / `ModeChanged` / `Key` / `Poll`），通知 Router 收起状态条。
 //!
-//! 只靠 `ImeSwitched` 不够：新前台没加载青简（用青简的应用退出、按窗口独立设了别的输入法、全屏游戏退出落到
-//! 别的窗口）时它的线程没挂青简的 `ProfileSink`，切换通知发不过来。
+//! 只靠 `ImeSwitched` 不够：新前台没加载风铃（用风铃的应用退出、按窗口独立设了别的输入法、全屏游戏退出落到
+//! 别的窗口）时它的线程没挂风铃的 `ProfileSink`，切换通知发不过来。
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -27,7 +27,7 @@ pub(super) const GRACE_TIMER_ID: usize = 2;
 /// 第一阶段（静置）：吸收旧窗口退出 / 失焦瞬间在管道里排队的最后一条滞后 `SyncMode`。
 const SETTLE_MS: u32 = 300;
 
-/// 第二阶段（确认）：超过两倍 TSF `PollTimer` 模式同步间隔（320 ms），保证正常切到青简窗口零误杀、零闪烁。
+/// 第二阶段（确认）：超过两倍 TSF `PollTimer` 模式同步间隔（320 ms），保证正常切到风铃窗口零误杀、零闪烁。
 const VERIFY_MS: u32 = 650;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -141,7 +141,7 @@ impl ForegroundWatch {
     }
 
     /// 宽限定时器到期：第一阶段结束进入快照确认，第二阶段结束比对活跃序号。
-    /// 返回 `true` 表示确认新前台确实有青简活跃（调用方可按需解除全屏暂隐）。
+    /// 返回 `true` 表示确认新前台确实有风铃活跃（调用方可按需解除全屏暂隐）。
     pub(super) fn on_grace_timer(&self, events: &StatusEvents) -> bool {
         let _ = unsafe { KillTimer(Some(self.hwnd), GRACE_TIMER_ID) };
         if !self.active.get() {

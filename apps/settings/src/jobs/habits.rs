@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 
-use qingjian_learning::{FrequencyLearner, HabitEntry};
+use fengling_learning::{FrequencyLearner, HabitEntry};
 
 use crate::library;
 

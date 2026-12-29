@@ -7,13 +7,13 @@ use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 
-use qingjian_core::Language;
-use qingjian_platform::protocol::{
+use fengling_core::Language;
+use fengling_platform::protocol::{
     ClientMessage, KeyEvent, PROTOCOL_VERSION, ServerMessage, SessionId,
 };
-use qingjian_windows_server::ipc::pipe::serve_pipe;
-use qingjian_windows_server::ipc::{read_message, write_message};
-use qingjian_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
+use fengling_windows_server::ipc::pipe::serve_pipe;
+use fengling_windows_server::ipc::{read_message, write_message};
+use fengling_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
 
 const SESSION: SessionId = SessionId(1);
 
@@ -49,7 +49,7 @@ fn spawn_server(name: &str) {
 /// 不开会话直接来问的，连接被断开。
 #[test]
 fn two_pipe_connections_with_the_same_session_number_stay_apart() {
-    let name = format!(r"\\.\pipe\qingjian-test-cross-{}", std::process::id());
+    let name = format!(r"\\.\pipe\fengling-test-cross-{}", std::process::id());
     spawn_server(&name);
 
     // 应用 A：开会话、敲下 `n`，正组着拼音。
@@ -121,7 +121,7 @@ fn two_pipe_connections_with_the_same_session_number_stay_apart() {
 
 #[test]
 fn named_pipe_round_trips_the_open_type_loop() {
-    let name = format!(r"\\.\pipe\qingjian-test-{}", std::process::id());
+    let name = format!(r"\\.\pipe\fengling-test-{}", std::process::id());
 
     // 监听线程服务完一个客户端后阻塞等下一个，随进程退出即可。
     let server_name = name.clone();

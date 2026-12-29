@@ -75,13 +75,13 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # 桌面默认 native-tls（系统栈），安卓没有可链的系统 TLS，走 rustls
-      # （见 qingjian-download / qingjian-update 的 Cargo.toml 与 apps/android/core）。
+      # （见 fengling-download / fengling-update 的 Cargo.toml 与 apps/android/core）。
       # 上面那条 clippy 跑的是默认特性，rustls 分支在 Linux 上默认编不到，这里单独编一遍、测一遍。
       - name: Clippy (rustls TLS, as Android builds it)
-        run: cargo clippy -p qingjian-download -p qingjian-update --no-default-features --features rustls --all-targets --locked -- -D warnings
+        run: cargo clippy -p fengling-download -p fengling-update --no-default-features --features rustls --all-targets --locked -- -D warnings
 
       - name: Test (rustls TLS, as Android builds it)
-        run: cargo test -p qingjian-download -p qingjian-update --no-default-features --features rustls --locked
+        run: cargo test -p fengling-download -p fengling-update --no-default-features --features rustls --locked
 
       # 文档断链、裸 HTML 标签（<TAB> 这类）平时编译看不出来，只有 rustdoc 会报；
       # RUSTDOCFLAGS 只设在这一步，不污染后面的构建与测试。
@@ -179,7 +179,7 @@ jobs:
     timeout-minutes: 15
     env:
       # Server 的 build.rs 嵌 uiAccess manifest，没签名的 exe（含测试二进制）起不来（os error 740）；与 release.yml 一样关掉
-      QINGJIAN_UIACCESS: '0'
+      FENGLING_UIACCESS: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,17 +194,17 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Clippy (Server, TSF DLL, Settings, platform)
-        run: cargo clippy -p qingjian-platform -p qingjian-windows-server -p qingjian-windows-tsf -p qingjian-settings -p qingjian-clipboard-app --all-targets --locked -- -D warnings
+        run: cargo clippy -p fengling-platform -p fengling-windows-server -p fengling-windows-tsf -p fengling-settings -p fengling-clipboard-app --all-targets --locked -- -D warnings
 
       # core job 在 Linux 上文档化不到 #[cfg(windows)] 的模块，那一半的文档错误只有这里看得见。
       - name: Rustdoc (Server, TSF DLL, Settings)
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc -p qingjian-windows-server -p qingjian-windows-tsf -p qingjian-settings -p qingjian-clipboard-app --no-deps --locked
+        run: cargo doc -p fengling-windows-server -p fengling-windows-tsf -p fengling-settings -p fengling-clipboard-app --no-deps --locked
 
       - name: Test (Server, TSF DLL, Settings, platform)
-        run: cargo test -p qingjian-platform -p qingjian-windows-server -p qingjian-windows-tsf -p qingjian-settings -p qingjian-clipboard-app --locked
+        run: cargo test -p fengling-platform -p fengling-windows-server -p fengling-windows-tsf -p fengling-settings -p fengling-clipboard-app --locked
 
       # 安装包另带一份 32 位 DLL（企业微信 / WPS 这类 32 位应用只能加载它）。
       - name: Clippy (TSF DLL, 32-bit)
-        run: cargo clippy -p qingjian-windows-tsf --target i686-pc-windows-msvc --locked -- -D warnings
+        run: cargo clippy -p fengling-windows-tsf --target i686-pc-windows-msvc --locked -- -D warnings

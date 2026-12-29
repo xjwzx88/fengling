@@ -1,10 +1,10 @@
 //! 按组句状态生成帧：给 DLL 的（老协议降级、输入框显示原始按键）与自绘窗的，符号面板翻译组的 preedit 是译文。
 
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_core::{
+use fengling_core::candidate::arrows::Focus;
+use fengling_core::{
     Candidate, CandidateKind, CandidateList, Cell, Engine, Grid, Query, differs_from_lead,
 };
-use qingjian_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
+use fengling_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
 
 use super::{Composed, marked_parts};
 use crate::dispatch::Router;

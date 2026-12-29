@@ -1,6 +1,6 @@
 //! 鼠标点候选窗口：上屏的字挂到焦点会话上，下一拍轮询（或抢先来的键）带给 DLL；老协议的 DLL 不收点击。
 
-use qingjian_render::HitTarget;
+use fengling_render::HitTarget;
 
 use crate::support::*;
 

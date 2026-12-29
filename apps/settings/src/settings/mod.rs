@@ -24,11 +24,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bamboo_slip::{FamilyId, Key, ParentWindow, SvgImage, TableState, TextEdit, UndoStack, Waker};
-use qingjian_download::Downloads;
-use qingjian_download::dicts::DictIndex;
-use qingjian_learning::{FrequencyLearner, HabitEntry, HabitKind};
-use qingjian_platform::{Appearance, Config, FontSlot, blocked_words_path, phrases_path};
-use qingjian_render::{TextSizes, TextWeights, Theme, ThemeLibrary, UserFonts};
+use fengling_download::Downloads;
+use fengling_download::dicts::DictIndex;
+use fengling_learning::{FrequencyLearner, HabitEntry, HabitKind};
+use fengling_platform::{Appearance, Config, FontSlot, blocked_words_path, phrases_path};
+use fengling_render::{TextSizes, TextWeights, Theme, ThemeLibrary, UserFonts};
 
 use crate::jobs::download::{cache_dir, downloads_dir};
 use crate::jobs::export::ExportJob;

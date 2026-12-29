@@ -2,8 +2,8 @@
 
 use bamboo_slip::taffy::{AlignItems, FlexDirection, NodeId, Style};
 use bamboo_slip::{Button, RenderError, SettingRow, Ui, Visual, group, paragraph};
-use qingjian_dictionary::GENERAL_DICTIONARY;
-use qingjian_download::{Item, Stage};
+use fengling_dictionary::GENERAL_DICTIONARY;
+use fengling_download::{Item, Stage};
 
 use crate::i18n::{tr, tr_args};
 use crate::library::{Entry, Kind};
@@ -18,7 +18,7 @@ use crate::view::parts::lists::{
 use crate::view::parts::menus::anchor;
 
 /// 内置领域词库名字的统一前缀。
-const DOMAIN_PREFIX: &str = "青简领域词库：";
+const DOMAIN_PREFIX: &str = "风铃领域词库：";
 
 pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
     let theme = &page.theme;
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn switches_align_between_builtin_and_user_rows_across_looks() {
-        let dir = std::env::temp_dir().join(format!("qingjian-dict-align-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fengling-dict-align-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let config = dir.join("config.toml");
         std::fs::write(&config, "").unwrap();

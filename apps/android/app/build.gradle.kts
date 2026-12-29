@@ -38,15 +38,15 @@ val appVersionName = if (appVersion.endsWith("-dev")) {
 }
 
 // 发版 CI 从 Secrets 注入，见 docs/notes/release.md
-val releaseKeystore = System.getenv("QINGJIAN_ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
+val releaseKeystore = System.getenv("FENGLING_ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
 
 android {
-    namespace = "app.qingjian.inputmethod"
+    namespace = "app.fengling.inputmethod"
     compileSdk = 36
     ndkVersion = "29.0.13599879"
 
     defaultConfig {
-        applicationId = "app.qingjian.inputmethod"
+        applicationId = "app.fengling.inputmethod"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -58,9 +58,9 @@ android {
         signingConfigs {
             create("release") {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("QINGJIAN_ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("QINGJIAN_ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("QINGJIAN_ANDROID_KEY_PASSWORD")
+                storePassword = System.getenv("FENGLING_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FENGLING_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("FENGLING_ANDROID_KEY_PASSWORD")
             }
         }
     }
@@ -76,7 +76,7 @@ android {
 
     buildTypes {
         debug {
-            // 手机上装着发版签名的包时并排装调试版（-PsideBySide），不用卸载、不丢数据；改叫「青简测试」，桌面与输入法列表里分得清
+            // 手机上装着发版签名的包时并排装调试版（-PsideBySide），不用卸载、不丢数据；改叫「风铃测试」，桌面与输入法列表里分得清
             if (project.hasProperty("sideBySide")) {
                 applicationIdSuffix = ".dev"
                 versionNameSuffix = "-test"
@@ -106,10 +106,10 @@ kotlin {
     }
 }
 
-// Rust 侧：cargo ndk 编出 libqingjian_android.so，放进 jniLibs 源目录。要先 `cargo install cargo-ndk`。
+// Rust 侧：cargo ndk 编出 libfengling_android.so，放进 jniLibs 源目录。要先 `cargo install cargo-ndk`。
 val cargoNdk by tasks.registering(Exec::class) {
-    group = "qingjian"
-    description = "cargo ndk 编译 qingjian-android（${androidAbis.joinToString()}，release）"
+    group = "fengling"
+    description = "cargo ndk 编译 fengling-android（${androidAbis.joinToString()}，release）"
     workingDir = repoRoot
     val ndkDir = android.sdkDirectory.resolve("ndk/${android.ndkVersion}")
     environment("ANDROID_NDK_HOME", ndkDir.absolutePath)
@@ -118,7 +118,7 @@ val cargoNdk by tasks.registering(Exec::class) {
         *androidAbis.flatMap { listOf("-t", it) }.toTypedArray(),
         "--platform", "26",
         "-o", nativeLibs.get().asFile.absolutePath,
-        "build", "-p", "qingjian-android", "--release", "--locked",
+        "build", "-p", "fengling-android", "--release", "--locked",
     )
     // 增量交给 cargo 判断，这里每次都跑
     outputs.upToDateWhen { false }
@@ -126,7 +126,7 @@ val cargoNdk by tasks.registering(Exec::class) {
 
 // 随包数据：data/generated/ 的产品数据优先，没有就退回 assets/sample/ 样例（与 mac 的 bundle.sh 同一规矩）。
 val stageData by tasks.registering(Sync::class) {
-    group = "qingjian"
+    group = "fengling"
     description = "把随包数据放进 assets/data/"
     val generated = repoRoot.resolve("data/generated")
     val hasGenerated = generated.resolve("dict.qj").isFile

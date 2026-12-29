@@ -1,7 +1,7 @@
 //! 快捷方式：录快捷键、校验冲突与写法。
 
 use bamboo_slip::{KeyCode, KeyPress};
-use qingjian_platform::{CommitKey, Config, KeyCombo, Modifiers, QuickSelectKeys, ShortcutConfig};
+use fengling_platform::{CommitKey, Config, KeyCombo, Modifiers, QuickSelectKeys, ShortcutConfig};
 
 use crate::i18n::{tr, tr_args};
 
@@ -301,7 +301,7 @@ impl Shortcut {
                 // 以词定字不能与翻页键撞（缺省是 `[` `]`，用户换了哪组就避开哪组）
                 if self == Self::PickChar {
                     let (previous, next) = config.general.page_keys();
-                    let extra: Vec<char> = qingjian_platform::PAGE_KEY_OPTIONS
+                    let extra: Vec<char> = fengling_platform::PAGE_KEY_OPTIONS
                         .iter()
                         .filter(|pair| config.shortcut.extra_page_keys.contains(pair))
                         .flat_map(|pair| pair.chars())

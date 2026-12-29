@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use qingjian_platform::protocol::{ClientMessage, ServerMessage, SessionId};
+use fengling_platform::protocol::{ClientMessage, ServerMessage, SessionId};
 
 use super::Inbound;
 

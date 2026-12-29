@@ -6,7 +6,7 @@
 
 ## 怎么量
 
-- `cargo run --release -p qingjian-cli -- <拼音>` 打每个阶段的耗时：parse（切分 + 纠错）、lookup（词库查询）、
+- `cargo run --release -p fengling-cli -- <拼音>` 打每个阶段的耗时：parse（切分 + 纠错）、lookup（词库查询）、
   rank（排序 + 各类插入，整句转换算在这里）、translate（释义查表）。
 - `--typing` 逐键模式（2026-09-05 加）：把 `kaifa` 当 k、ka、kai、kaif、kaifa 五次按键，每个前缀查一次并标注译文，
   一行一键。这才是输入法的真实工作量，一次性查整段会漏掉「首键最贵」「简拼越敲越贵」这类问题。
@@ -122,7 +122,7 @@
 **起因**：启动 0.93 s，词库 TSV 解析 0.24 s、语言模型两张 TSV 解析 + 建哈希表 0.62 s。这是 89 万行 + 350 万行的逐行 parse、
 排序、`HashMap` 插入，算法上没得省，要改文件格式。
 
-**改法**：`crates/qingjian-format` 的 `.qj` 容器（设计见 [design/architecture.md](../design/architecture.md)）。要点是**内存布局就是文件布局**：
+**改法**：`crates/fengling-format` 的 `.qj` 容器（设计见 [design/architecture.md](../design/architecture.md)）。要点是**内存布局就是文件布局**：
 第一轮的 arena + 偏移、第三轮的 CSR 本来就是几段连续数组，直接落盘；打开时 mmap，只校验头、分节边界、每条偏移是否越界。
 语言模型的 `HashMap<String, (id, count)>` 换成文件里的开放寻址哈希索引（槽里放编号、键留在 arena、FNV-1a + fmix64 稳定哈希），
 TSV 解析路径也改成产出同样的结构，查询代码只有一份。
@@ -148,7 +148,7 @@ TSV 解析路径也改成产出同样的结构，查询代码只有一份。
 **起因**：释义表全量生成后从 6 万词涨到 24 万词，TSV 解析从 20 ms 涨到 90 ms，启动 170 ms。
 
 **改法**：`Glossary` 改成双存法：TSV 解析出来还是哈希表；`.qj` 是字符串 arena + 词条表（词的偏移、释义段）+ 释义表
-（译文 / 读音 / 词性缩写各一段偏移）+ 文件里的哈希索引，与词库、语言模型同一套 `qingjian-format`。查表时按需拼出 `Translation`，
+（译文 / 读音 / 词性缩写各一段偏移）+ 文件里的哈希索引，与词库、语言模型同一套 `fengling-format`。查表时按需拼出 `Translation`，
 每键几百次、每次几十纳秒的哈希加几次切片。**结果** 释义表加载 90 ms → 8 ms，启动 170 ms → 47 ms（冷启动 116 ms，缺页）。
 
 ## 第六轮：词图敲错边（2026-09-06）
@@ -175,7 +175,7 @@ M1 上 Metal 空前文单条 6 ms、64 字前文 × 8 条 133 ms，离每键预�
 **起因**：字级 Transformer 重打分在整句评测集上过了门槛（+4.3 个点，见 `neural-rescoring.md`），但同步打分一次查询 60 到 70 ms、20 字长句 800 ms，
 远超每键 10 ms 预算，不能放进按键回调。
 
-**定位**：`cargo test --release -p qingjian-neural --features metal -- --ignored --nocapture` 的延迟探针（M1，small 23M，8 条约 8 字的候选）：
+**定位**：`cargo test --release -p fengling-neural --features metal -- --ignored --nocapture` 的延迟探针（M1，small 23M，8 条约 8 字的候选）：
 
 | 后端 | 空前文 1 条 | 空前文 8 条 | 64 字前文 1 条 | 64 字前文 8 条 |
 |---|---|---|---|---|
@@ -187,7 +187,7 @@ M1 上 Metal 空前文单条 6 ms、64 字前文 × 8 条 133 ms，离每键预�
 所以候选越多越慢，与候选长度关系不大，也是 CPU 反而更慢的原因（同样多次小算子）。Accelerate 后端在本机编不过，没量。
 
 **改法**：
-1. `qingjian-neural::PrefixCache`：前文（去掉最后一个 token）每层的 K / V 算一次存下来，候选只算「前文最后一个 token + 候选」；结果与 Python 打分对拍不变。
+1. `fengling-neural::PrefixCache`：前文（去掉最后一个 token）每层的 K / V 算一次存下来，候选只算「前文最后一个 token + 候选」；结果与 Python 打分对拍不变。
 2. Core `engine/rescoring`：一次查询里整句转换跑好几遍（纠错变体、中英混输比分），所有路径文本进一张「前文 + 文本 → 神经分」缓存，
    同步打分器只补缺的分：评测每句 69 → 27 ms（`--eval-text` 300 句，λ 0.25 前文 64）。
 3. 异步：打分在后台线程，按键回调只跑词级模型；壳停键 80 ms 后把缺分的文本一批送去，20 ms 轮询，到了重查一次只重画当前页。
@@ -233,10 +233,10 @@ M1 上 Metal 空前文单条 6 ms、64 字前文 × 8 条 133 ms，离每键预�
 debug 构建是 50–90 ms —— **同一份代码差一个数量级**，所以量性能一律用 `--release`，
 别拿 `cargo run` 的数字下结论（这次就差点把 debug 的 60 ms 当成生产问题去优化）。
 
-护栏：`crates/qingjian-core/src/engine/tests/perf_u_mode.rs`，release + `--ignored` 才跑：
+护栏：`crates/fengling-core/src/engine/tests/perf_u_mode.rs`，release + `--ignored` 才跑：
 
 ```bash
-cargo test --release -p qingjian-core --lib -- --ignored perf_u_mode --nocapture
+cargo test --release -p fengling-core --lib -- --ignored perf_u_mode --nocapture
 ```
 
 预算 25 ms（中位数，三倍余量）。它的作用是「别哪天又悄悄回去扫全表」，不是压毫秒；
@@ -244,20 +244,20 @@ debug 下只打印不判断。
 
 ## 渲染器与高倍屏长句（2026-12-02，issue #1203）
 
-**起因**：Windows 10、4K 350% 缩放（3.5×）实测中，开启青简渲染器比系统 GDI 绘制每键多吃 20–40 ms CPU，打 50+ 键长句时更明显。
+**起因**：Windows 10、4K 350% 缩放（3.5×）实测中，开启风铃渲染器比系统 GDI 绘制每键多吃 20–40 ms CPU，打 50+ 键长句时更明显。
 
 **定位**：按 issue #1203 构造 55 键长句（60 ms 键间隔，3.5× 下候选窗位图 `1604×1260` ≈ 200 万像素，横排 `3517×441`），在 Apple Silicon Mac 上用 `--release` 拆项实测：
 
 - 单帧 `render` **10.00 ms**，关掉窗口投影立刻降到 **0.59 ms**——**94%（9.17 ms）全耗在阴影**：每键重建 `Scene` 后对整张 200 万像素画布做 3 遍盒式模糊（每像素整数除法 + 纵向按列跨步导致缓存失效），再把 200 万像素逐像素 `source_over` 混合到空画布上（其中约 70% 马上被不透明窗口背景盖掉）。
 - 打长句时高亮条随窗宽每键拉宽，触发 100 ms / 60 fps 过渡动画，平均每键多跑 **2.4 次 `tick` 全图重画**，再加 **7.58 ms/键**（合计 **17.58 ms/键**，折算到 i5-1135G7 正好落在 20–40 ms/键区间）。
-- `qingjian-render` 算拼音行点击边界时对 `0..=N` 每个前缀各调一次 `measure`，长句拼音切分一变就退化成 O(N²) 次 HarfBuzz 整形；`TextPainter::draw_colored` 每字形还各做一次 `Vec<u8>` 和 `Vec<PremultipliedColorU8>` 堆分配。
+- `fengling-render` 算拼音行点击边界时对 `0..=N` 每个前缀各调一次 `measure`，长句拼音切分一变就退化成 O(N²) 次 HarfBuzz 整形；`TextPainter::draw_colored` 每字形还各做一次 `Vec<u8>` 和 `Vec<PremultipliedColorU8>` 堆分配。
 - Windows 壳 `ui/layered/mod.rs` 的 `present_with_alpha` 每帧 `CreateDIBSection` + `DeleteObject` 建删 8 MB DIB（PR #1128 提出了复用思路，但复用 GDI 路径的 `memdc` 未恢复 `HFONT` 会漏句柄）。
 
 **改法**（引擎侧细节与纯引擎基准见 [crates/bamboo-slip/docs/performance.md](../../crates/bamboo-slip/docs/performance.md)）：
 
 1. **`bamboo-slip`**：行主序定点倒数盒式模糊；纯色 / 不透明渐变圆角框的九宫格等价阴影缩减与跨帧 `ShadowCache`；空画布快路径、不透明内容区跳过投影混合、栈上合并 gamma 预乘查表；两层文字整形缓存与 `char_edges` 单遍算边界（顺带修负坐标亚像素偏移）；独立过渡节点的脏矩形局部重画；宿主 `blit` 去内层分支。
-2. **`qingjian-render`**：`renderer/build/leaf.rs` 拼音行改用 `TextPainter::char_edges`，光标在末尾时复用整串量宽缓存。
-3. **Windows 壳**：`apps/windows/server/src/ui/layered/` 为青简渲染器路径 `present_with_alpha` 单独加线程内复用 DIB（64 px 步长扩容、超大后收缩、跳过无意义的 `GdiFlush`、按行 RGBA→BGRA 写入），不动 GDI `composite` 路径，零字体句柄泄漏风险。
+2. **`fengling-render`**：`renderer/build/leaf.rs` 拼音行改用 `TextPainter::char_edges`，光标在末尾时复用整串量宽缓存。
+3. **Windows 壳**：`apps/windows/server/src/ui/layered/` 为风铃渲染器路径 `present_with_alpha` 单独加线程内复用 DIB（64 px 步长扩容、超大后收缩、跳过无意义的 `GdiFlush`、按行 RGBA→BGRA 写入），不动 GDI `composite` 路径，零字体句柄泄漏风险。
 
 **结果**（Mac release，55 键长句 / 60 ms 间隔；与 2026-09 2× 屏内置主题约 6.6 ms 基线对比亦大幅下降）：
 
@@ -268,9 +268,9 @@ debug 下只打印不判断。
 | 3.5× 横排 `render + ticks`（冷缓存） | 11.72 ms/键 | **0.90 ms/键** | **13.0×** |
 | 2.0× 竖排 `render + ticks`（冷缓存） | 6.09 ms/键 | **0.71 ms/键** | **8.6×** |
 | 2.0× 横排 `render + ticks`（冷缓存） | 4.19 ms/键 | **0.41 ms/键** | **10.2×** |
-| `qingjian` 3.5× 长句单帧 | 12.70 ms | **0.70 ms** | **18.1×** |
+| `fengling` 3.5× 长句单帧 | 12.70 ms | **0.70 ms** | **18.1×** |
 | `glass` 3.5× 长句单帧 | 16.83 ms | **2.75 ms** | **6.1×** |
 | `slate` 3.5× 长句单帧 | 10.37 ms | **0.60 ms** | **17.3×** |
 | `sakura` 3.5× 长句单帧 | 63.96 ms | **11.60 ms** | **5.5×** |
 
-**验证与待补**：与优化前逐帧对拍 14938 帧，点击区域与内容区全部一致，3145 帧有 1–12 个抗锯齿边缘像素差 1–16 / 255（肉眼不可见），其余逐位一致；设置程序 36 张截图完全一致；`bamboo-slip`、`qingjian-render`、`qingjian-settings` 全量测试与全 workspace `clippy -D warnings` 通过。Windows 测试机（Win11、2×、Mica 材质、缺省主题）连打 207 键长句：每键 Server CPU 关知意 20.1 → 20.0 ms、开知意 176 → 173 ms，GDI 对象两版都稳在 8–10、DIB 复用没有泄漏。Win11 上窗口阴影走系统材质，这次省下的阴影开销在那里基本不发生，所以量不出差别；#1203 的 Win10 4K 350%（渲染器自己画阴影）场景还没在 Windows 上实测，开知意时每键 150 ms 以上的大头是模型推理，不在这次范围内。
+**验证与待补**：与优化前逐帧对拍 14938 帧，点击区域与内容区全部一致，3145 帧有 1–12 个抗锯齿边缘像素差 1–16 / 255（肉眼不可见），其余逐位一致；设置程序 36 张截图完全一致；`bamboo-slip`、`fengling-render`、`fengling-settings` 全量测试与全 workspace `clippy -D warnings` 通过。Windows 测试机（Win11、2×、Mica 材质、缺省主题）连打 207 键长句：每键 Server CPU 关知意 20.1 → 20.0 ms、开知意 176 → 173 ms，GDI 对象两版都稳在 8–10、DIB 复用没有泄漏。Win11 上窗口阴影走系统材质，这次省下的阴影开销在那里基本不发生，所以量不出差别；#1203 的 Win10 4K 350%（渲染器自己画阴影）场景还没在 Windows 上实测，开知意时每键 150 ms 以上的大头是模型推理，不在这次范围内。

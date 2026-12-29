@@ -51,7 +51,7 @@ pub enum Feature {
     ExperimentalModels,
     /// 知意性能模式里的「自动」档：按供电与低电量状态自动切档。
     ZhiyiAutoTier,
-    /// 「实验功能」页的青简剪贴板。
+    /// 「实验功能」页的风铃剪贴板。
     Clipboard,
     /// v 模式参数里的 `cb` 换成系统剪贴板内容（「快捷键」页）。
     VClipboardArg,
@@ -213,7 +213,7 @@ impl Feature {
             Self::CandidateDiffHighlight => "候选差异字高亮",
             Self::ExperimentalModels => "实验功能（知意、含章·通变）",
             Self::ZhiyiAutoTier => "知意按电源自动切档",
-            Self::Clipboard => "青简剪贴板",
+            Self::Clipboard => "风铃剪贴板",
             Self::VClipboardArg => "v 模式参数 `cb` 读系统剪贴板",
             Self::NumpadDigit => "小键盘数字",
             Self::ShuangpinRawWindow => "双拼候选窗显示按键",

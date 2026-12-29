@@ -72,7 +72,7 @@ When adjacent syllables are ambiguous in full pinyin (`xi'an` for 西安, `hui'c
 
 With Ctrl + Shift + F 切换简繁输出 (Ctrl + Shift + F switches Simplified/Traditional) on, `Ctrl + Shift + F` switches output between Simplified and Traditional. Candidates change to the new forms right away, the pinyin you are typing stays, and text already committed doesn't change.
 Switching to Traditional uses the variant you had before you last switched away; if you have never used Traditional, it's Taiwan forms. The result is also saved under 候选 → 输出字形 (Candidates → Output characters); for the differences between the variants see [Traditional Chinese output](../input/traditional.md).
-It's off by default: while it's on, Qingjian takes this combination in every app, and editors such as VS Code use it for Find in Files. To use a different key combination, see [Editing the configuration file](../advanced/config-file.md).
+It's off by default: while it's on, Fengling takes this combination in every app, and editors such as VS Code use it for Find in Files. To use a different key combination, see [Editing the configuration file](../advanced/config-file.md).
 
 ## Prefixes for calculations and asking about characters
 
@@ -95,7 +95,7 @@ On macOS, avoid `⌃ + number` (the system uses it to switch desktops) and `⌘ 
 
 ## Translation and AI suggestions
 
-- **翻译选中文字 (Translate selected text)**: click it, then press the key combination to record it. On Windows, after changing it, switch to another input method and back to Qingjian (or reopen the app) for it to take effect.
+- **翻译选中文字 (Translate selected text)**: click it, then press the key combination to record it. On Windows, after changing it, switch to another input method and back to Fengling (or reopen the app) for it to take effect.
 - **按需 AI 联想 (On-demand AI suggestions)** (macOS, Windows): the key combination for asking for AI candidates manually while typing pinyin; see [Cloud suggestions and sentence completion](../cloud/predict.md#On-demand-suggestions).
 
 Press `Esc` or click elsewhere to cancel recording.

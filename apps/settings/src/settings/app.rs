@@ -8,8 +8,8 @@ use bamboo_slip::{
     App, FamilyList, FamilyTable, Key, Look, ParentWindow, RenderError, TextPainter, Ui, Waker,
 };
 
-use qingjian_download::Item;
-use qingjian_download::is_safe_link;
+use fengling_download::Item;
+use fengling_download::is_safe_link;
 
 use super::{SIZES, Settings};
 
@@ -223,14 +223,14 @@ impl App for Settings {
                 } else {
                     (mode.question, mode.expression, "expression")
                 };
-                if letter != qingjian_core::ModeKeys::DISABLED && letter == other {
+                if letter != fengling_core::ModeKeys::DISABLED && letter == other {
                     self.write(
                         "shortcut",
                         other_key,
-                        qingjian_core::ModeKeys::key_string(current),
+                        fengling_core::ModeKeys::key_string(current),
                     );
                 }
-                self.write("shortcut", key, qingjian_core::ModeKeys::key_string(letter));
+                self.write("shortcut", key, fengling_core::ModeKeys::key_string(letter));
             }
             Message::Edit(id, edit) => {
                 let before = self.fields.get(&id).map(|field| field.text().to_owned());
@@ -441,7 +441,7 @@ impl App for Settings {
 
     /// 界面语言在侧栏里换了，汉字的地区字形跟着换（繁体中文界面用台湾字形）。
     fn locale(&self) -> Option<&str> {
-        Some(qingjian_platform::glyph_locale::ui_glyph_locale())
+        Some(fengling_platform::glyph_locale::ui_glyph_locale())
     }
 
     fn setup(&mut self, text: &mut TextPainter) {
@@ -509,9 +509,9 @@ impl App for Settings {
                     let still_running = matches!(
                         self.download.stage_of(&item),
                         Some(
-                            qingjian_download::Stage::Downloading { .. }
-                                | qingjian_download::Stage::Queued
-                                | qingjian_download::Stage::Installing
+                            fengling_download::Stage::Downloading { .. }
+                                | fengling_download::Stage::Queued
+                                | fengling_download::Stage::Installing
                         )
                     );
                     if !still_running {

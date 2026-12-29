@@ -8,8 +8,8 @@
 use windows::Win32::UI::TextServices::{ITfKeystrokeMgr, ITfLangBarItemMgr};
 use windows::core::Interface;
 
-use qingjian_platform::SwitchKeys;
-use qingjian_platform::protocol::InputSettings;
+use fengling_platform::SwitchKeys;
+use fengling_platform::protocol::InputSettings;
 
 use super::TextService_Impl;
 use crate::com::key::preserved;
@@ -84,7 +84,7 @@ impl TextService_Impl {
                     self.client_id.get(),
                     &preserved::GUID_PREDICT,
                     combo,
-                    "AI 联想（青简）",
+                    "AI 联想（风铃）",
                 ) {
                     Ok(()) => {
                         self.predict_combo.set(Some(combo));
@@ -108,7 +108,7 @@ impl TextService_Impl {
                     self.client_id.get(),
                     &preserved::GUID_PRONOUNCE,
                     combo,
-                    "朗读当前候选（青简）",
+                    "朗读当前候选（风铃）",
                 ) {
                     Ok(()) => {
                         self.pronounce_combo.set(Some(combo));
@@ -141,7 +141,7 @@ impl TextService_Impl {
     }
 
     /// 简繁组合由 Server 下发，热加载后撤旧键、登记新键。
-    fn sync_traditional_key(&self, combo: Option<qingjian_platform::KeyCombo>) {
+    fn sync_traditional_key(&self, combo: Option<fengling_platform::KeyCombo>) {
         if self.traditional_combo.get() == combo {
             return;
         }
@@ -277,7 +277,7 @@ impl TextService_Impl {
     }
 
     /// 转换模式与当前模式不一致就写回来：系统恢复 profile 存的值、别的程序都会改它，任务栏与读它的程序
-    /// 应当看到青简真正的模式。
+    /// 应当看到风铃真正的模式。
     pub(super) fn restore_indicator(&self) {
         let Some(thread_mgr) = self.thread_mgr.borrow().clone() else {
             return;
@@ -439,7 +439,7 @@ mod tests {
         );
     }
 
-    /// 转换模式是每个线程一份的状态，系统与别的程序都会写它：前台线程里被改掉时，青简的模式不变，
+    /// 转换模式是每个线程一份的状态，系统与别的程序都会写它：前台线程里被改掉时，风铃的模式不变，
     /// 下一拍轮询把它写回来。
     #[test]
     fn conversion_mode_written_by_others_is_restored_not_followed() {

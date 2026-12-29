@@ -1,6 +1,6 @@
 //! 主题列表里的一项，设置页按它列出主题卡片。
 
-use qingjian_render::Theme;
+use fengling_render::Theme;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]

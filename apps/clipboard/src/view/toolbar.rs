@@ -6,7 +6,7 @@ use bamboo_slip::taffy::{
     AlignItems, Dimension, FlexDirection, JustifyContent, NodeId, Size, Style,
 };
 use bamboo_slip::{BoxPaint, Button, Easing, Fill, Interact, RenderError, SearchField, Ui, Visual};
-use qingjian_clipboard::ClipFilter;
+use fengling_clipboard::ClipFilter;
 
 use super::icons::SearchGlyph;
 use super::{Context, gap, pad, text_node};

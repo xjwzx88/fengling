@@ -1,6 +1,6 @@
 //! 键位提示画哪一种键盘。
 
-use qingjian_core::shuangpin::KeyHint;
+use fengling_core::shuangpin::KeyHint;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum KeyHintContent {

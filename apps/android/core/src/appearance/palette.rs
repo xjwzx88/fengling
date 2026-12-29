@@ -1,6 +1,6 @@
 //! 交给壳的键盘配色（JSON 过 JNI），颜色是 Android 的 ARGB 整数。
 
-use qingjian_render::{KeyboardColors, Theme};
+use fengling_render::{KeyboardColors, Theme};
 use serde::Serialize;
 
 use super::argb;

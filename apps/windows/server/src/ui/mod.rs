@@ -35,8 +35,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{Error, Result};
 
-use qingjian_platform::protocol::{Frame, ScreenRect};
-use qingjian_render::Mode;
+use fengling_platform::protocol::{Frame, ScreenRect};
+use fengling_render::Mode;
 
 pub use self::candidates::CandidateClicks;
 use self::candidates::CandidateWindow;
@@ -68,7 +68,7 @@ pub struct UiHandle {
     /// 候选窗口当前是否在光标上方倒着排（UI 线程写、Router 线程读）。
     reversed: Arc<AtomicBool>,
 
-    /// 来自前台青简 DLL 的活跃消息单调序号（Router 线程写、UI 线程读）。
+    /// 来自前台风铃 DLL 的活跃消息单调序号（Router 线程写、UI 线程读）。
     ime_activity: Arc<AtomicU64>,
 
     /// 任务栏右键菜单线程选完后回传给 Router 工人线程的回调。
@@ -91,7 +91,7 @@ impl UiHandle {
         let ui_activity = Arc::clone(&ime_activity);
         let ui_status = Arc::clone(&on_status);
         thread::Builder::new()
-            .name("qingjian-candidates".to_owned())
+            .name("fengling-candidates".to_owned())
             .spawn(move || {
                 run(
                     command_rx,
@@ -186,13 +186,13 @@ impl StatusSink for UiHandle {
     }
 
     fn open_legacy_settings(&self) {
-        launch_sibling("qingjian-settings-legacy.exe");
+        launch_sibling("fengling-settings-legacy.exe");
     }
 
     fn open_download(&self) {
         let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
         let opened = std::process::Command::new("explorer")
-            .arg(qingjian_update::DOWNLOAD_URL)
+            .arg(fengling_update::DOWNLOAD_URL)
             .spawn();
         if let Err(error) = opened {
             tracing::warn!(%error, "打开下载页失败");
@@ -202,7 +202,7 @@ impl StatusSink for UiHandle {
 
 /// 起与本 exe 同目录的设置程序。
 pub(crate) fn open_settings() {
-    launch_sibling("qingjian-settings.exe");
+    launch_sibling("fengling-settings.exe");
 }
 
 /// 起与本 exe 同目录的程序。设置程序已开时由新实例把它带到前台，得先把前台权让出去。

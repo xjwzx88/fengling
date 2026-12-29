@@ -6,9 +6,9 @@ mod navigation;
 mod prediction;
 mod state;
 
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_core::{Candidate, CandidateLayout, Query};
-use qingjian_platform::protocol::PreeditSegment;
+use fengling_core::candidate::arrows::Focus;
+use fengling_core::{Candidate, CandidateLayout, Query};
+use fengling_platform::protocol::PreeditSegment;
 
 pub(super) use self::state::{Composed, TypedKeys};
 use super::Router;

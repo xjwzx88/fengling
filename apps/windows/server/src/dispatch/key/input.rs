@@ -1,9 +1,9 @@
 //! 按键怎么作用到 Engine / 高亮上。分流规则与 macOS 壳的 `handle_text` / `handle_command` 对齐。
 
-use qingjian_core::candidate::arrows::{Arrow, Focus};
-use qingjian_core::{Backspace, CandidateKind, PairEdit, QUESTION_PREFIX, punctuation};
-use qingjian_platform::protocol::{CaretEdit, KeyEvent, KeyModifiers};
-use qingjian_platform::{CommitRoute, NumpadDigit};
+use fengling_core::candidate::arrows::{Arrow, Focus};
+use fengling_core::{Backspace, CandidateKind, PairEdit, QUESTION_PREFIX, punctuation};
+use fengling_platform::protocol::{CaretEdit, KeyEvent, KeyModifiers};
+use fengling_platform::{CommitRoute, NumpadDigit};
 
 use super::{Effect, codes, with_prefix};
 use crate::dispatch::Router;

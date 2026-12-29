@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use qingjian_core::{EmojiTable, Engine};
-use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_learning::{FrequencyLearner, InputLog, PanelUsage};
-use qingjian_platform::{UserDirs, extra_dictionaries};
+use fengling_core::{EmojiTable, Engine};
+use fengling_dictionary::{Dictionary, WordList};
+use fengling_learning::{FrequencyLearner, InputLog, PanelUsage};
+use fengling_platform::{UserDirs, extra_dictionaries};
 
 use crate::error::ServerError;
 
@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn cleanup_legacy_zhiyi_ngram_removes_stale_directory() {
         let root = std::env::temp_dir().join(format!(
-            "qingjian-legacy-zhiyi-ngram-{}",
+            "fengling-legacy-zhiyi-ngram-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);

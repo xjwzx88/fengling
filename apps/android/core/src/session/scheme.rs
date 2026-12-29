@@ -2,8 +2,8 @@
 
 use std::str::FromStr;
 
-use qingjian_core::nine_key::Keypad;
-use qingjian_core::{ShuangpinScheme, TraditionalVariant};
+use fengling_core::nine_key::Keypad;
+use fengling_core::{ShuangpinScheme, TraditionalVariant};
 
 use super::Session;
 use crate::frame::Frame;

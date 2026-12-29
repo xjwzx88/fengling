@@ -1,6 +1,6 @@
 //! [`Payload`]：要写回系统剪贴板的一条内容。
 
-use qingjian_clipboard::{ClipFormat, ClipKind};
+use fengling_clipboard::{ClipFormat, ClipKind};
 
 /// 要写回系统剪贴板的一条内容。
 pub struct Payload {

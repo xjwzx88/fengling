@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
-use qingjian_platform::protocol::{
+use fengling_platform::protocol::{
     ClientMessage, Frame, IndicatorCommand, InputSettings, KeyEvent, PROTOCOL_VERSION, ScreenRect,
     ServerMessage, SessionId, read_message, write_message,
 };
@@ -171,7 +171,7 @@ impl<S: Read + Write> EngineClient<S> {
     /// 系统界面宿主里那扇进程内候选窗被点了：把目标报回 Server，选词 / 翻页仍走它那条链路。不回话。
     pub fn candidate_hit(
         &mut self,
-        hit: qingjian_platform::protocol::CandidateHit,
+        hit: fengling_platform::protocol::CandidateHit,
     ) -> Result<(), ClientError> {
         self.send(&ClientMessage::CandidateHit {
             session: self.session,

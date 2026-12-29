@@ -2,8 +2,8 @@
 //! `[` `]` 与配置的翻页键换分类，空格 / 回车 / 数字上屏，Esc / 退格收起回到候选；敲字母先收起面板再照常组句。
 //! 与 macOS 壳的 `handle_panel_key` 对齐。翻译组里的按键另走 [`translate`]。
 
-use qingjian_core::GRID_ROWS;
-use qingjian_platform::protocol::KeyEvent;
+use fengling_core::GRID_ROWS;
+use fengling_platform::protocol::KeyEvent;
 
 use super::{Effect, codes};
 use crate::dispatch::Router;

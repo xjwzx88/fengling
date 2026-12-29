@@ -2,7 +2,7 @@
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Button, RenderError, SettingRow, Stepper, Ui};
-use qingjian_platform::{CandidateRenderer, Config, FontSlot};
+use fengling_platform::{CandidateRenderer, Config, FontSlot};
 
 use crate::i18n::tr;
 use crate::message::{Message, Popup, TextKind};
@@ -12,11 +12,11 @@ use crate::view::parts::controls::select;
 
 const FONT_WIDTH: f32 = 180.0;
 
-/// `kind` 那一组的各行；字体与字号只对青简渲染器生效，用系统原生绘制时全部禁用。
+/// `kind` 那一组的各行；字体与字号只对风铃渲染器生效，用系统原生绘制时全部禁用。
 pub fn rows(ui: &mut Ui<Message>, page: &Page, kind: TextKind) -> Result<Vec<NodeId>, RenderError> {
     let theme = &page.theme;
     let general = &page.settings.config.general;
-    let own = general.renderer == CandidateRenderer::Qingjian;
+    let own = general.renderer == CandidateRenderer::Fengling;
     let texts = Texts::of(kind);
 
     let mut rows = Vec::new();

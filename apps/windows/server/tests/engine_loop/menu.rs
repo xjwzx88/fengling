@@ -2,8 +2,8 @@
 
 use std::sync::atomic::Ordering;
 
-use qingjian_platform::candidate_menu::CandidateAction;
-use qingjian_platform::{Config, KeyCombo};
+use fengling_platform::candidate_menu::CandidateAction;
+use fengling_platform::{Config, KeyCombo};
 
 use crate::support::*;
 
@@ -97,7 +97,7 @@ fn picking_a_single_char_commits_it_and_ends_the_pinyin() {
 fn pick_char_shortcut_takes_the_first_or_last_char() {
     let mut router = router_with(RouterConfig {
         pick_char: Some(KeyCombo {
-            modifiers: qingjian_platform::Modifiers::CONTROL,
+            modifiers: fengling_platform::Modifiers::CONTROL,
             key: 'e',
         }),
         ..RouterConfig::default()
@@ -147,7 +147,7 @@ fn pick_char_shortcut_yields_to_page_keys() {
     let mut config = Config::default();
     config.general.page_keys = "[]".to_owned();
     config.shortcut.pick_char = Some(KeyCombo {
-        modifiers: qingjian_platform::Modifiers::CONTROL,
+        modifiers: fengling_platform::Modifiers::CONTROL,
         key: '[',
     });
     assert!(
@@ -157,13 +157,13 @@ fn pick_char_shortcut_yields_to_page_keys() {
 
     // 换成不撞翻页键的字符就生效
     config.shortcut.pick_char = Some(KeyCombo {
-        modifiers: qingjian_platform::Modifiers::CONTROL,
+        modifiers: fengling_platform::Modifiers::CONTROL,
         key: 'e',
     });
     assert_eq!(
         RouterConfig::from(&config).pick_char,
         Some(KeyCombo {
-            modifiers: qingjian_platform::Modifiers::CONTROL,
+            modifiers: fengling_platform::Modifiers::CONTROL,
             key: 'e',
         })
     );

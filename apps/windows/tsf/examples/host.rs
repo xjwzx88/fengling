@@ -1,8 +1,8 @@
-//! 已注册的青简的端到端检查：开一个 RichEdit 窗口，只把本进程切到青简，用 SendInput 敲一段脚本再打印文本。
+//! 已注册的风铃的端到端检查：开一个 RichEdit 窗口，只把本进程切到风铃，用 SendInput 敲一段脚本再打印文本。
 //!
-//! `cargo run -p qingjian-windows-tsf --example host -- [tsf|imm][+uiless] "<脚本>"`
+//! `cargo run -p fengling-windows-tsf --example host -- [tsf|imm][+uiless] "<脚本>"`
 //! `uiless` 让宿主像游戏一样自己取候选（`ITfUIElementSink` 回 `bShow = FALSE`）并打印出来。
-//! 每敲一键后青简候选窗（Server 进程里）显示 / 收起变了就打印一行。
+//! 每敲一键后风铃候选窗（Server 进程里）显示 / 收起变了就打印一行。
 //! 脚本按美式键盘敲；`{名字}` 是特殊键：enter、esc、bs、space、pgdn、shift（单按 Shift）、wait（等 300 ms）。
 //! 按键发给前台窗口，本窗口失去焦点就停。Windows 缺省按整个桌面切输入法，结束时切回原来的那个；
 //! 中途没跑完时用 `host restore {clsid} {profile}` 切回指定的（zh-CN），切完打印当前的。需要 Server 已在跑。
@@ -45,7 +45,7 @@ mod host {
     };
     use windows::core::{BOOL, GUID, Interface, Result, w};
 
-    /// 与 `src/com/mod.rs` 的 `CLSID_QINGJIAN` / `GUID_PROFILE` 同步。
+    /// 与 `src/com/mod.rs` 的 `CLSID_FENGLING` / `GUID_PROFILE` 同步。
     const CLSID: GUID = GUID::from_u128(0x4fdca82d_e923_49bf_9e75_bb906b93b8bb);
     const PROFILE: GUID = GUID::from_u128(0x8119f8e0_cf81_423b_9189_c0d7374324b3);
     const LANGID_ZH_CN: u16 = 0x0804;
@@ -123,14 +123,14 @@ mod host {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(wndproc),
                 hInstance: instance.into(),
-                lpszClassName: w!("QingjianHost"),
+                lpszClassName: w!("FenglingHost"),
                 ..Default::default()
             };
             RegisterClassW(&class);
             let main = CreateWindowExW(
                 WS_EX_TOPMOST,
-                w!("QingjianHost"),
-                w!("Qingjian host"),
+                w!("FenglingHost"),
+                w!("Fengling host"),
                 WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                 200,
                 200,
@@ -188,7 +188,7 @@ mod host {
             println!(
                 "active: {}",
                 if active.clsid == CLSID {
-                    "青简"
+                    "风铃"
                 } else {
                     "别的输入法"
                 }
@@ -218,11 +218,11 @@ mod host {
                     press(if shift { &[0x10] } else { &[] }, key);
                     rest = &rest[c.len_utf8()..];
                 }
-                let shown = FindWindowW(w!("QingjianCandidateWindow"), None)
+                let shown = FindWindowW(w!("FenglingCandidateWindow"), None)
                     .is_ok_and(|window| IsWindowVisible(window).as_bool());
                 if shown != window_shown {
                     window_shown = shown;
-                    println!("  青简候选窗: {}", if shown { "显示" } else { "收起" });
+                    println!("  风铃候选窗: {}", if shown { "显示" } else { "收起" });
                 }
             }
             pump(200);

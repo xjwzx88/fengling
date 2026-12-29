@@ -4,7 +4,7 @@ order: 3
 description: "Making your own candidate-window theme: where to put it, changing colours on top of a built-in theme, and how to write gradients and images, shadows, sizes and weights, fonts, text outlines, decorations, input status, the floating status bar, the symbol panel, key hints, transitions and looping animations, and when changes take effect."
 ---
 
-A theme decides how the candidate window looks. A theme looks the same on macOS and Windows, and only applies when 设置 → 外观 → 渲染引擎 (Settings → Appearance → Rendering engine) is set to 青简渲染器 (Qingjian renderer).
+A theme decides how the candidate window looks. A theme looks the same on macOS and Windows, and only applies when 设置 → 外观 → 渲染引擎 (Settings → Appearance → Rendering engine) is set to 风铃渲染器 (Fengling renderer).
 For choosing a built-in theme, see [Appearance and themes](../personalize/appearance.md#Themes); this page is for people who want to make their own. Theme files are written in JSON.
 On Linux, Fcitx draws the candidate panel, so themes and text sizes only affect how the settings app itself and its preview look for now.
 
@@ -22,7 +22,7 @@ The simplest approach is to start from a built-in theme and change a few colours
 
 ```json
 {
-  "extends": "qingjian",
+  "extends": "fengling",
   "schema": 1,
   "meta": { "id": "pink", "name": "Pink" },
   "variables": {
@@ -34,10 +34,10 @@ The simplest approach is to start from a built-in theme and change a few colours
 
 - `theme.json` can contain comments (`//` to the end of the line, or `/* … */`), and a trailing comma after the last item of an object or list is fine.
 - When a theme grows long, you can move parts of it into separate files; see [Splitting a theme into files](#Splitting-a-theme-into-files).
-- `extends` names the base theme: `qingjian` (青简绿), `system-blue` (系统蓝), `wechat` (微信绿), `sujian` (素笺), `glass` (玻璃), `slate` (墨岩), `sakura` (樱花), `dafeiyu` (大肥鱼), `miku` (初音未来) or `bocchi` (波奇酱). Anything you don't write is taken from the base theme, and the base theme's images don't need to be copied into your folder. Without `extends`, 青简绿 is the base.
+- `extends` names the base theme: `fengling` (风铃绿), `system-blue` (系统蓝), `wechat` (微信绿), `sujian` (素笺), `glass` (玻璃), `slate` (墨岩), `sakura` (樱花), `dafeiyu` (大肥鱼), `miku` (初音未来) or `bocchi` (波奇酱). Anything you don't write is taken from the base theme, and the base theme's images don't need to be copied into your folder. Without `extends`, 风铃绿 is the base.
 - `meta.id` must be the same as the folder name, can't be the same as a built-in theme, and can't be `system`, `light` or `dark`; `meta.name` is the name shown in the theme list.
-- When you modify someone else's theme, give it a new `meta.id` first (and rename the folder to match). If the id is the same as a theme listed under 获取更多主题 (Get More Themes), Qingjian treats them as the same theme: updating overwrites your changes, and removing it no longer asks for confirmation.
-- If the theme uses something that only a later Qingjian supports (such as `"repeat": "round"` for image fills below), add the lowest version to `meta`, like `"min_qingjian": "0.4.2"`. From 0.4.2 on, Qingjian checks it when you import a theme package and asks you to update first if your version is too old; earlier versions don't know this key and may not be able to show the theme.
+- When you modify someone else's theme, give it a new `meta.id` first (and rename the folder to match). If the id is the same as a theme listed under 获取更多主题 (Get More Themes), Fengling treats them as the same theme: updating overwrites your changes, and removing it no longer asks for confirmation.
+- If the theme uses something that only a later Fengling supports (such as `"repeat": "round"` for image fills below), add the lowest version to `meta`, like `"min_fengling": "0.4.2"`. From 0.4.2 on, Fengling checks it when you import a theme package and asks you to update first if your version is too old; earlier versions don't know this key and may not be able to show the theme.
 - Colours are written as `#rrggbb`, or `#rrggbbaa` with opacity; written as `{ "light": …, "dark": … }`, the light and dark appearances each use one.
 
 Colours you can change:
@@ -156,7 +156,7 @@ TTF, OTF and TTC are supported, up to 32 MB per file. Only bundle fonts whose li
 
 ## Characters that differ from the first choice
 
-When sentences or other long candidates look alike, Qingjian shows the characters that differ from the first choice in another colour. The colour is written on the candidate text:
+When sentences or other long candidates look alike, Fengling shows the characters that differ from the first choice in another colour. The colour is written on the candidate text:
 
 ```json
 { "type": "text", "bind": "text", "font": "candidate", "color": "@text",
@@ -276,7 +276,7 @@ The floating status bar on the Windows desktop is set under `status_bar`. Its fi
 
 - You can set `chinese`, `english`, `vietnamese` and `zhuyin`; the ones you leave out show 中, 英, 越 and 注.
 - The cell is as wide as the widest of these texts, so the bar keeps its length when you switch.
-- Needs Qingjian 0.4.2 or later. `status_bar` used to be called `status` (and its file `status.json`); the old names still work, and themes that must also support earlier versions should use them.
+- Needs Fengling 0.4.2 or later. `status_bar` used to be called `status` (and its file `status.json`); the old names still work, and themes that must also support earlier versions should use them.
 - When 渲染引擎 (Renderer) is set to system drawing, the bar isn't drawn by the theme and the text isn't replaced.
 
 You can also draw the whole bar yourself, written the same way as the candidate window: write `root` under `status_bar`, and use `repeat` bound to `cells` to lay out the cells one by one (currently four: Chinese/English, punctuation, symbol panel and the settings gear; clicking a cell toggles that item):
@@ -304,7 +304,7 @@ You can also draw the whole bar yourself, written the same way as the candidate 
 
 ## Symbol panel
 
-The layout of the symbol panel (press ↑ while composing, or open it from the status bar or a menu) is fixed: a row of groups at the top, a row of categories below it, the cells in the middle, and the name of the selected item at the bottom. A theme can change its fonts, sizes and colours under `panel`. Write only what you want to change; the rest follows 青简绿:
+The layout of the symbol panel (press ↑ while composing, or open it from the status bar or a menu) is fixed: a row of groups at the top, a row of categories below it, the cells in the middle, and the name of the selected item at the bottom. A theme can change its fonts, sizes and colours under `panel`. Write only what you want to change; the rest follows 风铃绿:
 
 ```json
 "panel": {
@@ -393,4 +393,4 @@ Decorations can keep moving gently, such as drifting petals or a breathing glow.
 
 - A newly added theme appears among the theme cards after you reopen Settings.
 - Changes to the theme in use: after you save `theme.json` or one of the separate files, they take effect within about a second while you're typing, so you can see your edits as you go (on Linux, the change shows in the settings app and its preview; the candidate panel follows Fcitx).
-- If a theme file has mistakes, that theme doesn't appear in the list; if the theme in use can't be read, the candidate window falls back to 青简绿. The reason is recorded in the runtime log (see [Runtime logs](data-files.md#Runtime-logs)).
+- If a theme file has mistakes, that theme doesn't appear in the list; if the theme in use can't be read, the candidate window falls back to 风铃绿. The reason is recorded in the runtime log (see [Runtime logs](data-files.md#Runtime-logs)).

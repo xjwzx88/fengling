@@ -202,9 +202,9 @@ mod tests {
             let mut style =
                 TextStyle::new(FontSpec::new(32.0, 40.0), 16.0, Color::rgb(0, 0, 0), 1.0);
             style.weight = FontWeight(weight);
-            let f_han = text.trace_families("青简输入法自定义短语", &style);
+            let f_han = text.trace_families("风铃输入法自定义短语", &style);
             let mut c_han = Canvas::new(400, 60).unwrap();
-            text.draw(&mut c_han, "青简输入法", &style, 0.0, 0.0);
+            text.draw(&mut c_han, "风铃输入法", &style, 0.0, 0.0);
             let ink_han: u64 = c_han
                 .pixmap()
                 .pixels()
@@ -212,7 +212,7 @@ mod tests {
                 .map(|p| u64::from(p.alpha()))
                 .sum();
             let mut c_lat = Canvas::new(400, 60).unwrap();
-            text.draw(&mut c_lat, "Qingjian 123", &style, 0.0, 0.0);
+            text.draw(&mut c_lat, "Fengling 123", &style, 0.0, 0.0);
             let ink_lat: u64 = c_lat
                 .pixmap()
                 .pixels()

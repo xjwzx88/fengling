@@ -2,8 +2,8 @@
 
 use bamboo_slip::taffy::NodeId;
 use bamboo_slip::{Branch, RenderError, SettingRow, Stepper, Ui, group, section_title};
-use qingjian_core::{ENGLISH_CANDIDATES_MAX, TraditionalVariant};
-use qingjian_platform::{EmojiCount, MAX_PAGE_SIZE, NumpadDigit};
+use fengling_core::{ENGLISH_CANDIDATES_MAX, TraditionalVariant};
+use fengling_platform::{EmojiCount, MAX_PAGE_SIZE, NumpadDigit};
 
 use crate::i18n::tr;
 use crate::message::{Message, Popup};

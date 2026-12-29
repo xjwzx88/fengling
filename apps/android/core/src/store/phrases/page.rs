@@ -1,6 +1,6 @@
 //! 交给壳的常用语整页。
 
-use qingjian_learning::Phrase;
+use fengling_learning::Phrase;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]

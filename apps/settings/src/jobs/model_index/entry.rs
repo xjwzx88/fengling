@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_download::Author;
-use qingjian_download::{Install, Item, Repo, Target};
-use qingjian_platform::LocalModel;
+use fengling_download::Author;
+use fengling_download::{Install, Item, Repo, Target};
+use fengling_platform::LocalModel;
 use serde::Deserialize;
 
 use crate::i18n::{tr, tr_args};
@@ -180,7 +180,7 @@ impl ModelEntry {
         let Some(variant) = self.variant() else {
             return false;
         };
-        let tag_path = dir.join(qingjian_download::RELEASE_TAG_FILE);
+        let tag_path = dir.join(fengling_download::RELEASE_TAG_FILE);
         std::fs::read_to_string(tag_path)
             .map(|saved| saved.trim() != variant.tag)
             .unwrap_or(true)

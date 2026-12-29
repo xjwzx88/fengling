@@ -1,7 +1,7 @@
 //! 输入框：编辑状态与配置之间的换入、存回。
 
 use bamboo_slip::TextEdit;
-use qingjian_core::CustomRule;
+use fengling_core::CustomRule;
 
 use super::Settings;
 use crate::i18n::tr_args;
@@ -57,7 +57,7 @@ impl Settings {
             FieldId::HalfWidthSymbols => {
                 let mut symbols = String::new();
                 for c in text.chars() {
-                    if qingjian_core::punctuation::converts(c) && !symbols.contains(c) {
+                    if fengling_core::punctuation::converts(c) && !symbols.contains(c) {
                         symbols.push(c);
                     }
                 }

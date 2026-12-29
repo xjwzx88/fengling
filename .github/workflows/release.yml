@@ -2,17 +2,17 @@
 # 版本号读各平台壳：Windows apps/windows/server/Cargo.toml、Android apps/android/core/Cargo.toml，要打的平台都得与标签一致。
 # 流程：prepare 核对版本、建草稿 Release → 各平台 job 并行打包，把安装包与摘要 / 构建信息片段传到草稿上
 # → publish 合并片段、转正、生成并签名 releases.json、触发官网构建。任何平台失败都停在草稿，不会发出缺平台的版本。
-# Windows 现在没有代码签名（QINGJIAN_UIACCESS=0 关掉 uiAccess，否则没签名的 Server 起不来），证书办下来再加 signtool。
+# Windows 现在没有代码签名（FENGLING_UIACCESS=0 关掉 uiAccess，否则没签名的 Server 起不来），证书办下来再加 signtool。
 # Android 的 APK 签名（打 Android 时必须，没配这个 job 直接失败）：
-#   QINGJIAN_ANDROID_KEYSTORE           密钥库 .jks，base64；换了已装的用户就不能覆盖升级
-#   QINGJIAN_ANDROID_KEYSTORE_PASSWORD  密钥库密码
-#   QINGJIAN_ANDROID_KEY_ALIAS          密钥别名
-#   QINGJIAN_ANDROID_KEY_PASSWORD       密钥密码
+#   FENGLING_ANDROID_KEYSTORE           密钥库 .jks，base64；换了已装的用户就不能覆盖升级
+#   FENGLING_ANDROID_KEYSTORE_PASSWORD  密钥库密码
+#   FENGLING_ANDROID_KEY_ALIAS          密钥别名
+#   FENGLING_ANDROID_KEY_PASSWORD       密钥密码
 # 版本索引的签名（必须，没配门禁直接失败）：
 #   QINGJIAN_INDEX_SIGNING_KEY   releases.json 的 ed25519 私钥（base64 的 32 字节，tools/release-sign keygen 生成），
-#                                公钥在 crates/qingjian-update/src/index/signature.rs；软件内检查更新只认签过名的索引
+#                                公钥在 crates/fengling-update/src/index/signature.rs；软件内检查更新只认签过名的索引
 # 发版后让官网重新构建（也可选）：
-#   QINGJIAN_WEB_TOKEN           fine-grained PAT，对 qingjian-team/qingjian-web 有 Contents: read and write
+#   FENGLING_WEB_TOKEN           fine-grained PAT，对 fengling-team/fengling-web 有 Contents: read and write
 #
 # 门禁：版本号与标签一致且不带 -dev；标签指向的提交必须在 main 上（防止从没合并的分支或手滑的本地提交发版）。
 # Secrets 不放 workflow 顶层 env，只注入真正用它的那一步；有没有配由第一步算成输出（secrets 不能直接写在 if 里）。
@@ -47,7 +47,7 @@ jobs:
           INDEX_KEY_SET: ${{ secrets.QINGJIAN_INDEX_SIGNING_KEY != '' }}
         run: |
           if [[ "$INDEX_KEY_SET" != "true" ]]; then
-            echo "没配 QINGJIAN_INDEX_SIGNING_KEY：releases.json 签不了名，已装的青简都不认这份索引、收不到更新提示（docs/notes/release.md）" >&2
+            echo "没配 QINGJIAN_INDEX_SIGNING_KEY：releases.json 签不了名，已装的风铃都不认这份索引、收不到更新提示（docs/notes/release.md）" >&2
             exit 1
           fi
           case "$GITHUB_REF_NAME" in
@@ -99,9 +99,9 @@ jobs:
             printf '\n> Android：预览版，功能比桌面版少；APK 只支持 arm64、Android 8.0 及以上，下载后在手机上安装，系统可能要你允许「安装未知应用」。\n' >> "$NOTES"
           fi
           case "$GITHUB_REF_NAME" in
-            windows-v*) TITLE="青简 Windows $VERSION" ;;
-            android-v*) TITLE="青简 Android $VERSION" ;;
-            *) TITLE="青简 $VERSION" ;;
+            windows-v*) TITLE="风铃 Windows $VERSION" ;;
+            android-v*) TITLE="风铃 Android $VERSION" ;;
+            *) TITLE="风铃 $VERSION" ;;
           esac
           # 带预发布后缀的版本（0.1.4-beta.1）是测试渠道的：标成预发布，不抢 GitHub 的 latest
           PRERELEASE=(); [[ "$VERSION" == *-* ]] && PRERELEASE=(--prerelease --latest=false)
@@ -119,7 +119,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       # 没有代码签名证书：Server 不带 uiAccess（没签名的 exe 带 uiAccess=true 起不来；build.rs 缺省也不带，build.ps1 还会按 -Sign 重设）。证书办下来后在 build.ps1 加 signtool、走 -Sign。
-      QINGJIAN_UIACCESS: '0'
+      FENGLING_UIACCESS: '0'
       PYTHON: python
       # Windows 上 Python 的标准输出缺省 cp1252，中文更新日志会编码失败。
       PYTHONUTF8: '1'
@@ -214,21 +214,21 @@ jobs:
 
       - name: Build signed APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.QINGJIAN_ANDROID_KEYSTORE }}
-          QINGJIAN_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.QINGJIAN_ANDROID_KEYSTORE_PASSWORD }}
-          QINGJIAN_ANDROID_KEY_ALIAS: ${{ secrets.QINGJIAN_ANDROID_KEY_ALIAS }}
-          QINGJIAN_ANDROID_KEY_PASSWORD: ${{ secrets.QINGJIAN_ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.FENGLING_ANDROID_KEYSTORE }}
+          FENGLING_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FENGLING_ANDROID_KEYSTORE_PASSWORD }}
+          FENGLING_ANDROID_KEY_ALIAS: ${{ secrets.FENGLING_ANDROID_KEY_ALIAS }}
+          FENGLING_ANDROID_KEY_PASSWORD: ${{ secrets.FENGLING_ANDROID_KEY_PASSWORD }}
         run: |
           if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "没配 QINGJIAN_ANDROID_KEYSTORE：APK 签不了名，装不上（docs/notes/release.md）" >&2
+            echo "没配 FENGLING_ANDROID_KEYSTORE：APK 签不了名，装不上（docs/notes/release.md）" >&2
             exit 1
           fi
-          export QINGJIAN_ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$QINGJIAN_ANDROID_KEYSTORE"
+          export FENGLING_ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$FENGLING_ANDROID_KEYSTORE"
           (cd apps/android && ./gradlew assembleRelease --no-daemon --console=plain)
-          rm -f "$QINGJIAN_ANDROID_KEYSTORE"
+          rm -f "$FENGLING_ANDROID_KEYSTORE"
           mkdir -p target/android-package
-          cp apps/android/app/build/outputs/apk/release/app-release.apk "target/android-package/qingjian-$VERSION-android-arm64.apk"
+          cp apps/android/app/build/outputs/apk/release/app-release.apk "target/android-package/fengling-$VERSION-android-arm64.apk"
 
       - name: Verify APK signature
         run: |
@@ -260,7 +260,7 @@ jobs:
 
       - name: Detect optional secrets
         id: secrets
-        run: echo "website=${{ secrets.QINGJIAN_WEB_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+        run: echo "website=${{ secrets.FENGLING_WEB_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
 
       - name: Merge checksums and build info, publish
         env:
@@ -277,5 +277,5 @@ jobs:
       - name: Trigger website build
         if: steps.secrets.outputs.website == 'true'
         env:
-          QINGJIAN_WEB_TOKEN: ${{ secrets.QINGJIAN_WEB_TOKEN }}
+          FENGLING_WEB_TOKEN: ${{ secrets.FENGLING_WEB_TOKEN }}
         run: tools/release/bump-website.sh

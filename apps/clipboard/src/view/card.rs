@@ -7,9 +7,9 @@ use bamboo_slip::taffy::{
 };
 use bamboo_slip::tiny_skia::Pixmap;
 use bamboo_slip::{BoxPaint, Color, Easing, Fill, Interact, RenderError, Ui, Visual, tooltip};
+use fengling_clipboard::{ClipItem, ClipKind};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use qingjian_clipboard::{ClipItem, ClipKind};
 
 use super::body::body;
 use super::icons::ActionGlyph;

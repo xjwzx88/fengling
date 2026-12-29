@@ -22,12 +22,12 @@
     </queries>
 
     <application
-        android:name=".QingjianApp"
+        android:name=".FenglingApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Qingjian">
+        android:theme="@style/Theme.Fengling">
 
         <activity
             android:name=".settings.home.MainActivity"
@@ -66,7 +66,7 @@
             android:grantUriPermissions="true" />
 
         <service
-            android:name=".service.QingjianInputMethodService"
+            android:name=".service.FenglingInputMethodService"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"

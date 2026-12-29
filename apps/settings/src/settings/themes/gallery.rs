@@ -4,13 +4,13 @@ use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::path::PathBuf;
 
-use qingjian_download::Item;
-use qingjian_download::themes::{ThemeEntry, ThemeIndex};
-use qingjian_platform::CandidateRenderer;
-use qingjian_render::{Theme, ThemeLibrary};
-use qingjian_update::Version;
+use fengling_download::Item;
+use fengling_download::themes::{ThemeEntry, ThemeIndex};
+use fengling_platform::CandidateRenderer;
+use fengling_render::{Theme, ThemeLibrary};
+use fengling_update::Version;
 
-use super::{SLOT, check_min_qingjian, import_theme_archive};
+use super::{SLOT, check_min_fengling, import_theme_archive};
 use crate::i18n::tr_args;
 use crate::jobs::download::{describe, downloads_dir, notify};
 use crate::jobs::theme_images::ThemeImages;
@@ -21,7 +21,7 @@ use crate::settings::Settings;
 use crate::system::paths;
 
 /// 移除了正在用的主题后换成它。
-const DEFAULT_THEME: &str = "qingjian";
+const DEFAULT_THEME: &str = "fengling";
 
 pub struct ThemeGallery {
     pub index: ThemeIndex,
@@ -116,7 +116,7 @@ impl Settings {
             }
             ThemeMessage::CancelRemove => self.gallery.removing = None,
             ThemeMessage::UseRenderer => {
-                self.write("general", "renderer", CandidateRenderer::Qingjian.key());
+                self.write("general", "renderer", CandidateRenderer::Fengling.key());
             }
         }
     }
@@ -277,8 +277,8 @@ impl Settings {
     /// 从正在用的排布与外观看起。
     fn open_theme_detail(&mut self, id: String) {
         let surface = match self.config.general.layout {
-            qingjian_platform::LayoutMode::Vertical => Surface::Vertical,
-            qingjian_platform::LayoutMode::Horizontal => Surface::Horizontal,
+            fengling_platform::LayoutMode::Vertical => Surface::Vertical,
+            fengling_platform::LayoutMode::Horizontal => Surface::Horizontal,
         };
         self.gallery.detail = Some(ThemeDetail {
             id,
@@ -329,12 +329,12 @@ impl Settings {
     }
 }
 
-/// 主题要求的青简比正在运行的新。
+/// 主题要求的风铃比正在运行的新。
 pub fn needs_newer_app(entry: &ThemeEntry) -> bool {
     entry
-        .min_qingjian
+        .min_fengling
         .as_deref()
-        .is_some_and(|required| check_min_qingjian(required, VERSION).is_err())
+        .is_some_and(|required| check_min_fengling(required, VERSION).is_err())
 }
 
 /// `listed` 的版本比 `local` 高；有一边不是版本号就不当有更新。

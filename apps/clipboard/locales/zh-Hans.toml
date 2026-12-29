@@ -12,7 +12,7 @@ characters = "{count} 字符"
 file_count = "{count} 项"
 
 [tray]
-tip = "青简剪贴板"
+tip = "风铃剪贴板"
 open = "打开面板"
 pause = "暂停记录"
 settings = "设置"

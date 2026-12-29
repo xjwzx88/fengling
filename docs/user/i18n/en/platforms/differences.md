@@ -1,7 +1,7 @@
 ---
 title: Platform differences
 order: 1
-description: "Which Qingjian features are available on macOS, Windows, Linux and Android: current status, key conventions and what isn't supported yet."
+description: "Which Fengling features are available on macOS, Windows, Linux and Android: current status, key conventions and what isn't supported yet."
 ---
 
 The macOS and Windows versions are in beta with nearly the same features; keys follow each system's conventions. The Linux version uses Fcitx's candidate panel and is started by hand. The Android version is a preview with fewer features, installed from an APK.
@@ -34,7 +34,7 @@ The macOS and Windows versions are in beta with nearly the same features; keys f
 | System text replacements | ✓ | — | — | — |
 | Importing pinyin dictionaries | ✓ | ✓ | ✓ | ✓ |
 | Importing Wubi dictionaries | ✓ | ✓ | ✓ | — |
-| Qingjian Clipboard (copy history, local network sync) | ✓ | ✓ | — | ✓ |
+| Fengling Clipboard (copy history, local network sync) | ✓ | ✓ | — | ✓ |
 | Voice input, swipe typing, next-word suggestions | — | — | — | ✓ |
 
 ## Learning languages

@@ -1,7 +1,7 @@
 //! 图片的转换：系统剪贴板给的 RGBA 与存储用的 PNG、卡片用的缩略图互转。
 
 use bamboo_slip::tiny_skia::{ColorU8, FilterQuality, IntSize, Pixmap, PixmapPaint, Transform};
-use qingjian_clipboard::MAX_IMAGE_BYTES;
+use fengling_clipboard::MAX_IMAGE_BYTES;
 
 /// 缩略图的长边（像素）。
 const THUMBNAIL_SIDE: u32 = 640;

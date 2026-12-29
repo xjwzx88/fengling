@@ -1,4 +1,4 @@
-//! 候选右键菜单的窗口：候选窗上面一块不抢焦点的分层窗口，菜单由青简渲染器画成位图贴上去（与 macOS 同一份画法）。
+//! 候选右键菜单的窗口：候选窗上面一块不抢焦点的分层窗口，菜单由风铃渲染器画成位图贴上去（与 macOS 同一份画法）。
 //! 左上角贴着鼠标，下面 / 右边放不下就往上 / 往左翻；鼠标移动换悬停项重画，点中一项就关窗、经点击回调交回 Router。
 //! 菜单可见期间临时挂低级鼠标钩子，点在卡片内容区外即异步收起而不吞原点击；敲键、候选窗重画或收起时也关掉。
 //! 窗口与状态都在 UI 线程上（只有一个菜单）。
@@ -18,16 +18,16 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, Result, w};
 
-use qingjian_platform::monitor;
-use qingjian_platform::placement::{Rect, at_pointer};
-use qingjian_render::{FontLibrary, HitTarget, MenuStyle, Rendered, Renderer, Theme};
+use fengling_platform::monitor;
+use fengling_platform::placement::{Rect, at_pointer};
+use fengling_render::{FontLibrary, HitTarget, MenuStyle, Rendered, Renderer, Theme};
 
 use super::click::{self, CandidateMouse};
 use crate::dispatch::CandidateMenu;
 use crate::ui::layered;
 use crate::ui::window_class::WindowClass;
 
-const CLASS_NAME: PCWSTR = w!("QingjianCandidateMenu");
+const CLASS_NAME: PCWSTR = w!("FenglingCandidateMenu");
 
 /// `TrackMouseEvent` 登记后鼠标离开窗口时来的消息（定义在 `Win32_UI_Controls`，为一个常量不开那个特性）。
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -93,7 +93,7 @@ pub(super) fn install() -> Result<()> {
         CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
             CLASS_NAME,
-            w!("青简候选菜单"),
+            w!("风铃候选菜单"),
             WS_POPUP,
             0,
             0,
@@ -228,7 +228,7 @@ impl Menu {
                 }
             })
             .as_mut()?;
-        renderer.set_locale(qingjian_platform::glyph_locale::ui_glyph_locale());
+        renderer.set_locale(fengling_platform::glyph_locale::ui_glyph_locale());
         let scale = self.dpi.max(96) as f32 / 96.0;
         match renderer.render_menu(&titles, self.hovered, &style, scale) {
             Ok(rendered) => self.rendered = Some(rendered),

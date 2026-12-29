@@ -28,7 +28,7 @@ fn respond(env: &mut JNIEnv, what: &str, read: impl FnOnce() -> String + UnwindS
 
 /// 按 [`crate::DictionaryRequest`]（JSON）先导入或删除再列，回 [`crate::DictionaryPage`] 的 JSON；出错返回 null，词库页显示成空。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_dictionaries<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_dictionaries<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     data_dir: JString<'local>,
@@ -50,7 +50,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_dictionaries<'l
 
 /// 按 [`crate::DownloadRequest`]（JSON）取清单、开始或取消下载、删掉装好的，回 [`crate::DownloadPage`] 的 JSON；出错返回 null，显示成没取到。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_downloads<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_downloads<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -66,7 +66,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_downloads<'loca
 
 /// 导出数据要打包的文件（[`crate::export_files`]）的 JSON；出错返回 null，壳提示导出失败。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_learningFiles<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_learningFiles<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -81,7 +81,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_learningFiles<'
 
 /// 清空学习数据（[`crate::clear_learning`]），返回删掉的文件数；出错返回 -1。壳调之前要先关掉开着的引擎。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clearLearning<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clearLearning<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -96,7 +96,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clearLearning<'
 
 /// 读取本地缓存的检查更新状态（不联网），回 [`crate::UpdateStatus`] 的 JSON；出错返回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_updateStatus<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_updateStatus<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -121,7 +121,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_updateStatus<'l
 
 /// 阻塞检查一次更新并落盘（只能在后台线程调），回 [`crate::UpdateCheckResult`] 的 JSON；出错返回 null。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_checkUpdate<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_checkUpdate<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,

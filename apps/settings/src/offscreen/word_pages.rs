@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use bamboo_slip::{Event, FontLibrary, Key, KeyCode, KeyPress, Look, Modifiers, Runner, TextInput};
-use qingjian_core::CustomPhrase;
-use qingjian_platform::Config;
+use fengling_core::CustomPhrase;
+use fengling_platform::Config;
 
 use crate::message::{FieldId, Message};
 use crate::page_id::PageId;
@@ -35,7 +35,7 @@ impl Window {
     /// 三条短语、三个屏蔽词，停在 `page`。
     fn open(name: &str, page: PageId) -> Self {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-word-pages-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-word-pages-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let config = dir.join("config.toml");

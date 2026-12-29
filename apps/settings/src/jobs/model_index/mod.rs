@@ -1,4 +1,4 @@
-//! 模型仓库的清单 `index.json`，缓存成 `model-index.json`；怎么取见 [`qingjian_download::RemoteIndex`]。
+//! 模型仓库的清单 `index.json`，缓存成 `model-index.json`；怎么取见 [`fengling_download::RemoteIndex`]。
 //! 从没取到过、也没有缓存时（第一次打开就没网）用随程序带的 `builtin.json`：模型仓库清单的一份拷贝，装过的模型照样列得出来、能开关。
 
 mod entry;
@@ -6,7 +6,7 @@ mod index_file;
 
 pub use entry::{Engine, ModelEntry};
 
-use qingjian_download::{DownloadError, Listing, RemoteIndex, Repo};
+use fengling_download::{DownloadError, Listing, RemoteIndex, Repo};
 
 pub type ModelIndex = RemoteIndex<ModelEntry>;
 

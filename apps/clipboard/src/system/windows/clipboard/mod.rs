@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::time::Duration;
 
-use qingjian_clipboard::{
+use fengling_clipboard::{
     Capture, ClipFormat, ClipKind, FORMAT_FILES, FORMAT_HTML, FORMAT_PNG, FORMAT_RTF,
     MAX_FILE_LIST_BYTES, MAX_FORMAT_BYTES, MAX_TEXT_CHARS,
 };

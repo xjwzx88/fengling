@@ -15,8 +15,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::TextServices::{ITfContext, ITfKeyEventSink_Impl};
 use windows::core::{BOOL, GUID, Ref, Result};
 
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::{CaretEdit, KeyEvent, KeyOutcome};
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::{CaretEdit, KeyEvent, KeyOutcome};
 
 use self::preflight::{message_stamp, moves_caret, passthrough_native};
 use super::TextService_Impl;
@@ -636,7 +636,7 @@ fn should_preflight_passthrough(event: &KeyEvent) -> bool {
 /// 这个键是不是组句中要预问 Server 的按音节首字母跳光标键（纯 `Ctrl + 字母`，且不是已配的显式组合键）。
 fn should_preflight_syllable_jump(
     event: &KeyEvent,
-    input: &qingjian_platform::protocol::InputSettings,
+    input: &fengling_platform::protocol::InputSettings,
 ) -> bool {
     if !input.syllable_jump || !is_letter(event.virtual_key) {
         return false;
@@ -664,7 +664,7 @@ fn should_preflight_syllable_jump(
 /// - 没在组句时 Caps 亮着、或英文模式而这个应用不给英文候选（`english_candidates`）：字母归应用。
 ///   Server 对它们本来就只是原样上屏，吃了反而让应用收不到按键——Photoshop 画布上的 W / H / V 快捷键就这样失灵；
 /// - 字母只有「中文模式、没在组句、按住 Shift 的大写」归应用，其中 V / U / I 仍吃：双拼下是表达式 / 问字入口。
-///   `[general] shift_letter = "compose"`（Server 经 [`InputSettings`](qingjian_platform::protocol::InputSettings) 下发）时这种大写也吃：送去 Core 起一段组句，
+///   `[general] shift_letter = "compose"`（Server 经 [`InputSettings`](fengling_platform::protocol::InputSettings) 下发）时这种大写也吃：送去 Core 起一段组句，
 ///   `⇧C` 接 `pan` 才能出「C盘」；组句一开始，后面的 Shift 字母本来就被 `composing` 兜住；
 /// - 组句中功能键 / 方向键 / 可打印字符都吃；
 /// - 没在组句时数字 / 标点也先「测吃」送去转全角（中英各有一份开关），Server 不转的回 Passthrough 再放行；`?` 是问字前缀。

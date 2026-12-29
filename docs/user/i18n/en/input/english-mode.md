@@ -7,8 +7,8 @@ description: "Entering English mode, changing or turning off the Chinese/English
 ## Entering English mode
 
 - **macOS**: English mode is on while the `Caps Lock` light is on; turn it off to return to Chinese.
-  If you want `Caps Lock` to switch between Qingjian and "ABC" the way the system pinyin input does, turn on the option to switch to ABC with Caps Lock in System Settings → Keyboard → Text Input → Edit:
-  a quick press of `Caps Lock` then switches input methods and holding it still locks capitals; Qingjian's own English mode is no longer needed.
+  If you want `Caps Lock` to switch between Fengling and "ABC" the way the system pinyin input does, turn on the option to switch to ABC with Caps Lock in System Settings → Keyboard → Text Input → Edit:
+  a quick press of `Caps Lock` then switches input methods and holding it still locks capitals; Fengling's own English mode is no longer needed.
   You can also tick 单击 Shift (Tap Shift) under 切换键 (Switch key) in 设置 → 输入法切换 (Settings → Input Method Switching): a tap of `Shift` (press and release on its own) then switches between Chinese and English.
   Holding `Shift` for more than 0.3 seconds before releasing it doesn't count as a tap, so selecting text with Shift held doesn't switch. Leave it off if you often hit Shift by accident while typing. Once it's on, `Caps Lock` only controls capitals, so with it lit you type capital letters directly.
   A 中 / 英 hint flashes in the top-right corner of the screen when you switch (with Tap Shift on, toggling `Caps Lock` flashes 大写 / 小写, capitals / lowercase).
@@ -37,24 +37,24 @@ Changes take effect immediately. With nothing ticked, the keyboard no longer swi
 
 On Windows, if you also have an English keyboard or another input method installed, the system may use `Ctrl + Space` to switch to it; that's the system's decision. If you don't want this system hotkey, go to Windows Settings → Time & language → Typing → Advanced keyboard settings → Input language hot keys and set it to "Not assigned".
 
-On Linux, Fcitx5 by default sets **left** `Shift` to "temporarily switch between the current and the first input method", and it receives the key before Qingjian does: tapping left `Shift` switches straight to the English keyboard regardless of Qingjian's switch key setting.
-To let only Qingjian handle left `Shift`, clear that entry under Global Options → Hotkey in the Fcitx5 configuration.
+On Linux, Fcitx5 by default sets **left** `Shift` to "temporarily switch between the current and the first input method", and it receives the key before Fengling does: tapping left `Shift` switches straight to the English keyboard regardless of Fengling's switch key setting.
+To let only Fengling handle left `Shift`, clear that entry under Global Options → Hotkey in the Fcitx5 configuration.
 
-If you prefer to use two separate input methods for Chinese and English, turn off **英文模式 (English mode)** in the first row of 设置 → 输入法切换 (Settings → Input Method Switching): Qingjian then stays in Chinese, and neither the switch key nor the status bar button switches to English.
+If you prefer to use two separate input methods for Chinese and English, turn off **英文模式 (English mode)** in the first row of 设置 → 输入法切换 (Settings → Input Method Switching): Fengling then stays in Chinese, and neither the switch key nor the status bar button switches to English.
 When you need English, switch to another input method with the system input source shortcut on macOS, `Win + Space` on Windows or Fcitx's switch hotkey on Linux.
 
 ## Default mode and per-app memory
 
 The 英文 (English) group in 设置 → 输入法切换 (Settings → Input Method Switching) has two options:
 
-- **默认英文模式 (Start in English mode)** (macOS with “Tap Shift”, Windows, Linux): on macOS and Windows, Qingjian starts in English; on Linux, newly opened apps and windows start in English. When off, they start in Chinese.
+- **默认英文模式 (Start in English mode)** (macOS with “Tap Shift”, Windows, Linux): on macOS and Windows, Fengling starts in English; on Linux, newly opened apps and windows start in English. When off, they start in Chinese.
 - **按应用记住中英模式 (Remember mode per app)** (macOS with “Tap Shift”, Windows): switching back to an app restores the mode it had last time. Apps with no record use the default mode above, and all windows of one app share a mode.
 
 For example, with both on, new apps start in English, and switching Notepad to Chinese doesn't change the browser's English mode.
-Remembered modes last for as long as Qingjian is running, so closing and reopening an app still restores them; after Qingjian restarts, the default mode applies again.
+Remembered modes last for as long as Fengling is running, so closing and reopening an app still restores them; after Fengling restarts, the default mode applies again.
 Changing either option or toggling 英文模式 (English mode) clears the remembered modes. When English mode is off, it's always Chinese and "Start in English mode" has no effect.
 
-On macOS, both options need 单击 Shift (Tap Shift) ticked under 切换键 (Switch key) first; without it they're greyed out in Settings. Without Tap Shift, Chinese/English follows the system `Caps Lock`, and Qingjian can't toggle `Caps Lock` for the system, so it can neither start in English nor restore a mode per app.
+On macOS, both options need 单击 Shift (Tap Shift) ticked under 切换键 (Switch key) first; without it they're greyed out in Settings. Without Tap Shift, Chinese/English follows the system `Caps Lock`, and Fengling can't toggle `Caps Lock` for the system, so it can neither start in English nor restore a mode per app.
 
 ## Typing in English mode
 
@@ -124,6 +124,6 @@ If the 中 / 英 indicator on the taskbar is easy to miss, you can open a floati
 | ⚙ | | Open Settings |
 
 Drag it anywhere on the screen; it stops flush against the taskbar and the screen edges, and its position is remembered. Its look follows the system's light or dark appearance. Adjust its size under 状态条大小 (Status bar size) (60%–150%); it doesn't follow the candidate font size.
-It only appears while Qingjian is the current input method: it hides when you switch to another input method or the system's English keyboard and comes back when you switch back.
+It only appears while Fengling is the current input method: it hides when you switch to another input method or the system's English keyboard and comes back when you switch back.
 It hides automatically while a full-screen app (a game, full-screen video, a presentation) is in front, and returns when you leave full screen. You can also show or hide it at any time from the right-click menu of the 中 / 英 icon on the taskbar.
 Each time it appears, it's moved back into the visible area of the screen. The status bar can also change its look with the theme; see [Custom themes](../advanced/custom-themes.md#Floating-status-bar-(Windows)).

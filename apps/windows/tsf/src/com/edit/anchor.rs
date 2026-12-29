@@ -33,7 +33,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::BOOL;
 
-use qingjian_platform::protocol::ScreenRect;
+use fengling_platform::protocol::ScreenRect;
 
 /// `range` 的屏幕矩形，拿不到（有些应用给全零 / 空矩形）先试 Win32 光标再退到鼠标处；残片矩形补回整行。
 pub(crate) fn anchor_rect(context: &ITfContext, ec: u32, range: &ITfRange) -> ScreenRect {

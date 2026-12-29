@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_format::Metadata;
-use qingjian_lm::TrigramModel;
+use fengling_dictionary::{Dictionary, WordList};
+use fengling_format::Metadata;
+use fengling_lm::TrigramModel;
 
 use crate::args::PackKind;
 use crate::error::ConvertError;
@@ -21,7 +21,7 @@ pub fn pack(
     out_dir: &Path,
 ) -> Result<(), ConvertError> {
     let metadata = Metadata {
-        generator: format!("qingjian-dict-convert {}", env!("CARGO_PKG_VERSION")),
+        generator: format!("fengling-dict-convert {}", env!("CARGO_PKG_VERSION")),
         ..metadata
     };
     if metadata.name.is_empty() {
@@ -32,7 +32,7 @@ pub fn pack(
         PackKind::Dict => {
             let dictionary = match inputs {
                 [input] => Dictionary::from_path(input)?,
-                // 缺省：dict.tsv，有青简词库已清洗的部分就合在一起（它不进分词词表，所以单放一个文件）
+                // 缺省：dict.tsv，有风铃词库已清洗的部分就合在一起（它不进分词词表，所以单放一个文件）
                 [] => {
                     let mut tsv = std::fs::read_to_string(out_dir.join("dict.tsv"))?;
                     let cleaned = out_dir.join(CLEANED_FILE);
@@ -89,7 +89,7 @@ pub fn pack(
             let out = output
                 .map(Path::to_path_buf)
                 .unwrap_or_else(|| out_dir.join("model.qjm"));
-            let parameters = qingjian_neural::qjm::pack(&input, &out, &metadata)?;
+            let parameters = fengling_neural::qjm::pack(&input, &out, &metadata)?;
             report(
                 &out,
                 usize::try_from(parameters).unwrap_or(usize::MAX),
@@ -137,7 +137,7 @@ pub fn qjz(inputs: &[PathBuf], out_dir: &Path) -> Result<(), ConvertError> {
             .unwrap_or(input.as_os_str())
             .to_string_lossy();
         let output = out_dir.join(format!("{stem}.qjz"));
-        qingjian_format::qjz::compress(input, &output)?;
+        fengling_format::qjz::compress(input, &output)?;
         tracing::info!(
             input = %input.display(),
             output = %output.display(),

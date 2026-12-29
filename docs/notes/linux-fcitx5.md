@@ -9,7 +9,7 @@ Linux Server 在 `[predict] enabled = true` 且密钥可用时接入共享的 `C
 
 ## 构建与测试
 
-配置与资源热加载由 `qingjian-reload` 后台任务完成扫描、解析和加载，输入线程只轮询已就绪的结果。任务未完成时继续使用旧资源，最多一批在途；完成后至少间隔一秒启动下一批，等待结果时以 20 ms 节拍轮询。启动时的首次装配仍在监听 socket 前完成。后台任务耗时达到 100 ms 会记录 `configuration scan and loading slow`，不记录输入内容。Fcitx5 的 IPC 另由插件后台线程收发，框架事件线程不等待 Server；Fcitx4 与 IBus 的传输方式不变。
+配置与资源热加载由 `fengling-reload` 后台任务完成扫描、解析和加载，输入线程只轮询已就绪的结果。任务未完成时继续使用旧资源，最多一批在途；完成后至少间隔一秒启动下一批，等待结果时以 20 ms 节拍轮询。启动时的首次装配仍在监听 socket 前完成。后台任务耗时达到 100 ms 会记录 `configuration scan and loading slow`，不记录输入内容。Fcitx5 的 IPC 另由插件后台线程收发，框架事件线程不等待 Server；Fcitx4 与 IBus 的传输方式不变。
 
 需要 Rust 1.100、Python 3、pkg-config 与 OpenSSL（`libssl-dev`，云服务依赖的 TLS 绑定要它）；**fcitx5 那一支**另外要 CMake 3.16、C++20 编译器与 Fcitx5 Core/Config/Utils、nlohmann-json 的开发包（插件是 C++），**IBus 那一支**是纯 Rust，只要机器上有 ibus-daemon。`install.sh` 开头会检查并列出缺的，缺省 `--frontend auto` 是「能装的都装」，装不上的那一支会明说跳过。
 自绘界面另需三个字体包（`fonts-noto-core` / `fonts-noto-cjk` / `fonts-noto-color-emoji`）：没有 UI 字体时 `FontLibrary::system` 直接返回 `NoUiFont`、程序起不来，缺 CJK 或 emoji 则不崩但中文界面文字与表情画不出来。
@@ -17,19 +17,19 @@ Linux Server 在 `[predict] enabled = true` 且密钥可用时接入共享的 `C
 桌面运行已验证的范围见下文，构建版本门槛不代表全部桌面已验收。
 
 ```sh
-cargo test -p qingjian-linux-server --locked
+cargo test -p fengling-linux-server --locked
 cargo fmt --all --check
-cargo clippy --workspace --exclude qingjian-macos --all-targets --locked -- -D warnings
-cargo test --workspace --exclude qingjian-macos --locked
-cargo build -p qingjian-linux-server --locked
+cargo clippy --workspace --exclude fengling-macos --all-targets --locked -- -D warnings
+cargo test --workspace --exclude fengling-macos --locked
+cargo build -p fengling-linux-server --locked
 cmake -S apps/linux/fcitx5 -B target/fcitx5-stage1 -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build target/fcitx5-stage1 --parallel 2
 env -u DBUS_SESSION_BUS_ADDRESS ctest --test-dir target/fcitx5-stage1 --output-on-failure < /dev/null
 python3 apps/linux/tests/installation.py
 ```
 
-CTest 的 `real-server` 实际运行 Rust Server 并通过 InputContext 输入与点击，默认二进制位置 `target/debug/qingjian-linux-server`。
-自定义 Cargo target 时传 `-DQINGJIAN_SERVER_EXECUTABLE=/绝对路径/qingjian-linux-server`。
+CTest 的 `real-server` 实际运行 Rust Server 并通过 InputContext 输入与点击，默认二进制位置 `target/debug/fengling-linux-server`。
+自定义 Cargo target 时传 `-DFENGLING_SERVER_EXECUTABLE=/绝对路径/fengling-linux-server`。
 测试实例关闭所有 Fcitx addon，不依赖桌面总线；插件初始化本身也不连接 D-Bus。真实桌面测试才需要 `fcitx5-modules`、GTK / Qt 输入模块及 `dbus-run-session`。
 
 ## 协议与状态
@@ -70,7 +70,7 @@ Fcitx5 用它绘制候选注释，旧 Server 没有该字段时仍显示 `text`�
 
 ## 本地整句模型
 
-Server 启动时按 `[model]`（`enabled` 缺省关、`name` 可选 `tongbian` 或 `zhiyi`、`zhiyi_model` 与 `zhiyi_tier`）在后台线程加载模型并预热：`tongbian` 优先找 `~/.local/share/qingjian/downloads/models/hanzhang-tongbian/` 与随包的 `resources/data/models/hanzhang-tongbian/`；`zhiyi` 从 `~/.local/share/qingjian/downloads/models/<zhiyi_model>/` 加载 safetensors 模型（走 `qingjian-neural` 的 `zhiyi` 纯 Rust 推理，不依赖 ONNX Runtime），缺失时退回仅按词库与内置语言模型排序；含章·知微已下线，不再回退。改了 `[model]` 或原地下载更新模型文件时由配置热加载在后台切换或重载，仅调整 `zhiyi_tier` 时原地生效、不重载模型权重。
+Server 启动时按 `[model]`（`enabled` 缺省关、`name` 可选 `tongbian` 或 `zhiyi`、`zhiyi_model` 与 `zhiyi_tier`）在后台线程加载模型并预热：`tongbian` 优先找 `~/.local/share/fengling/downloads/models/hanzhang-tongbian/` 与随包的 `resources/data/models/hanzhang-tongbian/`；`zhiyi` 从 `~/.local/share/fengling/downloads/models/<zhiyi_model>/` 加载 safetensors 模型（走 `fengling-neural` 的 `zhiyi` 纯 Rust 推理，不依赖 ONNX Runtime），缺失时退回仅按词库与内置语言模型排序；含章·知微已下线，不再回退。改了 `[model]` 或原地下载更新模型文件时由配置热加载在后台切换或重载，仅调整 `zhiyi_tier` 时原地生效、不重载模型权重。
 
 配置热加载在 `dispatch/reload`（对齐 Windows Server）：主循环 `tick` 每秒看一次 `config.toml` 的 mtime、用户 `dicts/` 与当前启用模型目录的文件快照，变了就重读，重设的项与 `main.rs` 启动时一致；解析失败保持原配置。例外：`[general] preedit` 在会话握手时交给插件、`input_log` 只在装配时接，这两样改了仍要重启服务。
 节拍与 Windows / macOS 共用 `RESCORE_DEBOUNCE`（30 ms）防抖：缓冲变化后起防抖，到点把整句路径或选词候选送去后台打分，结果就绪后经 `set_rescoring_wake` 即时唤醒主循环并在下一轮仍缺分时直发（20 ms 轮询兜底，最长等 2 s）；
@@ -79,34 +79,34 @@ Server 启动时按 `[model]`（`enabled` 缺省关、`name` 可选 `tongbian` �
 
 ## 路径和排错
 
-两支前端的验收清单见 [linux-dual-frontend.md](linux-dual-frontend.md)。用户安装见 [Linux 用户说明](../user/platforms/linux.md)。安装只登记实际绝对插件库路径，不修改系统 Fcitx5 搜索规则；IBus 那一支装的是 `$XDG_DATA_HOME/ibus/component/qingjian.xml`（`<exec>` 写死安装后的绝对路径，由 install.sh 按 prefix 生成），外加 `$XDG_CONFIG_HOME/environment.d/qingjian-ibus.conf`：**IBus 不读用户目录下的组件**，只认 `IBUS_COMPONENT_PATH`（没设时只有系统目录，IBus 1.5.34 上验过），所以要在会话启动时把用户目录加进去，重新登录生效。Server 的自启是 `$XDG_CONFIG_HOME/systemd/user/qingjian-server.service`（用户级单元，`--enable-service` 顺手 enable）；两个前端共用这一个 Server。
-`QINGJIAN_SOCKET` 可指定绝对 socket 路径；缺省为 `$XDG_RUNTIME_DIR/qingjian.sock`，无 runtime 时用 `/tmp/qingjian-<uid>/qingjian.sock`。
-父目录须归当前用户且不可被其他用户写入；socket 权限为 0600。`QINGJIAN_RESOURCES` 覆盖资源根，`QINGJIAN_DICT` 可指定测试词库。
-默认数据从可执行文件旁 `../share/qingjian/resources` 找，支持源码开发目录回退。
+两支前端的验收清单见 [linux-dual-frontend.md](linux-dual-frontend.md)。用户安装见 [Linux 用户说明](../user/platforms/linux.md)。安装只登记实际绝对插件库路径，不修改系统 Fcitx5 搜索规则；IBus 那一支装的是 `$XDG_DATA_HOME/ibus/component/fengling.xml`（`<exec>` 写死安装后的绝对路径，由 install.sh 按 prefix 生成），外加 `$XDG_CONFIG_HOME/environment.d/fengling-ibus.conf`：**IBus 不读用户目录下的组件**，只认 `IBUS_COMPONENT_PATH`（没设时只有系统目录，IBus 1.5.34 上验过），所以要在会话启动时把用户目录加进去，重新登录生效。Server 的自启是 `$XDG_CONFIG_HOME/systemd/user/fengling-server.service`（用户级单元，`--enable-service` 顺手 enable）；两个前端共用这一个 Server。
+`FENGLING_SOCKET` 可指定绝对 socket 路径；缺省为 `$XDG_RUNTIME_DIR/fengling.sock`，无 runtime 时用 `/tmp/fengling-<uid>/fengling.sock`。
+父目录须归当前用户且不可被其他用户写入；socket 权限为 0600。`FENGLING_RESOURCES` 覆盖资源根，`FENGLING_DICT` 可指定测试词库。
+默认数据从可执行文件旁 `../share/fengling/resources` 找，支持源码开发目录回退。
 
-未出候选时先确认 Server 在运行（`systemctl --user status qingjian-server`，或手动起的那个进程还在），再查看 `$XDG_STATE_HOME/qingjian/logs/server.*.log`（缺省 `~/.local/state`）。
+未出候选时先确认 Server 在运行（`systemctl --user status fengling-server`，或手动起的那个进程还在），再查看 `$XDG_STATE_HOME/fengling/logs/server.*.log`（缺省 `~/.local/state`）。
 输入日志由 `[general] input_log` 控制；用户配置和学习文件始终保存在 XDG 用户目录，卸载不删除。
 
 Fcitx5 插件的诊断走框架日志（stderr），不在 Server 日志中。排查漏字母或候选窗突然消失时，先结束当前输入，再保存启动日志：
 
 ```sh
-log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/qingjian/logs"
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/fengling/logs"
 mkdir -p "$log_dir"
 fcitx5 -r -d >> "$log_dir/fcitx5.log" 2>&1
 ```
 
-`Qingjian IPC request failed` 带固定操作名、收发阶段、失败原因、耗时与 errno；`Qingjian IPC request slow` 表示成功但耗时至少 100 ms，后台收发不会阻塞框架事件线程。`Qingjian connection lost` 区分握手、回包校验、轮询、显示或 socket 断开；`Qingjian lifecycle` 仅在面板有未完成输入时记失焦、重置、能力变化、停用与断连清理，附会话编号、连接代次、修订号及状态。诊断不记录消息或异常正文，也不记录具体按键、编码、候选、选区和上屏内容；现有输入日志的开关与存储不受影响。记录复现时间，再对照同一时段的 Server 日志判断是前端重置还是服务端响应变慢。
+`Fengling IPC request failed` 带固定操作名、收发阶段、失败原因、耗时与 errno；`Fengling IPC request slow` 表示成功但耗时至少 100 ms，后台收发不会阻塞框架事件线程。`Fengling connection lost` 区分握手、回包校验、轮询、显示或 socket 断开；`Fengling lifecycle` 仅在面板有未完成输入时记失焦、重置、能力变化、停用与断连清理，附会话编号、连接代次、修订号及状态。诊断不记录消息或异常正文，也不记录具体按键、编码、候选、选区和上屏内容；现有输入日志的开关与存储不受影响。记录复现时间，再对照同一时段的 Server 日志判断是前端重置还是服务端响应变慢。
 
 ## 卡顿断码回归
 
-隔离回归命令：`QINGJIAN_WUBI_TIMEOUT_REPRO=1 KEEP_TEST_DATA=1 bash apps/linux/tests/wubi/session.sh fcitx5`。
+隔离回归命令：`FENGLING_WUBI_TIMEOUT_REPRO=1 KEEP_TEST_DATA=1 bash apps/linux/tests/wubi/session.sh fcitx5`。
 它先验证 `giqa` 正常上屏“不错”，再暂停私有测试 Server，输入 `gi` 并等待超过旧版 200 ms 截止时间，恢复后输入 `qa` 和空格。应得到“不错”及后续空格，而非“gi错”；返回成功表示回归通过。
 只操作测试目录、私有 D-Bus 与测试进程，不暂停桌面服务。旧版同步路径曾在此得到“gi错”；异步路径保序等待。CTest 的 `async-*` 另检查暂停期间事件循环心跳、抬键直通顺序、失焦、密码能力、重置、上下文销毁、提交重入、空闲线程反复退出和在途等待取消。
 
 ## 发行版打包
 
 做系统级包（deb / rpm / AUR 等）时，把 `assets/icon/linux/hicolor/` 下八档 PNG（16/22/24/32/48/64/128/256）逐档装到
-`/usr/share/icons/hicolor/<尺寸>x<尺寸>/apps/qingjian.png`，文件名保持 `qingjian.png`。八档已随仓库栅格化提交，打包不依赖
+`/usr/share/icons/hicolor/<尺寸>x<尺寸>/apps/fengling.png`，文件名保持 `fengling.png`。八档已随仓库栅格化提交，打包不依赖
 ImageMagick；不要把 1024px 源图塞进尺寸目录，也不要只装 `resources/assets/` 里的程序资源副本（图标主题不读该路径），
 否则不缩放的托盘会显示巨图（#547）。安装循环片段与图标缓存刷新说明见
 [图标说明](../../assets/icon/README.md#linux-发行版打包)。

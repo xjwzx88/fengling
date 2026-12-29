@@ -1,7 +1,7 @@
 //! 候选 → 渲染器的一行，按缺省配置（显示词性、不显示辅码与音标）走 Windows Server `ui/candidates/row.rs` 的规则。
 
-use qingjian_core::{Candidate, CandidateKind};
-use qingjian_render::{Row, Tone};
+use fengling_core::{Candidate, CandidateKind};
+use fengling_render::{Row, Tone};
 
 /// `position` 是页内下标（从 0 起）。
 pub fn from_candidate(position: usize, candidate: &Candidate) -> Row {

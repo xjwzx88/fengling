@@ -2,7 +2,7 @@
 //! 用 `ITfInputProcessorProfileActivationSink`：`ITfActiveLanguageProfileNotifySink` 只报文字服务，
 //! 跨语言切到纯键盘布局时不来，状态条就一直留着。
 //! 应用退出时只有 `Deactivate`、没有别的 profile 被激活，所以状态条不跟会话开关走。
-//! 通知在青简停用**之后**到来，那时会话连接已关，用一条临时连接发。
+//! 通知在风铃停用**之后**到来，那时会话连接已关，用一条临时连接发。
 //! sink 挂在线程管理器上，激活一次、之后不撤（线程管理器销毁时自然释放），重复激活不再挂。
 
 use windows::Win32::UI::Input::KeyboardAndMouse::HKL;
@@ -12,7 +12,7 @@ use windows::Win32::UI::TextServices::{
 };
 use windows::core::{GUID, Interface, Result, implement};
 
-use qingjian_platform::protocol::SessionId;
+use fengling_platform::protocol::SessionId;
 
 use super::log::log;
 use crate::client::EngineClient;
@@ -48,9 +48,9 @@ impl ITfInputProcessorProfileActivationSink_Impl for ProfileSink_Impl {
         _hkl: HKL,
         dwflags: u32,
     ) -> Result<()> {
-        // 青简自己被停用（切走、应用退出）也会来一次，不带 ACTIVE，不管它；只认「别的 profile 被激活」
+        // 风铃自己被停用（切走、应用退出）也会来一次，不带 ACTIVE，不管它；只认「别的 profile 被激活」
         let ours = dwprofiletype == TF_PROFILETYPE_INPUTPROCESSOR
-            && unsafe { *clsid } == super::CLSID_QINGJIAN;
+            && unsafe { *clsid } == super::CLSID_FENGLING;
         if dwflags & TF_IPSINK_FLAG_ACTIVE != 0 && !ours {
             let sent = connect_default()
                 .map_err(|e| e.to_string())

@@ -1,8 +1,8 @@
-use qingjian_dictionary::DictionaryError;
-use qingjian_learning::LearningError;
-use qingjian_lm::LmError;
-use qingjian_neural::NeuralError;
-use qingjian_platform::ConfigError;
+use fengling_dictionary::DictionaryError;
+use fengling_learning::LearningError;
+use fengling_lm::LmError;
+use fengling_neural::NeuralError;
+use fengling_platform::ConfigError;
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
     #[error(transparent)]

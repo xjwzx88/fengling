@@ -1,7 +1,7 @@
 //! 帧里的一个候选。
 use std::ops::Range;
 
-use qingjian_core::{Candidate, CandidateKind};
+use fengling_core::{Candidate, CandidateKind};
 use serde::Serialize;
 
 use super::sense::FrameSense;
@@ -82,7 +82,7 @@ impl From<&Candidate> for FrameCandidate {
 #[cfg(test)]
 mod tests {
     use super::FrameCandidate;
-    use qingjian_core::{
+    use fengling_core::{
         Candidate, CandidateKind, CharReading, Language, PartOfSpeech, Sense, Translation,
     };
 

@@ -6,7 +6,7 @@ description: "The bundled core, general and idiom dictionaries; downloading topi
 
 ## Bundled dictionaries
 
-The core dictionary, the general dictionary and the idiom dictionary are built into Qingjian; all three appear alongside imported and downloaded dictionaries under 设置 → 词库与短语 → 已安装的词库 (Settings → Dictionaries & Phrases → Installed Dictionaries), are on by default, and can be turned on or off.
+The core dictionary, the general dictionary and the idiom dictionary are built into Fengling; all three appear alongside imported and downloaded dictionaries under 设置 → 词库与短语 → 已安装的词库 (Settings → Dictionaries & Phrases → Installed Dictionaries), are on by default, and can be turned on or off.
 
 - **基础词库 (Core dictionary)**: about 340,000 entries (130,000 common words plus 210,000 supplementary ones). With it off, its words no longer appear but single characters can still be typed; words, including those in sentences, then come only from dictionaries you imported or downloaded. This is for when you want to switch entirely to your own dictionaries.
 - **通用词库 (General dictionary)**: 1.27 million entries of 2 to 30 characters, compiled from public text and still being cleaned up as it's used.
@@ -20,11 +20,11 @@ The core dictionary includes 36,000 rare characters (extended characters outside
 
 ## Downloading dictionaries
 
-设置 → 词库与短语 → 获取更多词库 (Settings → Dictionaries & Phrases → Get More Dictionaries) lists downloadable dictionaries from the Qingjian dictionary repository (grouped by language when there is more than one), and 外语释义 (Foreign Glossaries) lists built-in and downloadable glossaries. Each shows a description, its author, size and license; click an author's name, when it is a link, to open their homepage. Community entries are marked 第三方 (Third-party) next to the name.
+设置 → 词库与短语 → 获取更多词库 (Settings → Dictionaries & Phrases → Get More Dictionaries) lists downloadable dictionaries from the Fengling dictionary repository (grouped by language when there is more than one), and 外语释义 (Foreign Glossaries) lists built-in and downloadable glossaries. Each shows a description, its author, size and license; click an author's name, when it is a link, to open their homepage. Community entries are marked 第三方 (Third-party) next to the name.
 The list is fetched once when Settings opens; when offline, the last list fetched is shown, with the time it was fetched above it. Click 刷新 (Refresh) to fetch it again. 下载 (Download) installs a dictionary into your data folder; it then appears under 已安装的词库 (Installed Dictionaries) alongside built-in and imported ones, turned on by default, where it can be toggled, exported, or removed.
 In the download list an installed dictionary shows ✓ 已安装 (Installed), or 更新 (Update) when the repository has a newer version. If you start several downloads, they run one after another; queued items show 排队中 (Queued) and can be cancelled.
 
-When you upgrade from an older version, the domain dictionaries that used to ship with Qingjian and that you had turned on, plus the glossary your learning language uses, are downloaded again one by one the next time you open Settings, so things work as they did before the upgrade.
+When you upgrade from an older version, the domain dictionaries that used to ship with Fengling and that you had turned on, plus the glossary your learning language uses, are downloaded again one by one the next time you open Settings, so things work as they did before the upgrade.
 
 Glossaries power the translations beside candidates and are managed on the 外语释义 (Foreign Glossaries) page; the one selected in 候选 → 译文 (Candidates → Translation) is marked 正在使用 (In use). Once downloaded, the input method switches to them without a restart; picking a language whose glossary isn't installed yet in Candidates also offers an in-place Download button.
 ## Automatic phrases
@@ -42,21 +42,21 @@ Custom code schemes must explicitly declare compatible Wubi phrase rules. These 
 
 设置 → 词库与短语 → 已安装的词库 → 导入词库 (Settings → Dictionaries & Phrases → Installed Dictionaries → Import dictionary) lets you select several files at once and accepts five kinds:
 
-- **Text dictionaries** (`.tsv` / `.txt`): each line is "word, pinyin, frequency", separated by tabs, with spaces between pinyin syllables: `青简	qing jian	100`. Pinyin can carry numeric tones (`ni3 hao3`, with 5 or 0 for the neutral tone) or not; typing works the same either way. Write ü as `v`; `lue` / `nue` are accepted too.
+- **Text dictionaries** (`.tsv` / `.txt`): each line is "word, pinyin, frequency", separated by tabs, with spaces between pinyin syllables: `风铃	qing jian	100`. Pinyin can carry numeric tones (`ni3 hao3`, with 5 or 0 for the neutral tone) or not; typing works the same either way. Write ü as `v`; `lue` / `nue` are accepted too.
 - **Rime dictionaries** (`.dict.yaml`): the name and entries (each line "word, pinyin, optional weight") are read. Other dictionaries it references, custom column orders and schema settings aren't supported. Lines with only a word and no pinyin get readings as described in the next item.
 - **Word lists without readings** (`.txt`, or Rime dictionaries with no pinyin): one word per line, optionally "word, frequency". Readings are filled in from the bundled core and topic dictionaries:
   a reading written in the list wins, then the whole word's reading in the dictionaries, then readings from splitting it by dictionary words (`中华人民共和国` uses 中华, 人民 and 共和国), and finally the most common reading for each remaining character.
   Words whose characters aren't in the bundled dictionaries are skipped; the result says how many were skipped and shows the first few.
 - **Sogou cell dictionaries** (`.scel`): dictionaries downloaded from Sogou's dictionary site. Words and pinyin are read; they carry no frequencies (each word counts as 100), and the name comes from the file name.
-- **Qingjian dictionaries** (`.qj`, or compressed `.qjz`): dictionary files made by others, with their own name and license. A `.qjz` is unpacked during import; there's no need to decompress it first.
+- **Fengling dictionaries** (`.qj`, or compressed `.qjz`): dictionary files made by others, with their own name and license. A `.qjz` is unpacked during import; there's no need to decompress it first.
 
 - Imported dictionaries are listed below the bundled ones with their name, entry count and license, and are turned on automatically; the input method usually starts using them within about a second, no restart needed.
 - One file failing doesn't affect the others; the result for each file is shown when done. Files with no usable entries can't be imported.
 - Each can be turned on or off on its own; 移除 (Remove) only moves the file aside rather than deleting it. To delete it for good, see [Uninstalling](../help/uninstall.md#Clearing-only-some-data).
 - 导出… (Export…) saves one as TSV (word, pinyin, frequency; known tones as digits, with the name and license in comment lines at the top), so you can edit it and import it again. Downloaded dictionaries can be exported too.
-- Re-importing a dictionary with the same name replaces the old one. Rime dictionaries need to go through 导入词库 (Import dictionary) to be converted; putting them straight into Qingjian's data folder doesn't work.
+- Re-importing a dictionary with the same name replaces the old one. Rime dictionaries need to go through 导入词库 (Import dictionary) to be converted; putting them straight into Fengling's data folder doesn't work.
 
-On Android, dictionaries are imported in the Qingjian app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Dictionaries).
+On Android, dictionaries are imported in the Fengling app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Dictionaries).
 
 ## Importing Wubi dictionaries
 
@@ -66,7 +66,7 @@ Files whose format can't be recognized give an error right away, rather than rep
 Each line of a Wubi dictionary is "word, code, frequency", separated by tabs; the frequency can be omitted, and lines starting with `#` are comments. Rime Wubi dictionaries work too:
 
 ```text
-青简	getu	100
+风铃	getu	100
 ```
 
 - Imported words are used together with the bundled Wubi code table; you don't need to replace the whole table. Words with the same code are ranked by frequency, so give your words a higher frequency if you want them first.

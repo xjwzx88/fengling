@@ -1,9 +1,9 @@
 //! 简繁切换的组句保留、上屏与快捷键边界。
 use super::tests::{compose, key, router};
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::{Engine, TraditionalVariant};
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::protocol::{
+use fengling_core::{Engine, TraditionalVariant};
+use fengling_dictionary::Dictionary;
+use fengling_platform::protocol::{
     ClientMessage, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, SessionId,
 };
 
@@ -13,7 +13,7 @@ fn traditional_shortcut_preserves_composition_and_changes_commit() {
     let mut router = Router::new(
         engine,
         RouterConfig {
-            toggle_traditional: Some(qingjian_platform::KeyCombo::TRADITIONAL_DEFAULT),
+            toggle_traditional: Some(fengling_platform::KeyCombo::TRADITIONAL_DEFAULT),
             ..Default::default()
         },
     );
@@ -77,7 +77,7 @@ fn disabled_or_rebound_traditional_key_leaves_other_shortcuts_to_app() {
         KeyOutcome::Consumed
     );
     assert!(router.config.traditional);
-    let mut config = qingjian_platform::Config::default();
+    let mut config = fengling_platform::Config::default();
     config.shortcut.toggle_traditional = Some(config.shortcut.translate_selection);
     assert!(RouterConfig::from(&config).toggle_traditional.is_none());
 }
@@ -85,7 +85,7 @@ fn disabled_or_rebound_traditional_key_leaves_other_shortcuts_to_app() {
 #[test]
 fn traditional_shortcut_returns_to_the_variant_used_before_simplified() {
     let mut router = router(9);
-    router.config.toggle_traditional = Some(qingjian_platform::KeyCombo::TRADITIONAL_DEFAULT);
+    router.config.toggle_traditional = Some(fengling_platform::KeyCombo::TRADITIONAL_DEFAULT);
     router.engine.set_traditional(TraditionalVariant::Hongkong);
     let chord = KeyModifiers {
         ctrl: true,

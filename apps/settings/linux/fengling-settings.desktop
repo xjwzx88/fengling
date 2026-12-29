@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fengling Settings
+Name[zh_CN]=风铃设置
+Comment=Settings for the Fengling input method
+Comment[zh_CN]=风铃输入法的设置
+Exec=fengling-settings
+Icon=fengling
+Categories=Settings;
+Terminal=false

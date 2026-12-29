@@ -10,7 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HTCLIENT, HTTRANSPARENT, MA_NOACTIVATE, WHEEL_DELTA,
 };
 
-use qingjian_render::{HitRegion, HitTarget};
+use fengling_render::{HitRegion, HitTarget};
 
 pub(crate) use crate::dispatch::CandidateMouse;
 

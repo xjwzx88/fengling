@@ -1,4 +1,4 @@
-//! 青简自己的词库：从「输入法字词库_分类整理版」数据包（规范字 + 现代汉语常用词 + THUOCL 领域词）建 `dict.tsv`。
+//! 风铃自己的词库：从「输入法字词库_分类整理版」数据包（规范字 + 现代汉语常用词 + THUOCL 领域词）建 `dict.tsv`。
 //!
 //! 通用词自带拼音，直接规范化；规范字与领域词没有拼音，读音来自 Unihan（Unicode 许可）：
 //! 单字按 kHanyuPinlu / kXHC1983 / kMandarin 给全部读音与权重，多字词按字拼接，多音字先看 LLM 标注
@@ -23,9 +23,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
-use qingjian_core::parser::is_syllable;
-use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY};
-use qingjian_format::Metadata;
+use fengling_core::parser::is_syllable;
+use fengling_dictionary::{Dictionary, GENERAL_DICTIONARY};
+use fengling_format::Metadata;
 
 use crate::error::ConvertError;
 use entry::LexiconEntry;
@@ -83,7 +83,7 @@ const DOMAIN_SOURCE: &str = "https://github.com/thunlp/THUOCL";
 
 /// 建词库。`pinyin` 是 LLM 标注 JSONL，`frequency` 是 lm-unigram.tsv，`emit_ambiguous` 写出仍靠猜的多音字词，
 /// `domain_keep_min` 是领域词留在基础词库的最低语料次数（没有词频时按领域词处理，全部拆出去）。
-/// `general` 是青简词库（数字声调版全量），`cleaned` 是它已清洗的子集，见 [`general`] 模块。
+/// `general` 是风铃词库（数字声调版全量），`cleaned` 是它已清洗的子集，见 [`general`] 模块。
 #[allow(clippy::too_many_arguments)]
 pub fn convert(
     pack_dir: &Path,
@@ -440,9 +440,9 @@ pub fn convert(
     let mut file = BufWriter::new(std::fs::File::create(&output)?);
     writeln!(
         file,
-        "# 青简基础词库，由 qingjian-dict-convert lexicon 生成。词\t音节\t词频\n\
+        "# 风铃基础词库，由 fengling-dict-convert lexicon 生成。词\t音节\t词频\n\
 # 来源：通用规范汉字表（8105 字）；生僻字（Unihan、CNS 全字库读音）；现代汉语常用词表（liuxilu 校对版）；THUOCL 领域词（MIT，清华大学自然语言处理实验室）；\n\
-# 读音：Unihan（Unicode License）+ LLM 标注多音字词；词频：青简自己的语料统计（中文维基 CC BY-SA 4.0、LCCC MIT）。"
+# 读音：Unihan（Unicode License）+ LLM 标注多音字词；词频：风铃自己的语料统计（中文维基 CC BY-SA 4.0、LCCC MIT）。"
     )?;
     for entry in entries.values() {
         writeln!(
@@ -457,14 +457,14 @@ pub fn convert(
     if let Some(merged) = &merged {
         write_entries(
             &out_dir.join(CLEANED_FILE),
-            "# 青简词库已清洗的部分，由 qingjian-dict-convert lexicon --general --cleaned 并入：基础词库没有的词与读音。词\t音节\t词频\n\
+            "# 风铃词库已清洗的部分，由 fengling-dict-convert lexicon --general --cleaned 并入：基础词库没有的词与读音。词\t音节\t词频\n\
 # 不进 bigram 分词；pack dict 与 dict.tsv 合成一份 dict.qj。",
             &merged.cleaned,
         )?;
         let tsv = write_entries(
             &out_dir.join(GENERAL_FILE),
             &format!(
-                "# 青简词库还没清洗的部分，由 qingjian-dict-convert lexicon --general 并入。词\t音节\t词频\n\
+                "# 风铃词库还没清洗的部分，由 fengling-dict-convert lexicon --general 并入。词\t音节\t词频\n\
 # 不进 bigram 分词；随包的是 dicts/{GENERAL_DICTIONARY}.qj，作补充词库加载。"
             ),
             &merged.general,
@@ -478,7 +478,7 @@ pub fn convert(
                 name: GENERAL_NAME.to_owned(),
                 license: GENERAL_LICENSE.to_owned(),
                 attribution: GENERAL_ATTRIBUTION.to_owned(),
-                generator: format!("qingjian-dict-convert {}", env!("CARGO_PKG_VERSION")),
+                generator: format!("fengling-dict-convert {}", env!("CARGO_PKG_VERSION")),
                 ..Metadata::default()
             },
         )?;
@@ -486,7 +486,7 @@ pub fn convert(
             cleaned = merged.cleaned.len(),
             general = merged.general.len(),
             path = %qj_path.display(),
-            "青简词库写出完成"
+            "风铃词库写出完成"
         );
     }
     write_domains(&domains, out_dir)?;
@@ -516,15 +516,15 @@ pub fn convert(
     Ok(())
 }
 
-/// 青简词库已清洗的部分（写在输出目录顶层，不进分词词表）；`pack dict` 有它就和 dict.tsv 合成一份。
+/// 风铃词库已清洗的部分（写在输出目录顶层，不进分词词表）；`pack dict` 有它就和 dict.tsv 合成一份。
 pub const CLEANED_FILE: &str = "dict-cleaned.tsv";
 
 /// 还没清洗的部分（同上，不进分词词表）。
 const GENERAL_FILE: &str = "dict-general.tsv";
 
-/// 青简词库的许可与署名，写进 `dicts/general.qj`；合进 dict.qj 的那部分由 `pack dict --license` 一起给。
+/// 风铃词库的许可与署名，写进 `dicts/general.qj`；合进 dict.qj 的那部分由 `pack dict --license` 一起给。
 const GENERAL_LICENSE: &str = "GPL-3.0-or-later";
-const GENERAL_ATTRIBUTION: &str = "青简词库（青简团队从开源语料清洗整理）";
+const GENERAL_ATTRIBUTION: &str = "风铃词库（风铃团队从开源语料清洗整理）";
 
 /// 设置「词库」页上显示的名字。
 const GENERAL_NAME: &str = "通用词库";
@@ -576,7 +576,7 @@ fn write_domains(
             .find(|(key, _)| key == stem)
             .map_or(stem.as_str(), |(_, name)| name);
         let mut tsv = format!(
-            "# 青简领域词库：{name}，由 qingjian-dict-convert lexicon 从 THUOCL 拆出，基础词库里没有的部分。词\t音节\t词频\n"
+            "# 风铃领域词库：{name}，由 fengling-dict-convert lexicon 从 THUOCL 拆出，基础词库里没有的部分。词\t音节\t词频\n"
         );
         for entry in entries.values() {
             tsv.push_str(&entry.text);
@@ -590,11 +590,11 @@ fn write_domains(
         std::fs::write(&tsv_path, &tsv)?;
         let dictionary = Dictionary::parse(&tsv)?;
         let metadata = Metadata {
-            name: format!("青简领域词库：{name}"),
+            name: format!("风铃领域词库：{name}"),
             license: DOMAIN_LICENSE.to_owned(),
             attribution: DOMAIN_ATTRIBUTION.to_owned(),
             source: DOMAIN_SOURCE.to_owned(),
-            generator: format!("qingjian-dict-convert {}", env!("CARGO_PKG_VERSION")),
+            generator: format!("fengling-dict-convert {}", env!("CARGO_PKG_VERSION")),
             ..Metadata::default()
         };
         let qj_path = dir.join(format!("{stem}.qj"));

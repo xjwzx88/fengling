@@ -1,5 +1,5 @@
-use qingjian_platform::Appearance;
-use qingjian_render::{Mode, StatusMode};
+use fengling_platform::Appearance;
+use fengling_render::{Mode, StatusMode};
 
 /// 状态条一次要显示的内容。
 #[derive(Debug, Clone, PartialEq, Eq)]

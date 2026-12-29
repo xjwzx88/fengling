@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use bamboo_slip::{TableEvent, TableState};
-use qingjian_core::Learner;
-use qingjian_format::{FormatError, Kind as FormatKind};
-use qingjian_learning::{
+use fengling_core::Learner;
+use fengling_format::{FormatError, Kind as FormatKind};
+use fengling_learning::{
     FrequencyLearner, HabitEntry, HabitKind, HabitSnapshot, ImportHabitsDelta, LearningError,
 };
 
@@ -414,8 +414,8 @@ pub(super) fn default_learning_path(config_path: &std::path::Path) -> Option<Pat
 #[cfg(test)]
 mod tests {
     use bamboo_slip::{App, TextEdit};
-    use qingjian_core::{Candidate, Learner};
-    use qingjian_learning::FrequencyLearner;
+    use fengling_core::{Candidate, Learner};
+    use fengling_learning::FrequencyLearner;
 
     use crate::message::{FieldId, Message};
     use crate::page_id::PageId;
@@ -424,7 +424,7 @@ mod tests {
     fn candidate(text: &str) -> Candidate {
         Candidate {
             text: text.to_owned(),
-            kind: qingjian_core::CandidateKind::Chinese,
+            kind: fengling_core::CandidateKind::Chinese,
             syllables: Vec::new(),
             reading: None,
             translation: None,
@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn learned_delete_undo_import_and_clear_round_trip() {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-settings-learned-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-settings-learned-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let learning_dir = dir.join("learning");
         std::fs::create_dir_all(&learning_dir).unwrap();
@@ -489,7 +489,7 @@ mod tests {
     #[test]
     fn search_puts_exact_matches_first() {
         let dir = std::env::temp_dir().join(format!(
-            "qingjian-settings-learned-search-{}",
+            "fengling-settings-learned-search-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -518,7 +518,7 @@ mod tests {
     #[test]
     fn habits_loaded_in_background_follow_later_changes_on_disk() {
         let dir = std::env::temp_dir().join(format!(
-            "qingjian-settings-learned-background-{}",
+            "fengling-settings-learned-background-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);

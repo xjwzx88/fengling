@@ -7,7 +7,7 @@ description: "Installing on macOS and Windows: system requirements, installers, 
 The macOS and Windows versions are in beta. Get the installer from the [download page](https://qingjian.app/en/download).
 The Linux version is installed from a terminal, see [Linux](../platforms/linux.md); the Android version is installed from an APK, see [Android](../platforms/android.md).
 
-The only official release channels for now are the website's download page, [GitHub Releases](https://github.com/qingjian-team/qingjian/releases), and the Quark Drive link given in each version's changelog; a "Qingjian" from anywhere else isn't an official release. Qingjian isn't published in any package manager yet.
+The only official release channels for now are the website's download page, [GitHub Releases](https://github.com/qingjian-team/qingjian/releases), and the Quark Drive link given in each version's changelog; a "Fengling" from anywhere else isn't an official release. Fengling isn't published in any package manager yet.
 
 ## macOS
 
@@ -15,9 +15,9 @@ The only official release channels for now are the website's download page, [Git
 
 1. Download the installer with `arm64` in its name (Apple Silicon) or `x86_64` (Intel), double-click it and install; you'll be asked for an administrator password.
 2. Beta builds aren't signed with an Apple developer ID yet, so the system blocks the first launch: go to System Settings → Privacy & Security, click "Open Anyway" at the bottom, and install again.
-3. When installation finishes, "青简" (Qingjian) appears in the input menu.
+3. When installation finishes, "风铃" (Fengling) appears in the input menu.
 
-If it doesn't appear, log out and back in (the system refreshes the list of input methods only at login). If it still doesn't appear, go to System Settings → Keyboard → Input Sources → Edit → + and add "青简" under "Chinese, Simplified".
+If it doesn't appear, log out and back in (the system refreshes the list of input methods only at login). If it still doesn't appear, go to System Settings → Keyboard → Input Sources → Edit → + and add "风铃" under "Chinese, Simplified".
 
 After installing:
 
@@ -26,11 +26,11 @@ After installing:
 
 ### If it misbehaves after replacing the app directly: add it again
 
-If you replace Qingjian's app directly instead of using the installer, the system may keep using the old registration: Qingjian can still be selected, but it doesn't behave like the new version. In that case:
+If you replace Fengling's app directly instead of using the installer, the system may keep using the old registration: Fengling can still be selected, but it doesn't behave like the new version. In that case:
 
-1. Remove 青简 under System Settings → Keyboard → Input Sources → Edit;
+1. Remove 风铃 under System Settings → Keyboard → Input Sources → Edit;
 2. Log out and back in;
-3. Add 青简 again.
+3. Add 风铃 again.
 
 The installer doesn't need this: every installation registers it again.
 
@@ -39,17 +39,17 @@ The installer doesn't need this: every installation registers it again.
 **Requirements**: 64-bit Windows 10 (version 1809 or later) or Windows 11. The installer includes everything it needs; nothing else has to be installed.
 
 1. Download the installer whose name ends in `setup.exe`, double-click it and install; administrator rights are required.
-   Keep the default location (`C:\Program Files\Qingjian`) and don't move it to another folder or drive: if it's installed elsewhere, the candidate window gets hidden behind system UI such as the Start menu and the taskbar search box.
+   Keep the default location (`C:\Program Files\Fengling`) and don't move it to another folder or drive: if it's installed elsewhere, the candidate window gets hidden behind system UI such as the Start menu and the taskbar search box.
 2. Beta builds don't have a proper code signature yet, so SmartScreen blocks them: click "More info → Run anyway".
-3. When installation finishes, Qingjian appears in the list of input methods (the 中 / 英 or 拼 indicator at the bottom right of the taskbar, or press `Win + Space` to switch), under "Chinese (Simplified)".
+3. When installation finishes, Fengling appears in the list of input methods (the 中 / 英 or 拼 indicator at the bottom right of the taskbar, or press `Win + Space` to switch), under "Chinese (Simplified)".
 
 After installing:
 
 - The taskbar shows whether you're currently in 中 (Chinese) or 英 (English); you can also open a floating status bar on the desktop, see [Chinese and English](../input/english-mode.md#Floating-status-bar-(Windows)).
-- Settings are in "青简设置" (Qingjian Settings) in the Start menu, or the ⚙ on the floating status bar.
+- Settings are in "风铃设置" (Fengling Settings) in the Start menu, or the ⚙ on the floating status bar.
 - Before you start, choose a learning language under 设置 → 候选 → 译文 (Settings → Candidates → Gloss).
 
-If you can't switch to Qingjian in some program, log out and back in, or restart that program.
+If you can't switch to Fengling in some program, log out and back in, or restart that program.
 
 **Known issue**: because beta builds don't have a proper code signature, the candidate window may be hidden and invisible in system UI such as the Start menu, the taskbar search box and Settings; typing and committing text still work. This will be fixed in the signed release.
 

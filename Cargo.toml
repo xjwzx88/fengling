@@ -1,22 +1,22 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/qingjian-core",
-    "crates/qingjian-dictionary",
-    "crates/qingjian-learning",
-    "crates/qingjian-platform",
-    "crates/qingjian-lm",
-    "crates/qingjian-format",
-    "crates/qingjian-neural",
-    "crates/qingjian-render",
-    "crates/qingjian-mobile",
+    "crates/fengling-core",
+    "crates/fengling-dictionary",
+    "crates/fengling-learning",
+    "crates/fengling-platform",
+    "crates/fengling-lm",
+    "crates/fengling-format",
+    "crates/fengling-neural",
+    "crates/fengling-render",
+    "crates/fengling-mobile",
     "crates/bamboo-slip",
     "crates/bamboo-slip-i18n",
-    "crates/qingjian-update",
-    "crates/qingjian-clipboard",
-    "crates/qingjian-clipboard-sync",
-    "crates/qingjian-code",
-    "crates/qingjian-download",
+    "crates/fengling-update",
+    "crates/fengling-clipboard",
+    "crates/fengling-clipboard-sync",
+    "crates/fengling-code",
+    "crates/fengling-download",
     "apps/android/core",
     "apps/cli",
     "apps/settings",
@@ -46,22 +46,22 @@ all = "warn"
 
 [workspace.dependencies]
 # 内部 crate
-qingjian-core = { path = "crates/qingjian-core" }
-qingjian-dictionary = { path = "crates/qingjian-dictionary" }
-qingjian-learning = { path = "crates/qingjian-learning" }
-qingjian-platform = { path = "crates/qingjian-platform" }
-qingjian-lm = { path = "crates/qingjian-lm" }
-qingjian-format = { path = "crates/qingjian-format" }
-qingjian-neural = { path = "crates/qingjian-neural" }
-qingjian-render = { path = "crates/qingjian-render" }
-qingjian-mobile = { path = "crates/qingjian-mobile" }
-qingjian-update = { path = "crates/qingjian-update" }
+fengling-core = { path = "crates/fengling-core" }
+fengling-dictionary = { path = "crates/fengling-dictionary" }
+fengling-learning = { path = "crates/fengling-learning" }
+fengling-platform = { path = "crates/fengling-platform" }
+fengling-lm = { path = "crates/fengling-lm" }
+fengling-format = { path = "crates/fengling-format" }
+fengling-neural = { path = "crates/fengling-neural" }
+fengling-render = { path = "crates/fengling-render" }
+fengling-mobile = { path = "crates/fengling-mobile" }
+fengling-update = { path = "crates/fengling-update" }
 # 自绘 UI 引擎：候选窗、状态条、设置程序都画在它上面
 bamboo-slip = { path = "crates/bamboo-slip" }
-qingjian-clipboard = { path = "crates/qingjian-clipboard" }
-qingjian-clipboard-sync = { path = "crates/qingjian-clipboard-sync" }
-qingjian-code = { path = "crates/qingjian-code" }
-qingjian-download = { path = "crates/qingjian-download" }
+fengling-clipboard = { path = "crates/fengling-clipboard" }
+fengling-clipboard-sync = { path = "crates/fengling-clipboard-sync" }
+fengling-code = { path = "crates/fengling-code" }
+fengling-download = { path = "crates/fengling-download" }
 bamboo-slip-i18n = { path = "crates/bamboo-slip-i18n" }
 
 # 外部依赖统一在这里定版本，子 crate 一律 `xxx.workspace = true`
@@ -128,7 +128,7 @@ windows-registry = "0.6.1"
 # Android 平台层：AndroidBitmap_lockPixels 零拷贝局部写像素（直链 libjnigraphics）
 ndk = { version = "0.9.0", default-features = false, features = ["bitmap", "api-level-26"] }
 
-# cosmic-text 加了 opsz 光学字号支持（FontSystem::set_optical_size），补丁在 qingjian-team 的 fork，分支 qingjian-opsz 基于 0.19.0；
+# cosmic-text 加了 opsz 光学字号支持（FontSystem::set_optical_size），补丁在 fengling-team 的 fork，分支 fengling-opsz 基于 0.19.0；
 # 上游收了就删掉这段回 crates.io。见 docs/design/rendering.md
 [patch.crates-io]
 cosmic-text = { git = "https://gitlab.com/qingjian-team/cosmic-text", rev = "9cf0d65a5e4db381e34907103326673386096be3" }

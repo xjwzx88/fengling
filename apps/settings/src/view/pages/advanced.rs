@@ -2,7 +2,7 @@
 
 use bamboo_slip::taffy::{FlexDirection, NodeId, Style};
 use bamboo_slip::{Button, RenderError, SettingRow, Ui, Visual, group, section_title};
-use qingjian_platform::LogLevel;
+use fengling_platform::LogLevel;
 
 use crate::i18n::tr;
 use crate::message::Message;

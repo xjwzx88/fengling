@@ -1,7 +1,7 @@
 //! Core 给的双拼键位换成渲染器的键盘（与 macOS 壳 `host::presenting::key_hint` 一致）。
 
-use qingjian_core::shuangpin::{KeyHint, KeyState};
-use qingjian_render::{Keyboard, Keycap, KeycapState};
+use fengling_core::shuangpin::{KeyHint, KeyState};
+use fengling_render::{Keyboard, Keycap, KeycapState};
 
 pub(super) fn shuangpin(hint: &KeyHint) -> Keyboard {
     let rows = hint

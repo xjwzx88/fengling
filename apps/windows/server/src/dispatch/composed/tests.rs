@@ -1,10 +1,10 @@
 //! 组句与云联想的光标前文。
 
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::protocol::PROTOCOL_VERSION;
-use qingjian_platform::protocol::{ClientMessage, KeyEvent, KeyModifiers, SessionId};
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::protocol::PROTOCOL_VERSION;
+use fengling_platform::protocol::{ClientMessage, KeyEvent, KeyModifiers, SessionId};
 
 fn router() -> Router {
     let mut router = Router::new(

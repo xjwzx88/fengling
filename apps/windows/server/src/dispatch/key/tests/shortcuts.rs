@@ -1,8 +1,8 @@
 //! 自动空格、自定义上屏键与发音快捷键测试。
 
 use super::{compose, key, router};
-use qingjian_platform::protocol::{KeyModifiers, KeyOutcome};
-use qingjian_platform::{CommitKey, CommitKeys};
+use fengling_platform::protocol::{KeyModifiers, KeyOutcome};
+use fengling_platform::{CommitKey, CommitKeys};
 
 /// 自动空格：上屏汉字后接着打数字补空格；退格删掉那个字后不知道上文，不补。
 #[test]

@@ -1,11 +1,11 @@
-//! 青简渲染器在 Windows 壳里的落地：字体库 + 渲染器一份，候选窗口与状态条共用（字形缓存共享）。
+//! 风铃渲染器在 Windows 壳里的落地：字体库 + 渲染器一份，候选窗口与状态条共用（字形缓存共享）。
 //! 配置 `[general] renderer = "system"` 时没有它，两个窗口走原来的 GDI 画法（过渡期退路）。
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use qingjian_platform::{CandidateRenderer, LayoutMode};
-use qingjian_render::{
+use fengling_platform::{CandidateRenderer, LayoutMode};
+use fengling_render::{
     FontLibrary, Frame, Layout, Mode, Rendered, RenderedStatus, Renderer, StatusCell, TextSizes,
     Theme, ThemeLibrary, UiFont, system_fonts,
 };
@@ -26,7 +26,7 @@ pub(super) struct Painter {
     /// 主题（浅色那一份，画的时候按外观取深浅）。
     theme: Theme,
 
-    /// 竖排窗口在光标上方时倒着排（`[general] vertical_reverse_above`）；只有青简渲染器画得了。
+    /// 竖排窗口在光标上方时倒着排（`[general] vertical_reverse_above`）；只有风铃渲染器画得了。
     pub(super) reverse_above: bool,
 }
 
@@ -53,7 +53,7 @@ impl Painter {
         tracing::info!(
             elapsed = ?started.elapsed(),
             font = library.ui_family(),
-            "候选窗口与状态条使用青简渲染器"
+            "候选窗口与状态条使用风铃渲染器"
         );
         let mut renderer = Renderer::new(library);
         renderer.set_material_corner_radius(Some(backdrop::CORNER_RADIUS));
@@ -69,7 +69,7 @@ impl Painter {
     pub(super) fn configure(shared: &SharedPainter, settings: &RenderSettings) {
         let mut painter = shared.borrow_mut();
         match settings.renderer {
-            CandidateRenderer::Qingjian => {
+            CandidateRenderer::Fengling => {
                 if painter.as_ref().map(|p| p.font.as_str())
                     != Some(settings.fonts.candidate.as_str())
                 {
@@ -78,7 +78,7 @@ impl Painter {
                 // 设置变了才会走到这里（含主题文件的戳），每次都从主题目录重读
                 if let Some(painter) = painter.as_mut() {
                     let themes =
-                        ThemeLibrary::load(qingjian_platform::dirs::themes_dir().as_deref());
+                        ThemeLibrary::load(fengling_platform::dirs::themes_dir().as_deref());
                     let (candidate, annotation) = settings.font_sizes;
                     painter.theme = themes
                         .resolve(&settings.theme, false)

@@ -38,7 +38,7 @@ pub struct Report {
     /// 没命中首选的例子。
     pub misses: Vec<String>,
 
-    /// 没命中首选的句子按丢在哪一步计数（`qingjian_core::sentence::Loss::kind`）。
+    /// 没命中首选的句子按丢在哪一步计数（`fengling_core::sentence::Loss::kind`）。
     pub losses: BTreeMap<&'static str, usize>,
 }
 

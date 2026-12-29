@@ -9,7 +9,7 @@ use crate::jobs::update_check::version_label;
 /// 整份报告，一行一项。
 pub fn report() -> String {
     let mut lines = vec![
-        format!("qingjian {}", version_label()),
+        format!("fengling {}", version_label()),
         format!("os {} {}", std::env::consts::OS, std::env::consts::ARCH),
     ];
     lines.extend(platform());
@@ -157,7 +157,7 @@ mod tests {
     fn report_names_the_version_and_the_system() {
         let report = report();
         println!("{report}");
-        assert!(report.starts_with(&format!("qingjian {}", env!("CARGO_PKG_VERSION"))));
+        assert!(report.starts_with(&format!("fengling {}", env!("CARGO_PKG_VERSION"))));
         assert!(report.contains(std::env::consts::OS));
     }
 }

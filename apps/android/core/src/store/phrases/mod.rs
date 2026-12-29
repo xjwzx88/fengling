@@ -1,4 +1,4 @@
-//! 常用语面板的读写：列表、分组、增删改、移到最前都走 `qingjian_learning::PhraseBook`。
+//! 常用语面板的读写：列表、分组、增删改、移到最前都走 `fengling_learning::PhraseBook`。
 //! 不要句柄；改了之后壳再调会话的 `reload_phrases`，带输入码的常用语才进候选。
 
 mod page;
@@ -11,7 +11,7 @@ pub use rules::PhraseRules;
 
 use std::path::Path;
 
-use qingjian_learning::{DEFAULT_GROUP, MAX_CODE_CHARS, PhraseBook};
+use fengling_learning::{DEFAULT_GROUP, MAX_CODE_CHARS, PhraseBook};
 
 /// 壳的编辑框按这份规则收文字，与落盘时的裁剪一致。
 pub fn phrase_rules() -> PhraseRules {

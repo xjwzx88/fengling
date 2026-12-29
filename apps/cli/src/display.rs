@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use qingjian_core::{Candidate, Engine, Query};
+use fengling_core::{Candidate, Engine, Query};
 
 /// 查询并打印一段拼音的候选、译文和耗时。返回查询结果供后续上屏用。
 ///
@@ -181,16 +181,16 @@ fn format_candidate(candidate: &Candidate, width: usize) -> String {
         })
         .unwrap_or_default();
     let marker = match candidate.kind {
-        qingjian_core::CandidateKind::Chinese => "",
-        qingjian_core::CandidateKind::English => "[en] ",
-        qingjian_core::CandidateKind::Cloud => "☁ ",
-        qingjian_core::CandidateKind::Shortcut => "[v] ",
-        qingjian_core::CandidateKind::Custom(_) => "[custom] ",
-        qingjian_core::CandidateKind::Sentence => "[句] ",
-        qingjian_core::CandidateKind::Generated => "[生成] ",
-        qingjian_core::CandidateKind::Emoji
-        | qingjian_core::CandidateKind::Kaomoji
-        | qingjian_core::CandidateKind::Symbol => "",
+        fengling_core::CandidateKind::Chinese => "",
+        fengling_core::CandidateKind::English => "[en] ",
+        fengling_core::CandidateKind::Cloud => "☁ ",
+        fengling_core::CandidateKind::Shortcut => "[v] ",
+        fengling_core::CandidateKind::Custom(_) => "[custom] ",
+        fengling_core::CandidateKind::Sentence => "[句] ",
+        fengling_core::CandidateKind::Generated => "[生成] ",
+        fengling_core::CandidateKind::Emoji
+        | fengling_core::CandidateKind::Kaomoji
+        | fengling_core::CandidateKind::Symbol => "",
     };
     format!("{text}{padding}{marker}{annotation}{reading}")
         .trim_end()

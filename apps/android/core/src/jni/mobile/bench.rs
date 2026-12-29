@@ -6,14 +6,14 @@ use std::time::Instant;
 use ::jni::JNIEnv;
 use ::jni::objects::JObject;
 use bamboo_slip::{TouchEvent, TouchPhase};
-use qingjian_mobile::{KeyAction, KeyboardMode, MobileKeyboard, ShellCommand, SurfaceMetrics};
+use fengling_mobile::{KeyAction, KeyboardMode, MobileKeyboard, ShellCommand, SurfaceMetrics};
 
 use super::bitmap::blit_dirty_to_bitmap;
 
 /// 实机基准测试的六句中文整句（与 iOS M1 基准一致，便于横向对比）。
 const SENTENCES: &[&str] = &[
     "jintiantianqizhenbucuo",
-    "qingjianshurufahenhaoyong",
+    "fenglingshurufahenhaoyong",
     "womenyiqiquchihuoguo",
     "nihaoshijie",
     "zhongguorenmin",

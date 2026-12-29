@@ -2,7 +2,7 @@
 
 mod row;
 
-use qingjian_render::{Frame, PreeditStyle, Tone};
+use fengling_render::{Frame, PreeditStyle, Tone};
 
 pub use row::WindowRow;
 

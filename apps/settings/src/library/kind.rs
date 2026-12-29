@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_platform::extra_dictionaries;
+use fengling_platform::extra_dictionaries;
 
 use crate::system::paths;
 

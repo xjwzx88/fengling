@@ -3,8 +3,8 @@
 //! 换算规则与 Server 候选窗的 [`RenderData`](../../../../server/src/ui/candidates/render_data.rs) 一致：
 //! 帧里的「序号怎么标、矩阵空位怎么办」这些展示细节都在这里定，画法只管量尺寸与落笔。
 
-use qingjian_platform::LayoutMode;
-use qingjian_platform::protocol::{Frame, PreeditKind};
+use fengling_platform::LayoutMode;
+use fengling_platform::protocol::{Frame, PreeditKind};
 
 use super::row::{self, Row};
 
@@ -137,9 +137,9 @@ fn window_preedit(frame: &Frame) -> Vec<(String, PreeditKind)> {
 
 #[cfg(test)]
 mod tests {
-    use qingjian_core::{Candidate, CandidateKind, CandidateList};
-    use qingjian_platform::PreeditMode;
-    use qingjian_platform::protocol::{Frame, PreeditKind, PreeditSegment};
+    use fengling_core::{Candidate, CandidateKind, CandidateList};
+    use fengling_platform::PreeditMode;
+    use fengling_platform::protocol::{Frame, PreeditKind, PreeditSegment};
 
     use super::*;
 

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use qingjian_core::InputSource;
+use fengling_core::InputSource;
 
 use super::follow_up::FollowUpTally;
 use super::tally::Tally;

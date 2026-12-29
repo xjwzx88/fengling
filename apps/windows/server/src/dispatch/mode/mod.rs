@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod tests;
 
-use qingjian_platform::protocol::SessionId;
+use fengling_platform::protocol::SessionId;
 
 use super::{Router, RouterConfig};
 

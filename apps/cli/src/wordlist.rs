@@ -1,6 +1,6 @@
 //! `--import-words`：导入只有词、没有拼音的词表，读音按参考词库取。
 //!
-//! 判据与设置页的「导入词库」共用一套（`qingjian_dictionary::import::word_list`）：词表里写明的读音优先，
+//! 判据与设置页的「导入词库」共用一套（`fengling_dictionary::import::word_list`）：词表里写明的读音优先，
 //! 其次整词词条（`建设银行`），再次按词库最长匹配切分（`中华人民共和国`），切不动的单字取词频最高的读音。
 //! 一个词只写一条读音组合；字不在参考词库里的词跳过并列出。参考词库是 `--dict`（缺省随包基础词库）
 //! 加 `--extra-dict`，再加随包的领域词库（`data/generated/dicts/` 里的 `.qj` 与 TSV）。
@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_dictionary::{Dictionary, import};
+use fengling_dictionary::{Dictionary, import};
 
 use crate::args::Args;
 use crate::error::CliError;

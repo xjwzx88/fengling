@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把任务栏单色图标的 SVG 栅格化成 qingjian-mono-{dark,light}.ico（任务栏缺省的单色版，无边框）。
+# 把任务栏单色图标的 SVG 栅格化成 fengling-mono-{dark,light}.ico（任务栏缺省的单色版，无边框）。
 # 与 render-app-icon.sh 同管线与同样的三档字形（16 像素版 / 20–32 小尺寸版 / 48 起）：16–48 存 BMP（老的读取方只认 BMP），64 起存 PNG。
 #   assets/icon/windows/render-app-mono-icon.sh      # 需要 rsvg-convert 与 magick
 set -euo pipefail
@@ -18,7 +18,7 @@ for variant in dark light; do
   for size in 16 20 24 32 48; do
     magick "$TMP/m-$variant-$size.png" "$TMP/m-$variant-$size.ico"
   done
-  python3 -I - "$TMP" "$variant" "$ROOT/apps/windows/tsf/resources/qingjian-mono-$variant.ico" <<'PY'
+  python3 -I - "$TMP" "$variant" "$ROOT/apps/windows/tsf/resources/fengling-mono-$variant.ico" <<'PY'
 import struct, sys
 tmp, variant, out = sys.argv[1], sys.argv[2], sys.argv[3]
 entries = []
@@ -37,4 +37,4 @@ for size, data in entries:
 open(out, "wb").write(header + body)
 PY
 done
-magick identify "$ROOT/apps/windows/tsf/resources/qingjian-mono-dark.ico" "$ROOT/apps/windows/tsf/resources/qingjian-mono-light.ico"
+magick identify "$ROOT/apps/windows/tsf/resources/fengling-mono-dark.ico" "$ROOT/apps/windows/tsf/resources/fengling-mono-light.ico"

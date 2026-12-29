@@ -1,7 +1,7 @@
 //! 中文组句：出候选、选词、上屏、翻页键、直输段、失焦与学习落盘。
 
 use crate::support::*;
-use qingjian_platform::UserDirs;
+use fengling_platform::UserDirs;
 #[test]
 fn typing_pinyin_shows_candidates() {
     let mut router = router();
@@ -253,7 +253,7 @@ fn shift_uppercase_while_composing_commits_raw_first() {
 fn learning_data_persists_to_user_dir() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let user_dir =
-        std::env::temp_dir().join(format!("qingjian-windows-learning-{}", std::process::id()));
+        std::env::temp_dir().join(format!("fengling-windows-learning-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user_dir);
     std::fs::create_dir_all(&user_dir).unwrap();
     let engine = assembly::assemble(&AssemblySpec {
@@ -377,14 +377,14 @@ fn self_drawn_window_gets_input_mode() {
 #[test]
 fn space_on_an_email_address_commits_it_without_the_space() {
     let mut router = router();
-    type_letters(&mut router, "qingjian");
+    type_letters(&mut router, "fengling");
     let (_, _, frame) = press(&mut router, punct('@'));
     assert_eq!(
         candidate_texts(&frame)[..2],
-        ["qingjian@", "qingjian@qq.com"]
+        ["fengling@", "fengling@qq.com"]
     );
     press(&mut router, function_key(0x28));
     let (_, commit, after) = press(&mut router, letter(' '));
-    assert_eq!(commit.as_deref(), Some("qingjian@qq.com"));
+    assert_eq!(commit.as_deref(), Some("fengling@qq.com"));
     assert!(after.is_empty());
 }

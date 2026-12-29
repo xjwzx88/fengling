@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use windows::Win32::UI::TextServices::{ITfLangBarItemSink, TF_LBI_ICON, TF_LBI_STATUS};
 
-use qingjian_platform::SwitchKeys;
+use fengling_platform::SwitchKeys;
 
 use super::icon::taskbar_is_light;
 

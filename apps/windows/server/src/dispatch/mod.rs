@@ -23,15 +23,15 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use qingjian_core::candidate::arrows::Focus;
-use qingjian_core::{Engine, Grid};
-use qingjian_platform::logs::CompositionTrace;
-use qingjian_platform::protocol::{
+use fengling_core::candidate::arrows::Focus;
+use fengling_core::{Engine, Grid};
+use fengling_platform::logs::CompositionTrace;
+use fengling_platform::protocol::{
     CaretEdit, ClientMessage, Frame, IndicatorState, InputSettings, ScreenRect, ServerMessage,
     SessionId,
 };
-use qingjian_platform::{LocalModelConfig, LogLevel, SchemeSlot};
-use qingjian_render::Mode;
+use fengling_platform::{LocalModelConfig, LogLevel, SchemeSlot};
+use fengling_render::Mode;
 
 pub use self::candidates::{
     CandidateMenu, CandidateMouse, CandidateSink, NoopSink, RenderSettings,
@@ -83,7 +83,7 @@ pub struct Router {
     notice: Option<String>,
 
     /// 用户从菜单发起、正在等待的模型译文生成。
-    candidate_translation: Option<(u64, qingjian_core::Candidate)>,
+    candidate_translation: Option<(u64, fengling_core::Candidate)>,
 
     /// 当前高亮候选在布局里的下标（跨页）。
     highlight: usize,
@@ -118,11 +118,11 @@ pub struct Router {
     /// 应用 exe 名（小写）到中英状态；会话断开仍保留，Server 重启后清空。
     app_modes: HashMap<String, bool>,
 
-    /// 当前输入法是不是青简：有 DLL 来取模式就是，切成别的输入法或前台切到无青简窗口后收起。状态条只在这时显示。
+    /// 当前输入法是不是风铃：有 DLL 来取模式就是，切成别的输入法或前台切到无风铃窗口后收起。状态条只在这时显示。
     ime_active: bool,
 
-    /// 来自前台青简 DLL 的活跃消息单调序号（`SyncMode` / `ModeChanged` / `Key` / `Poll` / `Selection`）；
-    /// 与 UI 线程共享，用来在切窗宽限期后无竞态地确认新前台是否还在用青简。
+    /// 来自前台风铃 DLL 的活跃消息单调序号（`SyncMode` / `ModeChanged` / `Key` / `Poll` / `Selection`）；
+    /// 与 UI 线程共享，用来在切窗宽限期后无竞态地确认新前台是否还在用风铃。
     ime_activity_seq: u64,
 
     /// 聚焦会话最近报来的光标矩形；云联想异步到达时按它原地重摆候选窗口。
@@ -153,7 +153,7 @@ pub struct Router {
     applied_model: LocalModelConfig,
 
     /// 当前启用模型的目录文件快照：原地更新或补齐模型文件时自动热重载。
-    applied_model_stamp: qingjian_platform::ModelFilesStamp,
+    applied_model_stamp: fengling_platform::ModelFilesStamp,
 
     /// DLL 报来的聚焦会话光标前文：云联想按它带 `before` 上下文。TSF 只读光标前文，
     /// `after` 恒为空；组句结束 / 焦点切换即作废（新的组句 DLL 会再送）。

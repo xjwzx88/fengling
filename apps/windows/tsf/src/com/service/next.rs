@@ -1,6 +1,6 @@
 //! 按键转发给 Server 之后要做的事：Server 交互在引擎借用里做完，放掉借用再按这个枚举走编辑会话。
 
-use qingjian_platform::protocol::CaretEdit;
+use fengling_platform::protocol::CaretEdit;
 
 /// 一次按键转发给 Server 后、放掉引擎借用要做的事。
 pub(super) enum Next {

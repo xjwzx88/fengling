@@ -8,7 +8,7 @@
 # 已有同名发行版就改成 GitHub 现在的样子，重复跑没有副作用。
 set -euo pipefail
 
-REPO="qingjian-team/qingjian"
+REPO="fengling-team/fengling"
 API="https://gitee.com/api/v5/repos/$REPO"
 
 : "${GITEE_TOKEN:?要设 GITEE_TOKEN}"

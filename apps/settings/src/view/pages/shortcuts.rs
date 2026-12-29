@@ -6,8 +6,8 @@ use bamboo_slip::{
     Branch, Button, Checkbox, KeyRecorder, RenderError, SettingRow, Ui, Visual, group, paragraph,
     section_title,
 };
-use qingjian_core::ModeKeys;
-use qingjian_platform::{HighlightKeys, KeyCombo, PAGE_KEY_OPTIONS};
+use fengling_core::ModeKeys;
+use fengling_platform::{HighlightKeys, KeyCombo, PAGE_KEY_OPTIONS};
 
 use crate::i18n::{tr, tr_args};
 use crate::message::Message;

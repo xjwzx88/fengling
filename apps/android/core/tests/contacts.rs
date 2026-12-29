@@ -1,14 +1,14 @@
 //! 通讯录：名字候选带人头标记，上屏后接着给电话、邮箱，光标前不再是这个名字就收起。
 use std::path::Path;
 
-use qingjian_android::Session;
-use qingjian_core::{Contact, Engine};
-use qingjian_dictionary::Dictionary;
+use fengling_android::Session;
+use fengling_core::{Contact, Engine};
+use fengling_dictionary::Dictionary;
 
 fn session(details: bool) -> Session {
     let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/sample");
     let engine = Engine::new(Dictionary::from_path(sample.join("dict.tsv")).unwrap());
-    let user_dir = std::env::temp_dir().join(format!("qingjian-contacts-{}", std::process::id()));
+    let user_dir = std::env::temp_dir().join(format!("fengling-contacts-{}", std::process::id()));
     let mut session = Session::new(engine, sample, user_dir);
     let contacts = [Contact {
         name: "曾小贤".into(),
@@ -18,7 +18,7 @@ fn session(details: bool) -> Session {
     session
 }
 
-fn type_keys(session: &mut Session, keys: &str) -> qingjian_android::Frame {
+fn type_keys(session: &mut Session, keys: &str) -> fengling_android::Frame {
     let mut frame = None;
     for c in keys.chars() {
         frame = Some(session.push(c));
@@ -27,7 +27,7 @@ fn type_keys(session: &mut Session, keys: &str) -> qingjian_android::Frame {
 }
 
 /// 打 zengxiaoxian 选上 曾小贤，返回上屏那一帧。
-fn commit_name(session: &mut Session) -> qingjian_android::Frame {
+fn commit_name(session: &mut Session) -> fengling_android::Frame {
     let frame = type_keys(session, "zengxiaoxian");
     let index = frame
         .candidates

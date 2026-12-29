@@ -9,7 +9,7 @@ description: "Typing whole sentences, abbreviated pinyin with initials only, cor
 There's no mode to switch: type a whole sentence and then commit it. The first candidate for `jintiantianqihenhao` is 今天天气很好.
 When you reach the last character of a sentence, typing just its initial is enough to get the whole sentence early: the first candidate for `youdiandongx` is 有点东西, the same as for the full `youdiandongxi`.
 
-When the top few candidates for a long sentence look alike, the characters in a candidate that differ from the first one are shown in another color (for `shixianyibianshuruzhongwenzhengju`, 政局 is marked in the second candidate 实现一边输入中文政局), so you can see the difference at a glance. Only when the first candidate has four or more characters and the two have the same length; shown on macOS, Windows and Android with the Qingjian renderer, in the theme's color, see [Custom themes](../advanced/custom-themes.md).
+When the top few candidates for a long sentence look alike, the characters in a candidate that differ from the first one are shown in another color (for `shixianyibianshuruzhongwenzhengju`, 政局 is marked in the second candidate 实现一边输入中文政局), so you can see the difference at a glance. Only when the first candidate has four or more characters and the two have the same length; shown on macOS, Windows and Android with the Fengling renderer, in the theme's color, see [Custom themes](../advanced/custom-themes.md).
 
 When you pick a stretch of pinyin in several steps, the words picked first stay in the input box and the whole stretch is committed together once it's done; see [Picked the wrong word](../getting-started/first-input.md#Picked-the-wrong-word).
 
@@ -53,16 +53,16 @@ There's no correction with double pinyin or Wubi: a wrong key in double pinyin c
 
 ## Common misreadings
 
-When you type a word by a common misreading, Qingjian still offers it and marks the correct pronunciation right after the misread character:
+When you type a word by a common misreading, Fengling still offers it and marks the correct pronunciation right after the misread character:
 
 - `tengman` gives 藤蔓(wàn), `dafubianbian` gives 大腹便(pián)便(pián), and `yiqiuzhihao` or `yiqiuzhiluo` gives 一丘之貉(hé).
 - Only the word itself is committed (藤蔓). The pronunciation in brackets is just a hint.
-- These candidates come after common words that match what you typed: for `bisai`, 比赛 stays first, followed by 鼻塞(sè) and 闭塞(sè). Picking one doesn't teach Qingjian the misreading.
+- These candidates come after common words that match what you typed: for `bisai`, 比赛 stays first, followed by 鼻塞(sè) and 闭塞(sè). Picking one doesn't teach Fengling the misreading.
 - It works with full pinyin, double pinyin, and the nine-key and 14-key keyboards on phones. To turn it off, use 常见错音容错 (Common misreading tolerance) under 设置 → 输入 → 纠错 (Settings → Input → Correction), or set `[general] misreading_correction = false`.
 
 ## Local sentence model
 
-Qingjian bundles its own trigram language model, **Hanzhang Zhangju**, for whole-sentence typing out of the box — fastest, zero extra download, and no extra memory. For higher sentence and context accuracy, you can download an optional local neural model under the experimental features below: **Zhiyi** (Feather / Flash / Pumpkin) or **Hanzhang Tongbian**. All models run completely offline on your local CPU (no GPU or separate runtime required): no network, nothing sent anywhere. The Linux version also bundles Tongbian so you can turn on 本地整句模型 (Local sentence model) under 设置 → 候选 (Settings → Candidates) directly, or download Zhiyi and update Tongbian under 设置 → 实验功能 (Settings → Experimental features).
+Fengling bundles its own trigram language model, **Hanzhang Zhangju**, for whole-sentence typing out of the box — fastest, zero extra download, and no extra memory. For higher sentence and context accuracy, you can download an optional local neural model under the experimental features below: **Zhiyi** (Feather / Flash / Pumpkin) or **Hanzhang Tongbian**. All models run completely offline on your local CPU (no GPU or separate runtime required): no network, nothing sent anywhere. The Linux version also bundles Tongbian so you can turn on 本地整句模型 (Local sentence model) under 设置 → 候选 (Settings → Candidates) directly, or download Zhiyi and update Tongbian under 设置 → 实验功能 (Settings → Experimental features).
 
 - While typing or right after a brief pause, the sentence candidate is updated with the model's choice; while the model is still computing, the bundled dictionary sentence is shown immediately without blocking keystrokes.
 - For long input (from about six characters), the sentence Tongbian generates is ranked alongside dictionary sentences. For short input, when the last syllable isn't finished yet, or when a typo was corrected, the dictionary's sentence comes first and Tongbian's follows. It also fills in a sentence when you mix Chinese and English or the dictionary can't build a full one.
@@ -85,7 +85,7 @@ On macOS, Windows and Linux, 设置 → 实验功能 (Settings → Experimental 
   - **Zhiyi Flash** (~167 MB download): balanced speed and accuracy for 16 GB+ machines.
   - **Zhiyi Pumpkin** (~194 MB download): highest top-1 sentence accuracy with long context for well-spec'd machines.
   - While Zhiyi is on you can also pick a performance mode: 省电 (Power saver), 均衡 (Balanced) or 准确 (Accurate) — on macOS, 自动 (Auto) switches automatically between Accurate on AC power, Balanced on battery, and Power saver in Low Power Mode.
-- **Hanzhang Tongbian (~40 MB download) · P2C direct generation**: trained by Qingjian as an end-to-end pinyin-to-Chinese (P2C) model. Its key difference from Zhiyi is that it **does not rely on dictionary word segmentation** — it generates whole sentences directly from pinyin and preceding context, then ranks them jointly with dictionary paths. This makes it particularly strong when dictionary segmentation breaks down (**out-of-vocabulary terms, mixed Chinese–English clauses, and typos**), using about 50–90 MB of extra RAM.
+- **Hanzhang Tongbian (~40 MB download) · P2C direct generation**: trained by Fengling as an end-to-end pinyin-to-Chinese (P2C) model. Its key difference from Zhiyi is that it **does not rely on dictionary word segmentation** — it generates whole sentences directly from pinyin and preceding context, then ranks them jointly with dictionary paths. This makes it particularly strong when dictionary segmentation breaks down (**out-of-vocabulary terms, mixed Chinese–English clauses, and typos**), using about 50–90 MB of extra RAM.
 
 #### Choosing between Zhiyi and Hanzhang Tongbian
 

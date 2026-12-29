@@ -1,4 +1,4 @@
-//! 后台下载：「实验功能」的模型与「词库」页的词库都走 `qingjian_download`，要下什么由两个仓库的清单定（见 `model_index`、`qingjian_download::dicts`）。
+//! 后台下载：「实验功能」的模型与「词库」页的词库都走 `fengling_download`，要下什么由两个仓库的清单定（见 `model_index`、`fengling_download::dicts`）。
 //! 这里是设置程序这一头：装到哪、清单缓存在哪、怎么叫醒窗口、出错时按界面语言怎么说。
 //! 关掉设置窗口下载也就停了（排着的也丢掉），下次从头下。
 
@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bamboo_slip::Waker;
-use qingjian_download::{DownloadError, Notify};
+use fengling_download::{DownloadError, Notify};
 
 use crate::i18n::{tr, tr_args};
 

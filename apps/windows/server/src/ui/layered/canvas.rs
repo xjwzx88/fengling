@@ -73,7 +73,7 @@ impl Canvas {
         }
     }
 
-    /// 像素（BGRA，top-down），不做 `GdiFlush`：供青简渲染器纯 CPU 写入路径使用（从未在此 DC 上调用过 GDI 绘制）。
+    /// 像素（BGRA，top-down），不做 `GdiFlush`：供风铃渲染器纯 CPU 写入路径使用（从未在此 DC 上调用过 GDI 绘制）。
     pub(super) fn pixels_direct(&mut self) -> &mut [u8] {
         // SAFETY: 同 [`Self::pixels`]，且调用方未向该 DC 排队 GDI 绘图命令。
         unsafe {

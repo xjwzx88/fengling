@@ -115,7 +115,7 @@ fn status_bar_stays_hidden_when_disabled() {
 
 #[test]
 fn indicator_menu_toggles_status_bar() {
-    use qingjian_platform::protocol::IndicatorCommand;
+    use fengling_platform::protocol::IndicatorCommand;
 
     let mut router = router();
     let recorder = RecordingStatus::default();
@@ -140,8 +140,8 @@ fn indicator_menu_toggles_status_bar() {
 fn indicator_show_menu_delivers_state_and_set_mode_updates_global_mode() {
     use std::sync::{Arc, Mutex};
 
-    use qingjian_platform::protocol::IndicatorCommand;
-    use qingjian_windows_server::dispatch::{IndicatorMenu, StatusSink, StatusView};
+    use fengling_platform::protocol::IndicatorCommand;
+    use fengling_windows_server::dispatch::{IndicatorMenu, StatusSink, StatusView};
 
     struct CapturingSink(Arc<Mutex<Vec<IndicatorMenu>>>);
 
@@ -223,7 +223,7 @@ fn mode_is_shared_by_every_app() {
     assert_eq!(synced_mode(&mut router, other_app), Some(true));
     assert_eq!(synced_mode(&mut router, SessionId(3)), Some(true));
 
-    // 切成别的输入法收起状态条；再有应用来取模式（又切回青简）就重新显示，模式照旧。
+    // 切成别的输入法收起状态条；再有应用来取模式（又切回风铃）就重新显示，模式照旧。
     router.handle(ClientMessage::ImeSwitched { session: SESSION });
     assert_eq!(recorder.calls().last(), Some(&None));
     assert_eq!(synced_mode(&mut router, other_app), Some(true));
@@ -270,7 +270,7 @@ fn foreground_inactive_hides_status_unless_new_activity_arrived() {
     let recorder = ActivityStatus::default();
     router.set_status_sink(Box::new(recorder.clone()));
 
-    // 应用 A 激活青简后退出：CloseSession 不推进活跃序号
+    // 应用 A 激活风铃后退出：CloseSession 不推进活跃序号
     router.handle(ClientMessage::ModeChanged {
         session: SESSION,
         english: false,
@@ -280,7 +280,7 @@ fn foreground_inactive_hides_status_unless_new_activity_arrived() {
     router.handle(ClientMessage::CloseSession { session: SESSION });
     assert_eq!(recorder.seq.load(Ordering::Acquire), seq_after_mode);
 
-    // 切到应用 B（也有青简）并收到 SyncMode：活跃序号推进，旧快照的 ForegroundInactive 不应误收
+    // 切到应用 B（也有风铃）并收到 SyncMode：活跃序号推进，旧快照的 ForegroundInactive 不应误收
     assert_eq!(synced_mode(&mut router, SessionId(2)), Some(false));
     let seq_after_sync = recorder.seq.load(Ordering::Acquire);
     assert!(seq_after_sync > seq_after_mode);
@@ -289,13 +289,13 @@ fn foreground_inactive_hides_status_unless_new_activity_arrived() {
     });
     assert_eq!(recorder.inner.calls(), vec![Some("中".to_owned())]);
 
-    // 切到未加载青简的窗口（或退出全屏游戏落到桌面）：宽限期无新活跃，序号匹配即收起状态条
+    // 切到未加载风铃的窗口（或退出全屏游戏落到桌面）：宽限期无新活跃，序号匹配即收起状态条
     router.handle_status_event(StatusEvent::ForegroundInactive {
         observed_activity: seq_after_sync,
     });
     assert_eq!(recorder.inner.calls(), vec![Some("中".to_owned()), None]);
 
-    // 之后再次切回青简窗口，SyncMode 立即恢复显示
+    // 之后再次切回风铃窗口，SyncMode 立即恢复显示
     assert_eq!(synced_mode(&mut router, SessionId(3)), Some(false));
     assert_eq!(
         recorder.inner.calls(),

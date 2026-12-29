@@ -1,4 +1,4 @@
-//! 青简 CLI：Phase 1 的测试工具。
+//! 风铃 CLI：Phase 1 的测试工具。
 //!
 //! 输入拼音，打印候选（词性 + 译文）和各阶段耗时；输入序号上屏并记入用户词频。
 //! 不依赖任何平台 API，是 Core 的第一个「壳」。
@@ -27,11 +27,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use clap::Parser;
-use qingjian_core::{EmojiTable, Engine, FuzzyRules, Language, ShuangpinLayout};
-use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY, WordList};
-use qingjian_learning::FrequencyLearner;
-use qingjian_lm::{LanguageModelFiles, TrigramModel};
-use qingjian_platform::{Config, Scheme, shuangpin_schemes};
+use fengling_core::{EmojiTable, Engine, FuzzyRules, Language, ShuangpinLayout};
+use fengling_dictionary::{Dictionary, GENERAL_DICTIONARY, WordList};
+use fengling_learning::FrequencyLearner;
+use fengling_lm::{LanguageModelFiles, TrigramModel};
+use fengling_platform::{Config, Scheme, shuangpin_schemes};
 
 use crate::args::Args;
 use crate::error::CliError;
@@ -143,7 +143,7 @@ fn run() -> Result<(), CliError> {
         // 出图走输入法的查询路径：知意与 macOS 壳一样接在引擎的选词重排上（回放与评测另用 `zhiyi::Reranker`）
         if let Some(dir) = &args.zhiyi {
             let started = Instant::now();
-            let scorer = qingjian_neural::zhiyi::ChoiceScorer::load(dir)?;
+            let scorer = fengling_neural::zhiyi::ChoiceScorer::load(dir)?;
             engine.set_choice_model(Some(Arc::new(scorer)));
             engine.set_choice_tier(args.zhiyi_tier.choice_tier());
             tracing::info!(
@@ -155,9 +155,9 @@ fn run() -> Result<(), CliError> {
         let options = shot::Options {
             out,
             layout: if args.png_layout == "horizontal" {
-                qingjian_render::Layout::Horizontal
+                fengling_render::Layout::Horizontal
             } else {
-                qingjian_render::Layout::Vertical
+                fengling_render::Layout::Vertical
             },
             dark: args.png_dark,
             theme: args.png_theme.as_deref(),
@@ -300,17 +300,17 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     }
     if let Some(dir) = &args.neural {
         let started = Instant::now();
-        let scorer = qingjian_neural::CharScorer::load(dir)?;
+        let scorer = fengling_neural::CharScorer::load(dir)?;
         // 与产品端一致：字表里有 <sep> 的是 P2C 模型，按按键打分；没有的是字级模型，按前文打分
         let p2c = scorer.vocab().sep().is_some();
-        let scorer: Box<dyn qingjian_core::sentence::SentenceScorer> = if p2c {
-            Box::new(qingjian_neural::P2cScorer(scorer))
+        let scorer: Box<dyn fengling_core::sentence::SentenceScorer> = if p2c {
+            Box::new(fengling_neural::P2cScorer(scorer))
         } else {
             Box::new(scorer)
         };
         tracing::info!(
             load_ms = started.elapsed().as_millis(),
-            weight = args.neural_weight.unwrap_or(qingjian_core::NEURAL_WEIGHT),
+            weight = args.neural_weight.unwrap_or(fengling_core::NEURAL_WEIGHT),
             kind = if p2c { "P2C" } else { "char" },
             "neural rescoring enabled"
         );
@@ -332,7 +332,7 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     }
     if let Some(dir) = &args.zhiyi_model {
         let started = Instant::now();
-        let scorer = qingjian_neural::zhiyi::ChoiceScorer::load(dir)?;
+        let scorer = fengling_neural::zhiyi::ChoiceScorer::load(dir)?;
         engine.set_choice_model(Some(Arc::new(scorer)));
         engine.set_choice_tier(args.zhiyi_tier.choice_tier());
         tracing::info!(
@@ -370,9 +370,9 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
         engine = engine.with_language_model(Box::new(model));
     }
     if let Some(path) = &args.eval_p2c {
-        let scorer = qingjian_neural::CharScorer::load(path)?;
+        let scorer = fengling_neural::CharScorer::load(path)?;
         if scorer.vocab().sep().is_none() {
-            return Err(qingjian_neural::NeuralError::Corrupt(
+            return Err(fengling_neural::NeuralError::Corrupt(
                 "Hanzhang Tongbian model requires a <sep> token in its vocabulary",
             )
             .into());
@@ -441,7 +441,7 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
     );
     engine.set_nine_key(args.nine_key || args.fourteen_key);
     if args.fourteen_key {
-        engine.set_keypad(qingjian_core::nine_key::Keypad::Fourteen);
+        engine.set_keypad(fengling_core::nine_key::Keypad::Fourteen);
     }
     Ok(engine)
 }

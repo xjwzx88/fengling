@@ -1,6 +1,6 @@
 //! 双拼键盘上一个键印的声韵母。
 
-use qingjian_core::ShuangpinScheme;
+use fengling_core::ShuangpinScheme;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]

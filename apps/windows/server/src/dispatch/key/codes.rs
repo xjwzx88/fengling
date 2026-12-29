@@ -1,7 +1,7 @@
 //! 按键分派用的虚拟键码与字符解析。
 
-use qingjian_platform::MAX_PAGE_SIZE;
-use qingjian_platform::protocol::KeyEvent;
+use fengling_platform::MAX_PAGE_SIZE;
+use fengling_platform::protocol::KeyEvent;
 
 use crate::dispatch::Router;
 

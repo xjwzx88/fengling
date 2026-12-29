@@ -1,6 +1,6 @@
-//! 把数据源转换成青简的 TSV 格式，或打包成 `.qj`。
+//! 把数据源转换成风铃的 TSV 格式，或打包成 `.qj`。
 //!
-//! - `lexicon`：青简基础词库，「输入法字词库_分类整理版」数据包（规范字 / 常用词 / THUOCL 领域词）+ Unihan 读音 + LLM 多音字标注 → `dict.tsv`
+//! - `lexicon`：风铃基础词库，「输入法字词库_分类整理版」数据包（规范字 / 常用词 / THUOCL 领域词）+ Unihan 读音 + LLM 多音字标注 → `dict.tsv`
 //! - `tones`：通用词表的数字声调 → 单字声调表 `tones.tsv`（编进 Core，注音按敲的声调排序）
 //! - `chaizi`：開放詞典網拆字字典（CC BY 3.0）+ 词库读音 → 拆字表 `chaizi.tsv`（词库仓库 `official/chars/chaizi`，问字模式按部件读音找字）
 //! - `cedict`：CC-CEDICT（CC BY-SA 4.0）→ `glossary-en.tsv`（释义表的备用来源，现在用 gloss-gen 的 LLM 表）
@@ -90,7 +90,7 @@ fn run() -> Result<(), ConvertError> {
                     .flatten()
                     .collect()
             };
-            let hint = "symlink the Qingjian lexicon delivery as data/lexicon (or pass --general / --cleaned), or pass --no-general";
+            let hint = "symlink the Fengling lexicon delivery as data/lexicon (or pass --general / --cleaned), or pass --no-general";
             let general = included(general, no_general, hint)?;
             let cleaned = included(cleaned, no_general, hint)?;
             lexicon::convert(
@@ -206,14 +206,14 @@ fn run() -> Result<(), ConvertError> {
             &input,
             output.as_deref(),
             &language,
-            qingjian_format::Metadata {
+            fengling_format::Metadata {
                 name,
                 license,
                 attribution,
                 source,
                 version: data_version,
                 description,
-                ..qingjian_format::Metadata::default()
+                ..fengling_format::Metadata::default()
             },
             &args.out_dir,
         ),

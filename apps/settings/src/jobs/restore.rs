@@ -4,11 +4,11 @@
 
 use std::path::PathBuf;
 
-use qingjian_dictionary::GENERAL_DICTIONARY;
-use qingjian_platform::Config;
+use fengling_dictionary::GENERAL_DICTIONARY;
+use fengling_platform::Config;
 
 use crate::library::Library;
-use qingjian_download::dicts::DictEntry;
+use fengling_download::dicts::DictEntry;
 
 #[derive(Debug, Default)]
 pub struct Restore {

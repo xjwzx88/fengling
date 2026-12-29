@@ -1,14 +1,14 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""生成符号面板的数据：`catalog.tsv`（分组\\t分类\\t条目\\t名字）与 `keywords.tsv`（词\\t条目），编进 qingjian-core。
+"""生成符号面板的数据：`catalog.tsv`（分组\\t分类\\t条目\\t名字）与 `keywords.tsv`（词\\t条目），编进 fengling-core。
 
 用法：
   uv run tools/corpus/symbol_panel.py \\
     --symbols <字词库>/07_常用符号库 --emoji-list <字词库>/08_常用Emoji与颜文字/00_表情总表.tsv \\
     --kana <字词库>/06_日文字词库/01_假名字库 \\
     --cldr <cldr>/common/annotations/zh.xml --cldr-derived <cldr>/common/annotationsDerived/zh.xml \\
-    --emoji-test emoji-test.txt -o crates/qingjian-core/data/panel
+    --emoji-test emoji-test.txt -o crates/fengling-core/data/panel
 
 符号按维护者整理的符号库分类（Unicode 字符）；emoji 按 Unicode emoji-test.txt 的官方分组，只收完全限定、不带肤色、
 版本不超过 --max-emoji-version 的（再新的旧系统显示不出来）；名字与检索词取 CLDR 中文 annotations（Unicode License v3）。

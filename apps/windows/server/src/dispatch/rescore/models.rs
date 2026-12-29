@@ -1,8 +1,8 @@
-//! 去哪找本地模型：设置里下载的在 `%LOCALAPPDATA%\Qingjian\downloads\models`，随包的在安装目录。每次加载时现找，下载完不用重启。
+//! 去哪找本地模型：设置里下载的在 `%LOCALAPPDATA%\Fengling\downloads\models`，随包的在安装目录。每次加载时现找，下载完不用重启。
 
 use std::path::{Path, PathBuf};
 
-use qingjian_platform::{LocalModel, LocalModelConfig, ModelFilesStamp, model_dir_stamp};
+use fengling_platform::{LocalModel, LocalModelConfig, ModelFilesStamp, model_dir_stamp};
 
 /// 下载的模型目录与随包根。
 #[derive(Debug, Clone, Default)]
@@ -78,7 +78,7 @@ pub fn find_model(downloaded: Option<&Path>, bundled_root: &Path) -> Option<Path
     candidates
         .into_iter()
         .flatten()
-        .find_map(|dir| qingjian_neural::find_model(&dir))
+        .find_map(|dir| fengling_neural::find_model(&dir))
 }
 
 #[cfg(test)]
@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn resolves_safetensors_and_ignores_legacy_onnx() {
         let root =
-            std::env::temp_dir().join(format!("qingjian-win-models-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-win-models-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let downloaded = root.join("models");
         let bundled = root.join("bundled");

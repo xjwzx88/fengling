@@ -1,5 +1,5 @@
 //! 单字声调表：从通用词表（`wei4'shen2'me` 这种带数字声调的读音）逐字收「音节 + 声调」，
-//! 写成 `字\tma1 ma5 …`，编进 Core 给注音按敲的声调排序（`qingjian_core::zhuyin::tone`）。
+//! 写成 `字\tma1 ma5 …`，编进 Core 给注音按敲的声调排序（`fengling_core::zhuyin::tone`）。
 //!
 //! 词库本身不带声调（`lexicon` 把声调去掉了），所以单独出这张表；轻声记 5，同一个字的读音按首次出现的顺序。
 
@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
-use qingjian_core::parser::is_syllable;
+use fengling_core::parser::is_syllable;
 
 use super::tone::strip_tone;
 use crate::error::ConvertError;
@@ -43,7 +43,7 @@ pub fn convert(words: &Path, output: &Path) -> Result<usize, ConvertError> {
     let mut out = BufWriter::new(std::fs::File::create(output)?);
     writeln!(
         out,
-        "# 单字声调表，由 qingjian-dict-convert tones 从词库仓库 upstream/02_common 的通用词表生成。字\t带调音节（轻声记 5）"
+        "# 单字声调表，由 fengling-dict-convert tones 从词库仓库 upstream/02_common 的通用词表生成。字\t带调音节（轻声记 5）"
     )?;
     for ch in &order {
         writeln!(out, "{ch}\t{}", readings[ch].join(" "))?;
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn collects_readings_per_character() {
-        let dir = std::env::temp_dir().join("qingjian-char-tones-test");
+        let dir = std::env::temp_dir().join("fengling-char-tones-test");
         std::fs::create_dir_all(&dir).unwrap();
         let words = dir.join("words.tsv");
         let output = dir.join("tones.tsv");

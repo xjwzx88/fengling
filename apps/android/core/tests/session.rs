@@ -1,10 +1,10 @@
 //! 会话层端到端：样例词库上走一遍 敲键 → 选词 → 上屏。
 use std::path::Path;
 
-use qingjian_android::{Frame, InputOptions, Session};
-use qingjian_core::Engine;
-use qingjian_core::nine_key::Keypad;
-use qingjian_dictionary::Dictionary;
+use fengling_android::{Frame, InputOptions, Session};
+use fengling_core::Engine;
+use fengling_core::nine_key::Keypad;
+use fengling_dictionary::Dictionary;
 
 fn sample(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -14,7 +14,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 fn session() -> Session {
     let engine = Engine::new(Dictionary::from_path(sample("dict.tsv")).unwrap());
-    let user_dir = std::env::temp_dir().join(format!("qingjian-session-{}", std::process::id()));
+    let user_dir = std::env::temp_dir().join(format!("fengling-session-{}", std::process::id()));
     Session::new(engine, sample(""), user_dir)
 }
 

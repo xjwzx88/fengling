@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use bamboo_slip::tiny_skia::{FilterQuality, PixmapPaint, Transform};
-use qingjian_render::Pixmap;
+use fengling_render::Pixmap;
 
 /// 等比缩小；本来就放得下的原样返回，不放大。
 pub(super) fn fit(pixmap: &Arc<Pixmap>, (width, height): (f32, f32)) -> Arc<Pixmap> {

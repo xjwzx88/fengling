@@ -11,7 +11,7 @@ use bamboo_slip::{
     App, Edit, Event, FontLibrary, Interaction, KeyCode, KeyPress, Modifiers, TextInput,
     TextPainter, Ui,
 };
-use qingjian_platform::{Config, KeyCombo};
+use fengling_platform::{Config, KeyCombo};
 
 use crate::message::{FieldId, Message, Popup};
 use crate::page_id::PageId;
@@ -173,7 +173,7 @@ fn read(path: &Path) -> toml::Table {
 fn same(a: &toml::Value, b: &toml::Value) -> bool {
     match (a, b) {
         (toml::Value::String(x), toml::Value::String(y)) if x != y => {
-            matches!((x.parse::<qingjian_platform::Modifiers>(), y.parse::<qingjian_platform::Modifiers>()), (Ok(p), Ok(q)) if p == q)
+            matches!((x.parse::<fengling_platform::Modifiers>(), y.parse::<fengling_platform::Modifiers>()), (Ok(p), Ok(q)) if p == q)
                 || matches!((x.parse::<KeyCombo>(), y.parse::<KeyCombo>()), (Ok(p), Ok(q)) if p == q)
         }
         (toml::Value::Integer(i), toml::Value::Float(f))
@@ -185,7 +185,7 @@ fn same(a: &toml::Value, b: &toml::Value) -> bool {
 
 #[test]
 fn every_key_the_settings_app_writes_is_read_by_the_ime() {
-    let dir = std::env::temp_dir().join(format!("qingjian-settings-keys-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-settings-keys-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.toml");
     let _ = std::fs::remove_file(&path);
@@ -251,7 +251,7 @@ fn every_key_the_settings_app_writes_is_read_by_the_ime() {
 #[cfg(windows)]
 #[test]
 fn clipboard_process_reads_the_same_keys() {
-    use qingjian_clipboard::{ClipSettings, Edge, Hotkey};
+    use fengling_clipboard::{ClipSettings, Edge, Hotkey};
 
     let mut config = Config::default();
     let text = toml::to_string(&config).unwrap();
@@ -262,7 +262,7 @@ fn clipboard_process_reads_the_same_keys() {
     config.clipboard.sync_neon = false;
     config.clipboard.device_name = "坚强的高松灯".to_owned();
     config.clipboard.history_limit = 500;
-    config.clipboard.edge = qingjian_platform::ClipboardEdge::Right;
+    config.clipboard.edge = fengling_platform::ClipboardEdge::Right;
     config.clipboard.excluded_apps = vec!["Secret".to_owned()];
     config.shortcut.clipboard = "control+shift+k".parse().unwrap();
     let settings = ClipSettings::parse(&toml::to_string(&config).unwrap()).unwrap();

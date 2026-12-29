@@ -1,6 +1,6 @@
-//! tracing 接到 logcat（标签 `qingjian`），并按天写进 `files/logs/`（留 [`KEEP_DAYS`] 天），设置里「打包日志」交的就是它；
+//! tracing 接到 logcat（标签 `fengling`），并按天写进 `files/logs/`（留 [`KEEP_DAYS`] 天），设置里「打包日志」交的就是它；
 //! panic 也记一条（安卓上 stderr 看不到）。文件缺省只记 info 及以上，开了详细日志才记 debug（会带上打的字）。
-//! Kotlin 的日志与没接住的异常经 [`Java_app_qingjian_inputmethod_core_Native_log`] 写进同一份文件。
+//! Kotlin 的日志与没接住的异常经 [`Java_app_fengling_inputmethod_core_Native_log`] 写进同一份文件。
 //! 非 Android 目标（本机测试）什么都不做。
 
 use ::jni::JNIEnv;
@@ -31,7 +31,7 @@ pub fn init(log_dir: Option<&std::path::Path>) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // jni crate 每次调用都打 trace，只留 debug 及以上
-        let logcat = tracing_android::layer("qingjian")
+        let logcat = tracing_android::layer("fengling")
             .ok()
             .map(|layer| layer.with_filter(LevelFilter::DEBUG));
         let file = log_dir.and_then(|dir| {
@@ -78,7 +78,7 @@ pub fn init(_log_dir: Option<&std::path::Path>) {}
 
 /// 应用一起来就调：日志写进 `log_dir`。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_initLogging<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_initLogging<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     log_dir: JString<'local>,
@@ -93,7 +93,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_initLogging<'lo
 /// 详细日志开关：开着文件也记 debug。
 #[unsafe(no_mangle)]
 #[cfg_attr(not(target_os = "android"), allow(unused_variables))]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setVerboseLog<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setVerboseLog<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     on: jboolean,
@@ -104,7 +104,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setVerboseLog<'
 
 /// Kotlin 侧的一条日志：`level` 0 错误、1 警告、2 信息、其余调试。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_log<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_log<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     level: jint,

@@ -1,13 +1,13 @@
 //! 按消息类型分派：会话开关、按键、轮询、失焦上屏、选区 / 光标矩形 / 中英模式的通知。
 
-use qingjian_platform::protocol::{
+use fengling_platform::protocol::{
     CandidateHit, ClientMessage, Frame, KeyEvent, KeyOutcome, PROTOCOL_VERSION,
     SESSION_OPENED_SINCE, ServerMessage, SessionId,
 };
 
 use std::time::Instant;
 
-use qingjian_platform::logs::SLOW_MESSAGE;
+use fengling_platform::logs::SLOW_MESSAGE;
 
 use super::Router;
 use super::key::{ESCAPE, Effect};
@@ -229,12 +229,12 @@ impl Router {
 }
 
 /// 协议里的点击目标换成渲染器的目标：两边值一一对应，选中后走同一条 `handle_click`。
-fn hit_target(hit: CandidateHit) -> qingjian_render::HitTarget {
+fn hit_target(hit: CandidateHit) -> fengling_render::HitTarget {
     match hit {
-        CandidateHit::Candidate(offset) => qingjian_render::HitTarget::Candidate(offset),
+        CandidateHit::Candidate(offset) => fengling_render::HitTarget::Candidate(offset),
         CandidateHit::Translation { candidate, sense } => {
-            qingjian_render::HitTarget::Translation { candidate, sense }
+            fengling_render::HitTarget::Translation { candidate, sense }
         }
-        CandidateHit::Page(step) => qingjian_render::HitTarget::Page(step),
+        CandidateHit::Page(step) => fengling_render::HitTarget::Page(step),
     }
 }

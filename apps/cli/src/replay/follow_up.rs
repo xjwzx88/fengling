@@ -24,7 +24,7 @@ pub struct FollowUpTally {
 
 impl FollowUpTally {
     /// 在 `next` 上屏之前调。联想词是 `next` 的开头就算命中：点它之后接着点或接着打都省了键。
-    pub fn note(&mut self, engine: &qingjian_core::Engine, next: &str) {
+    pub fn note(&mut self, engine: &fengling_core::Engine, next: &str) {
         if !engine.has_follow_up_context() {
             return;
         }

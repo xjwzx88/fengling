@@ -3,10 +3,10 @@
 
 mod sink;
 
-use qingjian_platform::glyph_locale::TypedText;
-use qingjian_platform::input_indicator::input_indicator;
-use qingjian_platform::protocol::{Frame, ScreenRect, SessionId};
-use qingjian_render::Mode;
+use fengling_platform::glyph_locale::TypedText;
+use fengling_platform::input_indicator::input_indicator;
+use fengling_platform::protocol::{Frame, ScreenRect, SessionId};
+use fengling_render::Mode;
 
 pub use self::sink::{CandidateMenu, CandidateMouse, CandidateSink, NoopSink, RenderSettings};
 use super::Router;

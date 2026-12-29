@@ -3,8 +3,8 @@
 //! 赶在轮询前又敲了键就接在那次按键结果前面。只对 v8 起的 DLL 收点击，更老的读不到 `commit`。
 //! 翻页（箭头、滚轮）不上屏，不挑 DLL 版本。
 
-use qingjian_platform::protocol::SessionId;
-use qingjian_render::HitTarget;
+use fengling_platform::protocol::SessionId;
+use fengling_render::HitTarget;
 
 use crate::dispatch::Router;
 

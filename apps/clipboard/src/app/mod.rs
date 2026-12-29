@@ -16,7 +16,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use bamboo_slip::tiny_skia::Pixmap;
 use bamboo_slip::{Accent, FamilyId, TextEdit, WindowCommand};
-use qingjian_clipboard::{
+use fengling_clipboard::{
     ClipFilter, ClipItem, ClipKind, ClipSettings, ClipStore, Edge, FORMAT_FILE_SIZE,
     FORMAT_THUMBNAIL, format_size,
 };

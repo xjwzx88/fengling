@@ -5,10 +5,10 @@
 
 use std::time::{Duration, Instant};
 
-use qingjian_core::sentence::{LanguageModel, segment_text};
-use qingjian_core::{CandidateKind, Engine, Query};
-use qingjian_neural::NeuralError;
-use qingjian_neural::zhiyi::ChoiceScorer;
+use fengling_core::sentence::{LanguageModel, segment_text};
+use fengling_core::{CandidateKind, Engine, Query};
+use fengling_neural::NeuralError;
+use fengling_neural::zhiyi::ChoiceScorer;
 
 /// 上文最多留这么多字（知意 `laya.context_chars`）。
 const CONTEXT_CHARS: usize = 128;

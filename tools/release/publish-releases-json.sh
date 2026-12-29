@@ -26,8 +26,8 @@ mkdir -p "$OUT_DIR"
 cat "$OUT_DIR/releases.json"
 
 # 分离签名 releases.json.sig：软件内检查更新按内置公钥验，验不过就当没查到；私钥在 QINGJIAN_INDEX_SIGNING_KEY
-cargo run --release --locked -q -p qingjian-release-sign -- sign "$OUT_DIR/releases.json"
-cargo run --release --locked -q -p qingjian-release-sign -- verify "$OUT_DIR/releases.json"
+cargo run --release --locked -q -p fengling-release-sign -- sign "$OUT_DIR/releases.json"
+cargo run --release --locked -q -p fengling-release-sign -- verify "$OUT_DIR/releases.json"
 
 gh release upload "$TAG" "$OUT_DIR/releases.json" "$OUT_DIR/releases.json.sig" --clobber
 LATEST="$(gh release view --json tagName --jq .tagName)"

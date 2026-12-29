@@ -413,12 +413,12 @@ mod tests {
     #[test]
     fn every_link_belongs_to_a_row_with_an_info_mark() {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-settings-docs-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-settings-docs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
         // 选一种双拼：「输入框显示按键」「候选窗显示按键」只在双拼时建出来
-        let shuangpin = qingjian_platform::Scheme::ALL[1];
-        qingjian_platform::Config::set_value(&path, "general", "scheme", shuangpin.key()).unwrap();
+        let shuangpin = fengling_platform::Scheme::ALL[1];
+        fengling_platform::Config::set_value(&path, "general", "scheme", shuangpin.key()).unwrap();
         let settings = crate::settings::Settings::load(path);
         let index = crate::view::index(&settings);
         let _ = std::fs::remove_dir_all(&dir);

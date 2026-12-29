@@ -14,12 +14,12 @@ use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
-use qingjian_core::parser;
-use qingjian_core::sentence::{self, LanguageModel, NoLanguageModel};
-use qingjian_core::{InputLogEntry, InputSource, Learner};
-use qingjian_dictionary::Dictionary;
-use qingjian_learning::FrequencyLearner;
-use qingjian_lm::LanguageModelFiles;
+use fengling_core::parser;
+use fengling_core::sentence::{self, LanguageModel, NoLanguageModel};
+use fengling_core::{InputLogEntry, InputSource, Learner};
+use fengling_dictionary::Dictionary;
+use fengling_learning::FrequencyLearner;
+use fengling_lm::LanguageModelFiles;
 
 use crate::args::Args;
 use crate::error::CliError;
@@ -322,13 +322,13 @@ mod tests {
     }
 
     fn texts() -> HashSet<&'static str> {
-        ["开发", "输入", "青简"].into_iter().collect()
+        ["开发", "输入", "风铃"].into_iter().collect()
     }
 
     #[test]
     fn mines_runs_of_single_chars_and_model_known_words() {
         let mut out = HashMap::new();
-        // 输入 在词库：跳过；青简 是两个单字连成的段：候选带拼音
+        // 输入 在词库：跳过；风铃 是两个单字连成的段：候选带拼音
         extract(
             "花名输入",
             &["hua", "ming", "shu", "ru"],
@@ -351,7 +351,7 @@ mod tests {
     #[test]
     fn skips_dictionary_words_in_the_fallback_run() {
         let mut out = HashMap::new();
-        extract("青简", &["qing", "jian"], &texts(), &TinyModel, 6, &mut out);
+        extract("风铃", &["qing", "jian"], &texts(), &TinyModel, 6, &mut out);
         assert!(out.is_empty());
     }
 
@@ -435,11 +435,11 @@ mod tests {
         insert_candidate(&mut candidates, "傻姑娘".to_owned(), &["s", "g", "n"]);
         let rows: Vec<(&String, &Mined)> = candidates.iter().collect();
 
-        let dir = std::env::temp_dir().join(format!("qingjian-mine-apply-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fengling-mine-apply-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let user_tsv = dir.join("user.tsv");
         let args = Args::parse_from([
-            "qingjian",
+            "fengling",
             "--mine-log",
             "input-log.jsonl",
             "--mine-apply",
@@ -456,9 +456,9 @@ mod tests {
 
     #[test]
     fn han_runs_split_at_non_han_and_keep_offsets() {
-        let runs = han_runs("青简hello词库");
+        let runs = han_runs("风铃hello词库");
         assert_eq!(runs.len(), 2);
-        assert_eq!(runs[0], (0, "青简".to_owned()));
+        assert_eq!(runs[0], (0, "风铃".to_owned()));
         assert_eq!(runs[1], (7, "词库".to_owned()));
     }
 }

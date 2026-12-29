@@ -9,7 +9,7 @@ use bamboo_slip::{
     BoxPaint, Button, Fill, FontSpec, FontWeight, Look, RenderError, SettingRow, TextStyle, Ui,
     Visual, group, paragraph, section_title,
 };
-use qingjian_platform::UpdateChannel;
+use fengling_platform::UpdateChannel;
 
 use crate::i18n::{tr, tr_args};
 use crate::jobs::update_check::version_label;
@@ -138,7 +138,7 @@ pub fn about(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderErr
     Ok(out)
 }
 
-/// logo、「青简」、版本，右边官网与 GitHub。
+/// logo、「风铃」、版本，右边官网与 GitHub。
 fn header(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
     let theme = &page.theme;
     let mut brand = Vec::new();

@@ -10,8 +10,8 @@ pub use kind::Kind;
 
 use std::path::{Path, PathBuf};
 
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::shuangpin_schemes::{self, ShuangpinSchemeEntry};
+use fengling_dictionary::Dictionary;
+use fengling_platform::shuangpin_schemes::{self, ShuangpinSchemeEntry};
 
 use crate::i18n::{tr, tr_args};
 use crate::system::paths;
@@ -111,7 +111,7 @@ fn entry(kind: Kind, stem: String, path: &Path) -> Entry {
 }
 
 /// 随包的 `dicts` 目录，与各平台输入法读的同一处：
-/// macOS 在 `Qingjian.app/Contents/Resources/`（设置程序将来也装在包里，先找自己所在的包，再找装好的输入法），
+/// macOS 在 `Fengling.app/Contents/Resources/`（设置程序将来也装在包里，先找自己所在的包，再找装好的输入法），
 /// 其他平台在随包根的 `data/generated/`；都找不到时用开发布局（仓库的 `data/generated/`）。
 fn bundled_dir(name: &str) -> Option<PathBuf> {
     paths::mac_resources()

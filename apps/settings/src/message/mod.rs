@@ -11,9 +11,9 @@ pub use text_kind::TextKind;
 pub use theme::{Surface, ThemeMessage};
 
 use bamboo_slip::{Edit, KeyPress, TableEvent};
-use qingjian_download::Item;
-use qingjian_learning::HabitKind;
-use qingjian_platform::FontSlot;
+use fengling_download::Item;
+use fengling_learning::HabitKind;
+use fengling_platform::FontSlot;
 
 use crate::library::Kind;
 use crate::page_id::PageId;

@@ -1,11 +1,11 @@
-use qingjian_core::TraditionalVariant;
-use qingjian_platform::protocol::{CandidateSkin, KeyModifiers};
-use qingjian_platform::{
+use fengling_core::TraditionalVariant;
+use fengling_platform::protocol::{CandidateSkin, KeyModifiers};
+use fengling_platform::{
     Appearance, AppsConfig, CandidateRenderer, CommitKeys, Config, FontSize, FontSlot,
     HighlightKeys, KeyCombo, KeyHintMode, LayoutMode, LogLevel, NumpadDigit, PageKeys, PreeditMode,
     QuickSelectKeys, Scheme, SwitchKeys,
 };
-use qingjian_render::{TextWeights, UserFonts};
+use fengling_render::{TextWeights, UserFonts};
 
 use super::RenderSettings;
 
@@ -40,22 +40,22 @@ pub struct RouterConfig {
     /// 横排矩阵展开后翻页键每次逐行移动而不是翻整屏（`[general] grid_page_keys_by_row`）。
     pub grid_page_keys_by_row: bool,
 
-    /// 候选窗口外观（`[general] appearance`，兼容旧写法见 [`qingjian_platform::GeneralConfig::appearance`]）。
+    /// 候选窗口外观（`[general] appearance`，兼容旧写法见 [`fengling_platform::GeneralConfig::appearance`]）。
     pub appearance: Appearance,
 
-    /// 候选窗口 / 状态条由青简渲染器还是 GDI 画（`[general] renderer`）。
+    /// 候选窗口 / 状态条由风铃渲染器还是 GDI 画（`[general] renderer`）。
     pub renderer: CandidateRenderer,
 
-    /// 当前主题选的几处字体（[`FontSlot`]）；只对青简渲染器生效。
+    /// 当前主题选的几处字体（[`FontSlot`]）；只对风铃渲染器生效。
     pub fonts: UserFonts,
 
-    /// 候选窗口主题 id（`[general] theme`）；只对青简渲染器生效。
+    /// 候选窗口主题 id（`[general] theme`）；只对风铃渲染器生效。
     pub theme: String,
 
     /// 候选字、译文字号（`[general] candidate_font_size` / `annotation_font_size`）。
     pub font_sizes: (FontSize, FontSize),
 
-    /// 候选字与译文的字重（`[general] candidate_font_weight` / `annotation_font_weight`）；只对青简渲染器生效。
+    /// 候选字与译文的字重（`[general] candidate_font_weight` / `annotation_font_weight`）；只对风铃渲染器生效。
     pub weights: TextWeights,
 
     /// 过渡动画（`[general] animations`）。

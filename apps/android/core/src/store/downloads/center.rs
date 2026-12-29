@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use qingjian_download::dicts::{DictEntry, DictIndex};
-use qingjian_download::{Downloads, Install, Item, Stage, Status};
-use qingjian_format::{Container, Kind};
+use fengling_download::dicts::{DictEntry, DictIndex};
+use fengling_download::{Downloads, Install, Item, Stage, Status};
+use fengling_format::{Container, Kind};
 
 use super::{DownloadItem, DownloadPage, DownloadRequest, DownloadState, error_code};
 

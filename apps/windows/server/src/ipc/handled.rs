@@ -1,6 +1,6 @@
 //! 连接循环里一条消息交给工人线程后的结果。
 
-use qingjian_platform::protocol::ServerMessage;
+use fengling_platform::protocol::ServerMessage;
 
 /// `pump` 里一条消息的分派结果。
 pub enum Handled {

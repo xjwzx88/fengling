@@ -1,7 +1,7 @@
 //! 后台下载任务里某一项的状态，翻成 bamboo-slip 下载项要的 [`DownloadState`]（进度那行字、失败原因按界面语言写好）。
 
 use bamboo_slip::DownloadState;
-use qingjian_download::{Item, Stage};
+use fengling_download::{Item, Stage};
 
 use super::megabytes;
 use crate::i18n::{tr, tr_args};

@@ -7,8 +7,8 @@ use crate::stroke::StrokeOptions;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "qingjian-dict-convert",
-    about = "把第三方词库 / 词典转换成青简的 TSV，或把 TSV 打包成 .qj"
+    name = "fengling-dict-convert",
+    about = "把第三方词库 / 词典转换成风铃的 TSV，或把 TSV 打包成 .qj"
 )]
 pub struct Args {
     /// 输出目录
@@ -21,7 +21,7 @@ pub struct Args {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// 青简基础词库：从「输入法字词库_分类整理版」数据包 + Unihan 读音建 dict.tsv（两遍跑，见模块文档）。
+    /// 风铃基础词库：从「输入法字词库_分类整理版」数据包 + Unihan 读音建 dict.tsv（两遍跑，见模块文档）。
     /// 各项输入缺省都并入，缺文件就报错；不要哪项用对应的 `--no-…` 排除（第一遍还没有语料词频：`--no-frequency`）
     Lexicon {
         /// 数据包目录（含 01_characters / 02_common / 03_domains），在词库仓库 ../qingjian-dicts/official/upstream（两个仓库并排放）
@@ -74,25 +74,25 @@ pub enum Command {
         #[arg(long, default_value_t = 50)]
         domain_keep_min: u64,
 
-        /// 青简词库全量（数字声调版 `词\t拼音\t权重`）：已有的词补上声调，没有的换算词频，已清洗的写 dict-cleaned.tsv、其余写 dict-general.tsv
+        /// 风铃词库全量（数字声调版 `词\t拼音\t权重`）：已有的词补上声调，没有的换算词频，已清洗的写 dict-cleaned.tsv、其余写 dict-general.tsv
         /// 与 dicts/general.qj（都不进语言模型分词）。交付目录在仓库外，软链成 data/lexicon
-        #[arg(long, default_value = "data/lexicon/qingjian-full.tone-numbers.tsv")]
+        #[arg(long, default_value = "data/lexicon/fengling-full.tone-numbers.tsv")]
         general: PathBuf,
 
-        /// 青简词库已清洗的子集（同格式，只看第一列），这些词与基础词库同一档
+        /// 风铃词库已清洗的子集（同格式，只看第一列），这些词与基础词库同一档
         #[arg(
             long,
             default_value = "data/lexicon/subsets/curated-machine-draft.tone-numbers.tsv"
         )]
         cleaned: PathBuf,
 
-        /// 不并入青简词库（全量与已清洗子集都不要）
+        /// 不并入风铃词库（全量与已清洗子集都不要）
         #[arg(long)]
         no_general: bool,
     },
 
     /// 单字声调表：通用词表（带数字声调）→ tones.tsv（`字\t带调音节…`），编进 Core 给注音按声调排序。
-    /// 生成后放到 `crates/qingjian-core/data/tones.tsv`（`--out-dir crates/qingjian-core/data`）
+    /// 生成后放到 `crates/fengling-core/data/tones.tsv`（`--out-dir crates/fengling-core/data`）
     Tones {
         /// 通用词表（`word\tpinyin\t…`，首行表头）
         #[arg(
@@ -152,7 +152,7 @@ pub enum Command {
         #[arg(required = true)]
         corpus: Vec<PathBuf>,
 
-        /// 分词用的词库（青简 TSV）；同目录 dicts/ 下的领域词库会一并用于分词（词表与拆分前一致）
+        /// 分词用的词库（风铃 TSV）；同目录 dicts/ 下的领域词库会一并用于分词（词表与拆分前一致）
         #[arg(long, default_value = "data/generated/dict.tsv")]
         dict: PathBuf,
 
@@ -192,7 +192,7 @@ pub enum Command {
         #[arg(long)]
         candidates: Option<PathBuf>,
 
-        /// 分词用的词库（青简 TSV）
+        /// 分词用的词库（风铃 TSV）
         #[arg(
             long,
             default_value = "../qingjian-dicts/official/lexicon/zh/base/words.tsv"
@@ -218,7 +218,7 @@ pub enum Command {
         #[arg(long, default_value = "data/corpus/lccc.txt")]
         dialogue: PathBuf,
 
-        /// 分词与成分读音用的词库（青简 TSV，同目录 dicts/ 一并读）
+        /// 分词与成分读音用的词库（风铃 TSV，同目录 dicts/ 一并读）
         #[arg(long, default_value = "data/generated/dict.tsv")]
         dict: PathBuf,
 

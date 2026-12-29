@@ -3,7 +3,7 @@
 [architecture.md](architecture.md) 写的是「为什么这么定」，这一页写「现在长什么样」：
 `Engine` 的字段与线程归属、一次按键从键到候选走过的每一层、三条异步旁路、上屏时的写回、几处缓存，
 以及显示层在三个平台上各画了什么、哪些地方还是各写一份。
-读代码前先看这页，读完直接进 `crates/qingjian-core/src/engine/`。
+读代码前先看这页，读完直接进 `crates/fengling-core/src/engine/`。
 
 2026-09-23 起稿，2026-10-14 对着 main（2b96d75，0.2.1 之后）核过一遍。实现改了要回来改这里；文中的常数以代码为准。
 
@@ -119,9 +119,9 @@ Linux 协议是一问一答、Server 不推送，重排结果靠 fcitx5 插件�
 
 | 旁路 | trait | 后台线程 | 壳怎么取结果 | 丢不丢得起 |
 |---|---|---|---|---|
-| 云联想 / 问字 | `Predictor` | `qingjian-predict` 自开，防抖 300 ms、缓存 64、超时 5 s | `poll_prediction()` | **丢得起**：组句联想与整句译文各只认最新一条，可同时在飞（`pending_predictions` 按序号记着），清空输入时连还没发的一起撤掉 |
+| 云联想 / 问字 | `Predictor` | `fengling-predict` 自开，防抖 300 ms、缓存 64、超时 5 s | `poll_prediction()` | **丢得起**：组句联想与整句译文各只认最新一条，可同时在飞（`pending_predictions` 按序号记着），清空输入时连还没发的一起撤掉 |
 | 神经重排 | `SentenceScorer` | `rescoring::RescoreWorker` | 停键 80 ms 后 `request_rescoring()`，每 20 ms `poll_rescoring()`，最多等 2 s | 丢得起：没到的分数就按静态模型排 |
-| 释义兜底 | `GlossFiller` | `qingjian-predict` 独立线程，攒 1.5 s 或 8 个词 | `poll_glosses()` | **丢不起**：每个词都要问到，慢点没关系 |
+| 释义兜底 | `GlossFiller` | `fengling-predict` 独立线程，攒 1.5 s 或 8 个词 | `poll_glosses()` | **丢不起**：每个词都要问到，慢点没关系 |
 
 同样是「异步调云」，因为丢得起和丢不起，`Predictor` 与 `GlossFiller` 是两个 trait、两条线程、两套策略，
 没有合并成一个通用的异步任务队列。这条分界是有意的，见 [architecture.md](architecture.md)「翻译数据本地化」。
@@ -168,7 +168,7 @@ commit(candidate)
 
 ## 五、缓存与内部可变状态
 
-性能主要来源于前三处，动它们要用 `qingjian-cli --typing` 的 release 构建重量每键耗时：
+性能主要来源于前三处，动它们要用 `fengling-cli --typing` 的 release 构建重量每键耗时：
 
 | 名字 | 键 → 值 | 什么时候清 |
 |---|---|---|
@@ -204,7 +204,7 @@ Engine::raw_preedit() -> RawPreedit{text, cursor_bytes}   不查询、不学习�
 ```
 
 连「云端词补进第一页末尾几格、前面的本地候选一格不挪」这种排布规则都在 Core 的 `CandidateLayout` 里。
-Windows 与 Linux 的 Engine 在 Server 进程里，与画面之间隔着一层协议。Windows 是 `qingjian_platform::protocol` 的 `Frame`
+Windows 与 Linux 的 Engine 在 Server 进程里，与画面之间隔着一层协议。Windows 是 `fengling_platform::protocol` 的 `Frame`
 （拼音行分段、光标、当前页候选、高亮、页码、排布与主题），释义晚到的用后续的 `Update` 补；
 Linux 在 `apps/linux/server/src/protocol/` 另有一套 JSON 消息，候选连译文一起发给 fcitx5 插件。
 两边开会话时带的是**同一个** `PROTOCOL_VERSION`，Linux Server 版本不等就断开：Windows 那边加消息升版本，Linux 插件也得跟着变
@@ -214,14 +214,14 @@ Linux 在 `apps/linux/server/src/protocol/` 另有一套 JSON 消息，候选连
 
 若干行 (序号, 候选词, 译文) / 一行高亮 / 跟随光标定位 / 异步补画译文。
 技术选型与被否掉的方案（WebView、egui / iced / GPUI）见 [candidate-ui.md](candidate-ui.md)；
-自绘渲染器 `crates/qingjian-render` 的设计与验收见 [rendering.md](rendering.md)。
+自绘渲染器 `crates/fengling-render` 的设计与验收见 [rendering.md](rendering.md)。
 
 ### 三个平台各画了什么
 
 | | macOS | Windows | Linux（fcitx5） |
 |---|---|---|---|
 | 在哪画 | 输入法进程内，主线程 | **Server 进程**的一条 UI 线程（HWND 只在该线程碰，Router 经通道 + `PostThreadMessageW` 交过去） | fcitx5 进程内的 C++ 插件；Server 只出数据 |
-| 谁画 | `qingjian-render` 出位图，`drawRect:` 里贴；`[general] renderer = "system"` 退回旧的 AppKit 自绘 | `qingjian-render` 出位图，`UpdateLayeredWindow` 贴；`system` 退回 GDI | fcitx5 自己的输入面板（`setCandidateList` / `setPreedit`），外观跟 fcitx5 主题走 |
+| 谁画 | `fengling-render` 出位图，`drawRect:` 里贴；`[general] renderer = "system"` 退回旧的 AppKit 自绘 | `fengling-render` 出位图，`UpdateLayeredWindow` 贴；`system` 退回 GDI | fcitx5 自己的输入面板（`setCandidateList` / `setPreedit`），外观跟 fcitx5 主题走 |
 | 窗口 | 非激活 `NSPanel`，level 101（与系统候选框同级） | 分层窗，圆角与阴影在 `ui/layered/` 合成 | fcitx5 管 |
 | 置顶 | `CanJoinAllSpaces` + `FullScreenAuxiliary` | exe 的 `uiAccess` manifest + 代码签名 + 装 Program Files | fcitx5 管 |
 | 定位 | IMK `attributesForCharacterIndex:lineHeightRectangle:` | DLL 量 `GetTextExt` ──► `PositionCandidates{rect}` | fcitx5 管 |
@@ -234,13 +234,13 @@ Linux 在 `apps/linux/server/src/protocol/` 另有一套 JSON 消息，候选连
 这几处重复都已经开始分叉，是下一步收口的对象：
 
 1. **候选 → 行。** macOS `apps/macos/src/candidates/row.rs`（自己的 `Row` / `Tone`，再经 `bitmap/convert.rs` 转成渲染器的类型）、
-   Windows `apps/windows/server/src/ui/candidates/row.rs`（直接产渲染器的 `Row`）、Linux `apps/linux/fcitx5/src/qingjian.cpp`（C++ 拼 comment）。
+   Windows `apps/windows/server/src/ui/candidates/row.rs`（直接产渲染器的 `Row`）、Linux `apps/linux/fcitx5/src/fengling.cpp`（C++ 拼 comment）。
    现状：Windows 在行里显示辅码而 macOS 没有（macOS 也还没接辅码），macOS 把自定义短语截成 60 字预览而 Windows 不截，
    云端标记 macOS 在 `host/presenting` 里另设、Windows 在转换时就设，Linux 只取第一条义项。
-   收口方向：`from_candidate` 写一份放进共享 crate，macOS 删掉自己的 `Frame` / `Row` 直接用 `qingjian_render` 的（`convert.rs` 文件头已经这么写）。
+   收口方向：`from_candidate` 写一份放进共享 crate，macOS 删掉自己的 `Frame` / `Row` 直接用 `fengling_render` 的（`convert.rs` 文件头已经这么写）。
 2. **按键分流。** macOS `apps/macos/src/imk/controller/{text,command}.rs`、Windows `apps/windows/server/src/dispatch/key/`、
    Linux `apps/linux/server/src/dispatch/key/`。后两份文件结构一模一样，Linux 那份是从 Windows 复制的，已经分叉：
-   Windows 有辅码的四处分支，Linux 有 Delete 向后删。两个 Server 吃的都是 `qingjian_platform::protocol::KeyEvent`，
+   Windows 有辅码的四处分支，Linux 有 Delete 向后删。两个 Server 吃的都是 `fengling_platform::protocol::KeyEvent`，
    最现实的一步是先把这两份合成一份放进共享 crate，macOS 的再看。
 3. **Engine 装配与设置下发。** 三个壳各自决定装哪些 Translator / Learner、调哪些 `set_*`，已经不一样了：
 

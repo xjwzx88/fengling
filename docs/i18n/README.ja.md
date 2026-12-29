@@ -1,18 +1,18 @@
 <p align="center"><a href="../../README.md">简体中文</a> | <a href="README.zh-Hant.md">繁體中文</a> | <a href="README.en.md">English</a> | <b>日本語</b> | <a href="README.es.md">Español</a> | <a href="README.vi.md">Tiếng Việt</a> | <a href="README.de.md">Deutsch</a></p>
 
 <p align="center">
-  <img src="../../assets/icon/qingjian-mark.svg" alt="青簡のアイコン" height="108">
+  <img src="../../assets/icon/fengling-mark.svg" alt="青簡のアイコン" height="108">
 </p>
 
-<h1 align="center">青簡 Qingjian</h1>
+<h1 align="center">青簡 Fengling</h1>
 
 <p align="center"><strong>ローカルの知能で、正確な一文を。</strong></p>
 
 <p align="center">
-  <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/qingjian-team/qingjian?label=stable" alt="stable release"></a>
-  <a href="https://github.com/qingjian-team/qingjian/releases"><img src="https://img.shields.io/github/downloads/qingjian-team/qingjian/total?label=downloads" alt="GitHub downloads"></a>
-  <a href="https://github.com/qingjian-team/qingjian/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/qingjian-team/qingjian/ci.yml?branch=main&amp;label=CI" alt="CI"></a>
-  <a href="https://github.com/qingjian-team/qingjian/stargazers"><img src="https://img.shields.io/github/stars/qingjian-team/qingjian?style=flat&amp;label=Stars" alt="GitHub Stars"></a>
+  <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/fengling-team/fengling?label=stable" alt="stable release"></a>
+  <a href="https://github.com/qingjian-team/qingjian/releases"><img src="https://img.shields.io/github/downloads/fengling-team/fengling/total?label=downloads" alt="GitHub downloads"></a>
+  <a href="https://github.com/qingjian-team/qingjian/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/fengling-team/fengling/ci.yml?branch=main&amp;label=CI" alt="CI"></a>
+  <a href="https://github.com/qingjian-team/qingjian/stargazers"><img src="https://img.shields.io/github/stars/fengling-team/fengling?style=flat&amp;label=Stars" alt="GitHub Stars"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
   <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/macOS-13%2B-blue?logo=apple&amp;logoColor=white" alt="macOS 13+"></a>
   <a href="https://qingjian.app/docs/getting-started/install"><img src="https://img.shields.io/badge/Windows-10%2F11-blue?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==" alt="Windows 10/11"></a>
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily?language=Rust" alt="qingjian-team/qingjian | Trendshift" width="250" height="55"></a>
-  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily" alt="qingjian-team/qingjian | Trendshift" width="250" height="55"></a>
+  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily?language=Rust" alt="fengling-team/fengling | Trendshift" width="250" height="55"></a>
+  <a href="https://trendshift.io/repositories/233641?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-233641"><img src="https://trendshift.io/api/badge/trendshift/repositories/233641/daily" alt="fengling-team/fengling | Trendshift" width="250" height="55"></a>
 </p>
 
 青簡はオープンソースでクロスプラットフォームの、スマートなピンイン入力システムです。文の変換、修正、学習はすべてお使いのデバイス上で行われます。アカウントは不要で、入力内容がアップロードされることはありません。
@@ -81,18 +81,18 @@ https://github.com/user-attachments/assets/d145fde9-a641-4543-8b15-dd7a2685de3d
 
 | プロジェクト | 概要 |
 | --- | --- |
-| [青簡辞書作成スキル](https://skillhub.cn/skills/user_7ce48f6f/qingjian-dict-skillhub)（SkillHub） | AI エージェントで青簡のピンイン辞書と五筆辞書を作成・拡充・検証します。 |
-| [青簡辞書コレクション](https://gitee.com/seaworld/qingjian-vocabulary-bank) | 上のスキルで生成した専門分野の辞書（数学、物理、機械、材料、ネットスラングなど）。設定の「辞書 → 辞書を読み込む」からそのまま読み込めます。 |
+| [青簡辞書作成スキル](https://skillhub.cn/skills/user_7ce48f6f/fengling-dict-skillhub)（SkillHub） | AI エージェントで青簡のピンイン辞書と五筆辞書を作成・拡充・検証します。 |
+| [青簡辞書コレクション](https://gitee.com/seaworld/fengling-vocabulary-bank) | 上のスキルで生成した専門分野の辞書（数学、物理、機械、材料、ネットスラングなど）。設定の「辞書 → 辞書を読み込む」からそのまま読み込めます。 |
 
 青簡を使ったプロジェクトを作ったら、[issue](https://github.com/qingjian-team/qingjian/issues/new/choose) で教えてください。
 
 ## Star History
 
 <p align="center">
-  <a href="https://www.star-history.com/#qingjian-team/qingjian&Date">
+  <a href="https://www.star-history.com/#fengling-team/fengling&Date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=qingjian-team/qingjian&type=Date&theme=dark">
-      <img src="https://api.star-history.com/svg?repos=qingjian-team/qingjian&type=Date" alt="青簡の GitHub スター推移" width="600">
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=fengling-team/fengling&type=Date&theme=dark">
+      <img src="https://api.star-history.com/svg?repos=fengling-team/fengling&type=Date" alt="青簡の GitHub スター推移" width="600">
     </picture>
   </a>
 </p>

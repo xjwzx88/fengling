@@ -12,8 +12,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
 
 use crate::args::Args;
 use crate::error::CliError;
@@ -305,7 +305,7 @@ mod tests {
     /// 落盘核实：文件里还留着要删的词就是没写进磁盘
     #[test]
     fn flags_words_left_on_disk() {
-        let dir = std::env::temp_dir().join(format!("qingjian-purge-check-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fengling-purge-check-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let user_tsv = dir.join("user.tsv");
         let rows = [Row {
@@ -330,7 +330,7 @@ mod tests {
     /// 文件不在（词全删完、或压根没写过）也算删干净
     #[test]
     fn treats_absent_words_file_as_purged() {
-        let dir = std::env::temp_dir().join(format!("qingjian-purge-gone-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fengling-purge-gone-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let _ = std::fs::remove_file(dir.join(WORDS_FILE));
         let row = Row {

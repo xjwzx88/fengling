@@ -1,6 +1,6 @@
 //! 写配置文件：原地改一项再重读，输入法热加载它。
 
-use qingjian_platform::{Config, FontSlot, LocalModel};
+use fengling_platform::{Config, FontSlot, LocalModel};
 
 use crate::jobs::model_index::ModelEntry;
 

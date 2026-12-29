@@ -1,7 +1,7 @@
 ---
 title: 按键速查
 order: 3
-description: 青简在 macOS、Windows 与 Linux 上的缺省按键：切换、选词、翻页、移动光标、译词、候选右键菜单、符号面板、AI 功能与前缀键。
+description: 风铃在 macOS、Windows 与 Linux 上的缺省按键：切换、选词、翻页、移动光标、译词、候选右键菜单、符号面板、AI 功能与前缀键。
 ---
 
 本页只列按键。表中 `⌥` 为 Option，`⌘` 为 Command，`⌃` 为 Control，`⇧` 为 Shift；「—」表示该平台没有此键。
@@ -19,7 +19,7 @@ description: 青简在 macOS、Windows 与 Linux 上的缺省按键：切换、�
 | 切换简体 / 繁体输出 | — | 可启用 `Ctrl + Shift + F`（缺省关） | — |
 | 切换到其他输入法 | `⌃ + Space`（系统） | `Win + Space`（系统） | Fcitx 的切换热键 |
 
-macOS 上若在系统设置里打开了用 Caps Lock 切换「ABC」的选项，Caps Lock 会被系统拿去切换输入法，青简自己的英文模式就用不到了，见 [中英文](../input/english-mode.md)。
+macOS 上若在系统设置里打开了用 Caps Lock 切换「ABC」的选项，Caps Lock 会被系统拿去切换输入法，风铃自己的英文模式就用不到了，见 [中英文](../input/english-mode.md)。
 
 Windows 与 Linux 的中 / 英切换键还可以选单击 `Ctrl` 或 `Ctrl + Alt + Space`，见 [中英文](../input/english-mode.md#改掉或关掉中-英切换)。
 

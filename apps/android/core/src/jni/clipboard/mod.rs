@@ -22,12 +22,12 @@ fn to_java<'local>(env: &JNIEnv<'local>, value: &impl Serialize) -> jstring {
 }
 
 fn limit(value: jint) -> usize {
-    usize::try_from(value).unwrap_or(qingjian_learning::DEFAULT_CLIPBOARD_LIMIT)
+    usize::try_from(value).unwrap_or(fengling_learning::DEFAULT_CLIPBOARD_LIMIT)
 }
 
 /// 文字中的验证码及上下文标记；规则由 Core 共用，不要引擎句柄。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_detectOtp<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_detectOtp<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     text: JString<'local>,
@@ -35,7 +35,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_detectOtp<'loca
     let Ok(text) = env.get_string(&text).map(String::from) else {
         return std::ptr::null_mut();
     };
-    match catch_unwind(|| qingjian_core::otp::detect(&text)) {
+    match catch_unwind(|| fengling_core::otp::detect(&text)) {
         Ok(Some(code)) => to_java(&env, &code),
         _ => std::ptr::null_mut(),
     }
@@ -43,7 +43,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_detectOtp<'loca
 
 /// [`crate::clipboard`]：`request` 是 [`ClipboardRequest`] 的 JSON，`limit` 是设置里的最大条数。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboard<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboard<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -68,7 +68,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboard<'loca
 
 /// 记一张复制的图片：`bytes` 是图片文件内容，`extension` 如 `png`。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardAddImage<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clipboardAddImage<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -93,7 +93,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clipboardAddIma
 
 /// [`crate::phrases`]：`request` 是 [`PhraseRequest`] 的 JSON。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_phrases<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_phrases<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     user_dir: JString<'local>,
@@ -117,7 +117,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_phrases<'local>
 
 /// [`crate::PhraseRules`] 的 JSON：常用语编辑框的缺省分组与输入码长度。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_phraseRules<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_phraseRules<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
 ) -> jstring {
@@ -129,7 +129,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_phraseRules<'lo
 
 /// 拆词：一段文字切成可点选的小块（JSON 字符串数组）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_textPieces<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_textPieces<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -146,7 +146,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_textPieces<'loc
 
 /// 常用语改过之后重挂带输入码的那些。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_reloadPhrases<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_reloadPhrases<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -164,7 +164,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_reloadPhrases<'
 
 /// 剪贴板卡片的代码显示（[`crate::CodeView`] 的 JSON）：像不像代码、高亮片段（UTF-16 偏移）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_codeView<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_codeView<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     text: JString<'local>,

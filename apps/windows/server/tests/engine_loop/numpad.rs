@@ -1,6 +1,6 @@
 //! 小键盘数字配置：选词、直输保序与其他模式的边界。
 
-use qingjian_platform::NumpadDigit;
+use fengling_platform::NumpadDigit;
 
 use crate::support::{
     CAPS, ENGLISH, KeyEvent, KeyModifiers, KeyOutcome, Router, RouterConfig, WIN, digit, preedit,

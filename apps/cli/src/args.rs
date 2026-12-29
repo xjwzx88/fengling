@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Parser;
-use qingjian_platform::ZhiyiTier;
+use fengling_platform::ZhiyiTier;
 
 /// 按优先级挑一个存在的数据文件：`data/generated/` 里的 `.qj`（dicts-fetch 从词库仓库取的）、那里的 TSV，
 /// 最后是 `assets/sample/` 的样例。
@@ -28,13 +28,13 @@ pub fn default_config_file() -> PathBuf {
     if cfg!(target_os = "macos")
         && let Some(home) = std::env::var_os("HOME")
     {
-        return PathBuf::from(home).join("Library/Application Support/Qingjian/config.toml");
+        return PathBuf::from(home).join("Library/Application Support/Fengling/config.toml");
     }
     PathBuf::from("config.toml")
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "qingjian", about = "青简输入法 Core 测试工具")]
+#[command(name = "fengling", about = "风铃输入法 Core 测试工具")]
 pub struct Args {
     /// 每次查询的 emoji 候选上限，0 关闭；缺省保持最多三个。
     #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u8).range(0..=3))]
@@ -44,8 +44,8 @@ pub struct Args {
     #[arg(long)]
     pub dict: Option<PathBuf>,
 
-    /// 学习语言：en / ja / es / vi / de。也可用环境变量 QINGJIAN_LEARNING_LANGUAGE
-    #[arg(long, env = "QINGJIAN_LEARNING_LANGUAGE", default_value = "en")]
+    /// 学习语言：en / ja / es / vi / de。也可用环境变量 FENGLING_LEARNING_LANGUAGE
+    #[arg(long, env = "FENGLING_LEARNING_LANGUAGE", default_value = "en")]
     pub language: String,
 
     /// 附加词库（.qj 或 TSV），可给多个，与主词库一起查
@@ -64,7 +64,7 @@ pub struct Args {
     #[arg(long)]
     pub user_dict: Option<PathBuf>,
 
-    /// 配置文件路径。缺省：~/Library/Application Support/Qingjian/config.toml（macOS）或 ./config.toml
+    /// 配置文件路径。缺省：~/Library/Application Support/Fengling/config.toml（macOS）或 ./config.toml
     #[arg(long)]
     pub config: Option<PathBuf>,
 
@@ -98,7 +98,7 @@ pub struct Args {
     pub zero_initial_abbreviation: bool,
 
     /// 中文模式下英文候选（精确词 + 补全）最多几个（配置 `[general] english_max_in_chinese`，缺省 4）
-    #[arg(long, default_value_t = qingjian_core::ENGLISH_CANDIDATES_MAX)]
+    #[arg(long, default_value_t = fengling_core::ENGLISH_CANDIDATES_MAX)]
     pub english_max_in_chinese: usize,
 
     /// 有中文候选时英文最高排到第几位（配置 `[general] english_min_position`，缺省 1 即不限制）

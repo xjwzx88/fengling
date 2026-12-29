@@ -8,7 +8,7 @@ pub use keycap::ShuangpinKeycap;
 
 use std::str::FromStr;
 
-use qingjian_core::ShuangpinScheme;
+use fengling_core::ShuangpinScheme;
 
 /// 全部方案，按 Core 的顺序（与 PC 设置程序一致）。
 pub fn shuangpin_choices() -> Vec<ShuangpinChoice> {

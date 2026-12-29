@@ -1,5 +1,5 @@
 use super::{CandidateWindow, Style, immersive_host, is_shell_process};
-use qingjian_platform::protocol::InputSettings;
+use fengling_platform::protocol::InputSettings;
 use windows::Win32::Foundation::RECT as WinRect;
 use windows::core::w;
 
@@ -46,8 +46,8 @@ fn desktop_process_window_is_not_classified_as_immersive() {
 #[test]
 fn style_reads_the_settings_the_server_sends() {
     let input = InputSettings {
-        candidate_font_size: qingjian_platform::FontSize(20.0),
-        annotation_font_size: qingjian_platform::FontSize(12.0),
+        candidate_font_size: fengling_platform::FontSize(20.0),
+        annotation_font_size: fengling_platform::FontSize(12.0),
         candidate_weight: Some(500),
         annotation_weight: Some(700),
         reverse_above: true,
@@ -146,8 +146,8 @@ fn window_renders_a_candidate_frame() {
         WINDOW_STYLE,
     };
 
-    use qingjian_core::{Candidate, CandidateKind, CandidateList};
-    use qingjian_platform::protocol::{Frame, PreeditKind, PreeditSegment};
+    use fengling_core::{Candidate, CandidateKind, CandidateList};
+    use fengling_platform::protocol::{Frame, PreeditKind, PreeditSegment};
 
     let host = unsafe {
         CreateWindowExW(
@@ -254,7 +254,7 @@ fn window_renders_a_candidate_frame() {
     }
     // 截一块屏幕存成 PNG：人工看一眼候选窗是不是真画出来了、字有没有缺。
     std::thread::sleep(std::time::Duration::from_millis(300));
-    let path = std::env::temp_dir().join("qingjian-candidate-smoke.png");
+    let path = std::env::temp_dir().join("fengling-candidate-smoke.png");
     println!(
         "window rect {:?}",
         (rect.left, rect.top, rect.right, rect.bottom)

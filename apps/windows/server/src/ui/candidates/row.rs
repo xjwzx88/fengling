@@ -1,8 +1,8 @@
 //! 候选窗口的一行：[`Candidate`] → 渲染器的 [`Row`]（序号、候选词、annotation 片段），与 macOS 端 `candidates/row.rs` 一致。
 //! GDI 画法也用同一个类型。
 
-use qingjian_core::{Candidate, CandidateKind};
-use qingjian_render::{Row, Tone};
+use fengling_core::{Candidate, CandidateKind};
+use fengling_render::{Row, Tone};
 
 /// `position` 是页内下标（从 0 起）。
 /// `show_pos` 是 `[general] translation_pos`：关掉时译词保留、词性段（v. / n. / adj.）不画。
@@ -63,7 +63,7 @@ pub(crate) fn from_candidate(
         annotation.push((reading, Tone::Faint));
     }
     Row {
-        index: qingjian_platform::slot_label(position),
+        index: fengling_platform::slot_label(position),
         text: candidate.display_text().into_owned(),
         diff: Vec::new(),
         code,
@@ -74,7 +74,7 @@ pub(crate) fn from_candidate(
 
 #[cfg(test)]
 mod tests {
-    use qingjian_core::{Language, PartOfSpeech, Sense, Translation};
+    use fengling_core::{Language, PartOfSpeech, Sense, Translation};
 
     use super::*;
 
@@ -207,7 +207,7 @@ mod tests {
     fn misreading_marks_appear_inline_and_keep_translation() {
         let mut candidate = candidate_with_gloss();
         candidate.text = "藤蔓".to_owned();
-        candidate.misreading = vec![qingjian_core::CharReading {
+        candidate.misreading = vec![fengling_core::CharReading {
             index: 1,
             reading: "wàn".to_owned(),
         }];

@@ -7,8 +7,8 @@
 use windows::Win32::Foundation::{RECT, SIZE};
 use windows::Win32::Graphics::Gdi::{HDC, SetBkMode, TRANSPARENT};
 
-use qingjian_platform::LayoutMode;
-use qingjian_platform::protocol::PreeditKind;
+use fengling_platform::LayoutMode;
+use fengling_platform::protocol::PreeditKind;
 
 use self::gdi::{
     cloud_glyph_width, cloud_prefix_width, code_width, columns, concat_before_cursor, draw_gloss,

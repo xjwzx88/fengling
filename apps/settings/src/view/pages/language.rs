@@ -4,7 +4,7 @@ use bamboo_slip::taffy::{FlexDirection, NodeId, Style};
 use bamboo_slip::{
     Branch, Checkbox, RenderError, SettingRow, TextField, Ui, Visual, group, section_title,
 };
-use qingjian_platform::{DEFAULT_ENGLISH_CANDIDATES_ON, ShiftLetter, SwitchKey};
+use fengling_platform::{DEFAULT_ENGLISH_CANDIDATES_ON, ShiftLetter, SwitchKey};
 
 use crate::i18n::tr;
 use crate::message::{FieldId, Message};

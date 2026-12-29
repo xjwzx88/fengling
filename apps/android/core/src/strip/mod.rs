@@ -4,7 +4,7 @@ mod hit;
 mod meta;
 mod painter;
 
-use qingjian_render::{Preedit, PreeditSegment, PreeditStyle, Row, Tone};
+use fengling_render::{Preedit, PreeditSegment, PreeditStyle, Row, Tone};
 
 use crate::frame::{Frame, FrameCandidate};
 

@@ -27,15 +27,15 @@ pub(super) fn show(hwnd: HWND, hidden: &Cell<bool>) {
     }
 }
 
-/// 收起状态条（青简不在前台 / 关掉了），不再检查。
+/// 收起状态条（风铃不在前台 / 关掉了），不再检查。
 pub(super) fn hide(hwnd: HWND, hidden: &Cell<bool>) {
     let _ = unsafe { KillTimer(Some(hwnd), TIMER_ID) };
     hidden.set(false);
     let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
 }
 
-/// 每秒一次：进全屏收起，出全屏放回。`defer_reveal` 为真（刚切前台、正在等新窗确认是否用青简）时暂不放回，
-/// 避免退出全屏游戏落到非青简窗口时状态条先闪现再收起。
+/// 每秒一次：进全屏收起，出全屏放回。`defer_reveal` 为真（刚切前台、正在等新窗确认是否用风铃）时暂不放回，
+/// 避免退出全屏游戏落到非风铃窗口时状态条先闪现再收起。
 pub(super) fn on_timer(hwnd: HWND, hidden: &Cell<bool>, defer_reveal: bool) {
     let fullscreen = foreground_is_fullscreen();
     if fullscreen == hidden.get() {

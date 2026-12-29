@@ -1,10 +1,10 @@
 //! 成对符号（#928）：中文括号补右半边、光标退回；紧接着的右半边让 DLL 核对后跳过；
 //! 英文模式缺省不成对，开了才补半角括号。
 use crate::dispatch::{Router, RouterConfig};
-use qingjian_core::Engine;
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::Config;
-use qingjian_platform::protocol::{
+use fengling_core::Engine;
+use fengling_dictionary::Dictionary;
+use fengling_platform::Config;
+use fengling_platform::protocol::{
     CaretEdit, ClientMessage, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ServerMessage,
     SessionId,
 };

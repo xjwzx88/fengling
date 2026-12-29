@@ -3,13 +3,13 @@
 use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{jboolean, jint, jlong, jstring};
-use qingjian_core::nine_key::Keypad;
+use fengling_core::nine_key::Keypad;
 
 use super::frame;
 use crate::session::Session;
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_push<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_push<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -22,7 +22,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_push<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_backspace<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_backspace<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -32,7 +32,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_backspace<'loca
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_select<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_select<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -45,7 +45,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_select<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_toggleSingleChars<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_toggleSingleChars<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -54,7 +54,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_toggleSingleCha
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_moveCaret<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_moveCaret<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -67,7 +67,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_moveCaret<'loca
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_selectTranslation<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_selectTranslation<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -83,7 +83,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_selectTranslati
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_forget<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_forget<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -96,7 +96,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_forget<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_commitRaw<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_commitRaw<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -106,7 +106,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_commitRaw<'loca
 
 /// 删掉组句里光标前的一个音节（拖删「中文逐字」开着时的一步）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_deleteSyllable<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_deleteSyllable<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -116,7 +116,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_deleteSyllable<
 
 /// 删除键上划清掉了光标前的 `text`（壳已经删了）：帧里放一个「撤销」。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_cleared<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_cleared<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -129,7 +129,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_cleared<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clear<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_clear<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -138,7 +138,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_clear<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setNineKey<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setNineKey<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -154,7 +154,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setNineKey<'loc
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pin<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_pin<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -167,7 +167,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_pin<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setEnglishMode<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setEnglishMode<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -177,7 +177,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setEnglishMode<
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_complete<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_complete<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -190,7 +190,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_complete<'local
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_space<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_space<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -199,7 +199,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_space<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setTraditional<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setTraditional<'local>(
     env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -209,7 +209,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setTraditional<
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_setShuangpin<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_setShuangpin<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

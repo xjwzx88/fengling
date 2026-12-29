@@ -5,7 +5,7 @@ mod content;
 mod state;
 mod view;
 
-use qingjian_platform::KeyHintMode;
+use fengling_platform::KeyHintMode;
 
 pub use self::content::KeyHintContent;
 pub(super) use self::state::KeyHintState;

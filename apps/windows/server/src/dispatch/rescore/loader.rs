@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-use qingjian_core::ChoiceModel;
-use qingjian_core::sentence::SentenceScorer;
-use qingjian_neural::zhiyi::ChoiceScorer;
-use qingjian_neural::{CharScorer, NeuralError, P2cScorer};
+use fengling_core::ChoiceModel;
+use fengling_core::sentence::SentenceScorer;
+use fengling_neural::zhiyi::ChoiceScorer;
+use fengling_neural::{CharScorer, NeuralError, P2cScorer};
 
 use super::models::ModelFiles;
 
@@ -41,7 +41,7 @@ impl ModelLoader {
     pub(super) fn spawn(files: ModelFiles) -> Option<Self> {
         let (tx, result) = channel();
         let spawned = std::thread::Builder::new()
-            .name("qingjian-model-load".to_owned())
+            .name("fengling-model-load".to_owned())
             .spawn(move || {
                 let started = std::time::Instant::now();
                 let loaded = match &files {

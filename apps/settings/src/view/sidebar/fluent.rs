@@ -88,7 +88,7 @@ pub fn sidebar(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError>
     )
 }
 
-/// 这页的 Fluent 彩色图标；「关于」用青简的 logo。
+/// 这页的 Fluent 彩色图标；「关于」用风铃的 logo。
 pub fn icon(ui: &mut Ui<Message>, page: &Page, id: PageId) -> Result<NodeId, RenderError> {
     let id = id.top_level();
     if id == PageId::About {

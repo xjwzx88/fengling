@@ -1,6 +1,6 @@
 //! 通讯录：设置里开了才由壳读系统通讯录交来；上屏名字后候选条接着给这个人的电话、邮箱（另一个开关）。
 
-use qingjian_core::Contact;
+use fengling_core::Contact;
 
 use super::Session;
 use crate::frame::{Frame, FrameCandidate};

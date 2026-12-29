@@ -1,15 +1,15 @@
 //! 简繁状态落盘、设置热加载和旧协议兼容。
 use super::CONFIG_POLL_INTERVAL;
 use crate::dispatch::{DataDirs, Router, RouterConfig};
-use qingjian_core::{Engine, TraditionalVariant};
-use qingjian_dictionary::Dictionary;
-use qingjian_platform::Config;
-use qingjian_platform::protocol::{KeyEvent, KeyModifiers, SessionId};
+use fengling_core::{Engine, TraditionalVariant};
+use fengling_dictionary::Dictionary;
+use fengling_platform::Config;
+use fengling_platform::protocol::{KeyEvent, KeyModifiers, SessionId};
 use std::time::Instant;
 
 #[test]
 fn traditional_state_persists_and_shortcut_reload_reaches_dll() {
-    let dir = std::env::temp_dir().join(format!("qingjian-traditional-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-traditional-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.toml");
     std::fs::write(&path, "# preserved comment\n[general]\ntraditional = false\n[shortcut]\ntoggle_traditional = \"ctrl+shift+f\"\n").unwrap();

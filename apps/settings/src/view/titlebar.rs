@@ -257,7 +257,7 @@ mod tests {
 
     fn temp_settings(name: &str) -> Settings {
         let dir =
-            std::env::temp_dir().join(format!("qingjian-titlebar-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-titlebar-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
         std::fs::write(&path, "").unwrap();

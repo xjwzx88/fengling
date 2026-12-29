@@ -4,11 +4,11 @@ order: 9
 description: How the five local model tiers shown on the homepage and in the docs are measured — corpus selection, text cleaning, context simulation, keystroke latency, extra RAM, and statistical checks.
 ---
 
-All five-tier numbers shown on the homepage and on [Sentences, abbreviation and correction](sentence.md#Choosing-between-Zhiyi-and-Hanzhang-Tongbian) come from Qingjian's unified offline benchmark pipeline. This page explains how those numbers are collected and verified so you can judge what they mean in practice.
+All five-tier numbers shown on the homepage and on [Sentences, abbreviation and correction](sentence.md#Choosing-between-Zhiyi-and-Hanzhang-Tongbian) come from Fengling's unified offline benchmark pipeline. This page explains how those numbers are collected and verified so you can judge what they mean in practice.
 
 ## 1. Corpus principles
 
-Testing an input method on text that already appears in training data or dictionaries inflates scores. Qingjian picks its benchmark set by three rules:
+Testing an input method on text that already appears in training data or dictionaries inflates scores. Fengling picks its benchmark set by three rules:
 
 - **Recent text**: All 5,000 sentences come from public text published between late November and early December 2026, which makes it less likely that a model saw them in training. The exact date ranges of the models' training data are not on record, so some overlap cannot be ruled out.
 - **No tuning on the benchmark**: The benchmark set is strictly read-only — never used for model training, dictionary edits, or weight tuning.
@@ -46,7 +46,7 @@ To verify that gaps between tiers are real rather than sampling noise:
 
 ## 5. Keystroke latency & extra RAM (`ΔRSS`)
 
-Running one cold forward pass per whole sentence hides incremental KV-cache / prefix-cache wins and misses real typing tail latency. Instead, Qingjian replays actual keystrokes:
+Running one cold forward pass per whole sentence hides incremental KV-cache / prefix-cache wins and misses real typing tail latency. Instead, Fengling replays actual keystrokes:
 
 1. **Length-stratified sample & warmup**: **300 sentences** (7,996 keystrokes) are drawn across sentence lengths from the 5,000-sentence set and replayed key by key as full-pinyin input (without extra left context) in a single serial process, preventing multi-process CPU contention from distorting tail latency. The first **10 sentences** warm up caches and are discarded; the remaining **290 sentences (7,729 real keystrokes)** are recorded.
 2. **End-to-end latency per key**: Each keystroke measures the full wall-clock time from key input through parsing, lattice lookup, ranking, completion of asynchronous neural scoring, and candidate annotation — reporting **median (P50)** and **95th-percentile (P95)** latency alongside the **16.7 ms (60 Hz frame)** and **30 ms** perceptual reference lines.
@@ -63,4 +63,4 @@ Reference hardware (pure CPU):
 - **Hardware variance**: Keystroke latency varies substantially across CPU generations, power modes, and background load. The macOS and Windows numbers serve as reference points for Apple Silicon and modern x86 laptops; if typing ever feels sluggish, switch to a lighter tier or lower Zhiyi's performance mode.
 - **Why no per-domain breakdown yet**: While the 5,000 sentences span everyday chat, tech, Q&A, medical, legal, and finance topics, natural source volumes vary widely and several smaller buckets have too few samples for a reliable public breakdown. We therefore publish the statistically solid 5,000-sentence aggregate here and plan a larger, domain-balanced set in a future cycle.
 - **Pinyin and Shuangpin only**: Pure shape-code schemes such as Wubi look up codes directly without neural sentence reranking and are excluded from this comparison.
-- **Credits**: The three Zhiyi tiers (Feather / Flash / Pumpkin) are trained and licensed by our partner [Zhiyi IME](https://github.com/dd1000001000/zhiyi_ime); Hanzhang Zhangju and Hanzhang Tongbian are trained by Qingjian.
+- **Credits**: The three Zhiyi tiers (Feather / Flash / Pumpkin) are trained and licensed by our partner [Zhiyi IME](https://github.com/dd1000001000/zhiyi_ime); Hanzhang Zhangju and Hanzhang Tongbian are trained by Fengling.

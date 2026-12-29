@@ -2,22 +2,22 @@
 //! 本机交叉 check 做不了），而是编译进来、注册时写成机器级 `.ico`（regsvr32 本来就要管理员）。
 //!
 //! 任务栏输入指示与 Win + Space 列表显示的就是它，所以用无底板的单色版，按注册时任务栏的深浅挑一版，之后由 Server 跟着深浅色改写；
-//! 开始菜单、安装包等带底板的场合仍用彩色的 `qingjian.ico`（嵌在各 exe 与安装包里，与这里无关）。
+//! 开始菜单、安装包等带底板的场合仍用彩色的 `fengling.ico`（嵌在各 exe 与安装包里，与这里无关）。
 
 use std::path::PathBuf;
 
 use crate::com::mode::taskbar_is_light;
 
 /// 白墨，深色任务栏用。
-const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../resources/qingjian-mono-dark.ico");
+const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-dark.ico");
 
 /// 深绿墨，浅色任务栏用。
-const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../resources/qingjian-mono-light.ico");
+const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-light.ico");
 
-/// `%ProgramData%\Qingjian\qingjian.ico`。注册是机器级的，别的用户也要能读到，所以不能放用户目录。
+/// `%ProgramData%\Fengling\fengling.ico`。注册是机器级的，别的用户也要能读到，所以不能放用户目录。
 fn path() -> Option<PathBuf> {
     std::env::var_os("ProgramData")
-        .map(|base| PathBuf::from(base).join("Qingjian").join("qingjian.ico"))
+        .map(|base| PathBuf::from(base).join("Fengling").join("fengling.ico"))
 }
 
 /// 写不了返回 `None`，调用方注册成无图标。

@@ -2,9 +2,9 @@
 
 use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC};
 
-use qingjian_core::{Candidate, CandidateKind, CandidateList};
-use qingjian_platform::LayoutMode;
-use qingjian_platform::protocol::Frame;
+use fengling_core::{Candidate, CandidateKind, CandidateList};
+use fengling_platform::LayoutMode;
+use fengling_platform::protocol::Frame;
 
 use super::preferred_size;
 use crate::com::candidates::paint::theme::Theme;
@@ -62,8 +62,8 @@ fn layouts_measure_differently() {
 #[test]
 #[ignore = "写一张 PNG 供人工查看"]
 fn a_frame_saves_a_png() {
-    use qingjian_core::{Candidate, CandidateKind, CandidateList};
-    use qingjian_platform::protocol::{Frame, PreeditKind, PreeditSegment};
+    use fengling_core::{Candidate, CandidateKind, CandidateList};
+    use fengling_platform::protocol::{Frame, PreeditKind, PreeditSegment};
     use windows::Win32::Foundation::RECT;
 
     use super::paint;
@@ -115,7 +115,7 @@ fn a_frame_saves_a_png() {
     canvas.finish(theme.corner_radius);
     let (width, height) = canvas.size();
     println!("canvas {width}x{height} hits={}", hits.len());
-    let file = std::fs::File::create(std::env::temp_dir().join("qingjian-candidate-canvas.png"))
+    let file = std::fs::File::create(std::env::temp_dir().join("fengling-candidate-canvas.png"))
         .expect("png");
     let mut encoder = png::Encoder::new(
         std::io::BufWriter::new(file),
@@ -157,7 +157,7 @@ fn annotation_font_is_for_glosses_and_falls_back_when_glyphs_are_missing() {
     use super::gdi::gloss_font;
     use crate::com::candidates::paint::theme::tests::skin;
 
-    let skin = qingjian_platform::protocol::CandidateSkin {
+    let skin = fengling_platform::protocol::CandidateSkin {
         annotation_font_families: vec!["Georgia".to_owned(), "SimSun".to_owned()],
         ..skin()
     };

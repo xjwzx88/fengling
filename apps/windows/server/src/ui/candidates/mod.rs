@@ -1,5 +1,5 @@
 //! 候选窗口：不抢焦点、置顶的分层窗口，跟随光标，画拼音行与候选列表，四周柔和阴影。
-//! 缺省交给青简渲染器出位图再贴（[`super::painter`]），配置 `renderer = "system"` 时走 GDI：绘制在 [`view`]，
+//! 缺省交给风铃渲染器出位图再贴（[`super::painter`]），配置 `renderer = "system"` 时走 GDI：绘制在 [`view`]，
 //! 配色 / 字体在 [`theme`]。绘制内容在 [`RenderData`]，一行的展示形态在 [`row`]。设计语言对齐 macOS 端。
 
 pub(super) mod click;
@@ -27,9 +27,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{Error, PCWSTR, Result, w};
 
-use qingjian_platform::protocol::Frame;
-use qingjian_platform::{Appearance, LayoutMode, monitor};
-use qingjian_render::{Mode, Rendered};
+use fengling_platform::protocol::Frame;
+use fengling_platform::{Appearance, LayoutMode, monitor};
+use fengling_render::{Mode, Rendered};
 
 use crate::dispatch::{CandidateMenu, KeyHintView};
 
@@ -43,7 +43,7 @@ use super::layered::{self, Layered};
 use super::painter::SharedPainter;
 use super::window_class::WindowClass;
 
-const CLASS_NAME: PCWSTR = w!("QingjianCandidateWindow");
+const CLASS_NAME: PCWSTR = w!("FenglingCandidateWindow");
 static CLASS: WindowClass = WindowClass::new();
 
 /// 动画定时器的 id（间隔按渲染器给的 `next_frame`；系统定时器精度约 15.6 ms）。
@@ -89,7 +89,7 @@ pub(crate) struct CandidateWindow {
     /// 同步给 Router 线程读的当前倒排状态，用来翻转竖排倒序时的上下方向键。
     shared_reversed: Arc<AtomicBool>,
 
-    /// 青简渲染器；`None` 走 GDI。
+    /// 风铃渲染器；`None` 走 GDI。
     painter: SharedPainter,
 
     /// 最近一次贴图时窗口左上角的屏幕坐标；动画帧贴在同一处。
@@ -131,7 +131,7 @@ impl CandidateWindow {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
                 CLASS_NAME,
-                w!("青简候选"),
+                w!("风铃候选"),
                 WS_POPUP,
                 0,
                 0,
@@ -260,7 +260,7 @@ impl CandidateWindow {
         }
     }
 
-    /// 用青简渲染器画一帧；`reversed` 是候选倒着排。没装渲染器或画失败为 `None`。
+    /// 用风铃渲染器画一帧；`reversed` 是候选倒着排。没装渲染器或画失败为 `None`。
     fn render(&self, reversed: bool) -> Option<Rendered> {
         let data = self.data.borrow();
         let mut frame = data.render_frame();

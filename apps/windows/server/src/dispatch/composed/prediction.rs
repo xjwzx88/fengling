@@ -1,6 +1,6 @@
 //! 组句中的云联想：发请求、收结果并进候选布局，按需联想与光标前文。
 
-use qingjian_core::{CloudWord, SurroundingText};
+use fengling_core::{CloudWord, SurroundingText};
 
 use super::Composed;
 use crate::dispatch::Router;

@@ -9,7 +9,7 @@ Pass copied text and images between macOS, Windows and Android: copy on one devi
 ## Turning it on and pairing
 
 1. Turn on sync on both devices:
-   - macOS, Windows: under 设置 → 实验功能 (Settings → Experimental features), turn on Qingjian Clipboard and 局域网同步 (Local network sync).
+   - macOS, Windows: under 设置 → 实验功能 (Settings → Experimental features), turn on Fengling Clipboard and 局域网同步 (Local network sync).
    - Android: 设置 → 局域网同步 (Settings → Local network sync).
 2. Open the devices page: on a computer, bring up the clipboard panel with its shortcut (⌘⇧V on macOS and Ctrl + Alt + V on Windows by default) and click 设备 (Devices); on Android it's the page you just opened.
 3. On one device click 显示配对码 (Show pairing code); on the other, tap that device under 附近的设备 (Nearby devices) and enter the 6 digits.
@@ -45,6 +45,6 @@ On the devices page, click 解除配对 (Unpair) on the other device's row. Doin
 ## Common questions
 
 - **Does it still sync with the clipboard panel closed?** Yes. On a computer the clipboard program just has to be running: check the tray on Windows, or the clipboard icon in the menu bar on macOS.
-- **The phone didn't get it right away?** Android syncs only while the keyboard or the Qingjian app is running; if the system has closed them, it catches up the next time the keyboard comes up.
-- **Can't pair or connect?** Make sure both are on the same network. The first time you turn on sync on Windows, allow private networks if a firewall prompt appears; on macOS with the firewall on, allow 青简剪贴板 (Qingjian Clipboard) to accept incoming connections when asked. Guest networks and routers with "AP isolation" turned on may block devices from reaching each other.
-- **On macOS, picking an item didn't paste it?** The system hasn't allowed 青简剪贴板 (Qingjian Clipboard) to control that app yet. The content is already on the system clipboard, so ⌘V pastes it. For automatic pasting, allow it under System Settings → Privacy & Security → System & App Protection Override (Accessibility before macOS 27.3); if you allowed only certain apps, add that app too and set it to Always.
+- **The phone didn't get it right away?** Android syncs only while the keyboard or the Fengling app is running; if the system has closed them, it catches up the next time the keyboard comes up.
+- **Can't pair or connect?** Make sure both are on the same network. The first time you turn on sync on Windows, allow private networks if a firewall prompt appears; on macOS with the firewall on, allow 风铃剪贴板 (Fengling Clipboard) to accept incoming connections when asked. Guest networks and routers with "AP isolation" turned on may block devices from reaching each other.
+- **On macOS, picking an item didn't paste it?** The system hasn't allowed 风铃剪贴板 (Fengling Clipboard) to control that app yet. The content is already on the system clipboard, so ⌘V pastes it. For automatic pasting, allow it under System Settings → Privacy & Security → System & App Protection Override (Accessibility before macOS 27.3); if you allowed only certain apps, add that app too and set it to Always.

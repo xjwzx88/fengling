@@ -1,4 +1,4 @@
-//! 青简剪贴板：常驻后台记录复制过的内容，按全局快捷键从屏幕一边弹出面板，选中后粘贴回原窗口。快捷键与方向读输入法的配置文件。
+//! 风铃剪贴板：常驻后台记录复制过的内容，按全局快捷键从屏幕一边弹出面板，选中后粘贴回原窗口。快捷键与方向读输入法的配置文件。
 //! Windows。参数：`--managed`（由输入法拉起，配置里关了就退出）、`--config <配置文件>`、`--edge top|bottom|left|right`、
 //! `--data <数据库文件>`、`--theme light|dark`（缺省跟系统）、`--clear`（清空历史就退出，设置程序调）、`--neon ok|fail`（亮一次同步霓虹灯就退出，调外观用）。
 
@@ -20,18 +20,18 @@ mod system;
 mod view;
 
 /// 输入法的配置文件与剪贴板的数据库：Windows 在 `%APPDATA%` / `%LOCALAPPDATA%` 下。
-/// 路径约定与 `qingjian_platform::UserDirs::clipboard()`（本机目录 `local/clipboard`）一致；
-/// 剪贴板可作为独立程序分发，不直接依赖 `qingjian-platform` 以免拉进输入法核心与网络栈。
+/// 路径约定与 `fengling_platform::UserDirs::clipboard()`（本机目录 `local/clipboard`）一致；
+/// 剪贴板可作为独立程序分发，不直接依赖 `fengling-platform` 以免拉进输入法核心与网络栈。
 #[cfg(windows)]
 fn default_paths() -> Result<(Option<std::path::PathBuf>, std::path::PathBuf), &'static str> {
     use std::path::PathBuf;
 
     let config = std::env::var_os("APPDATA")
-        .map(|base| PathBuf::from(base).join("Qingjian").join("config.toml"));
+        .map(|base| PathBuf::from(base).join("Fengling").join("config.toml"));
     let data = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .ok_or("LOCALAPPDATA is not set")?
-        .join("Qingjian");
+        .join("Fengling");
     Ok((config, data.join("clipboard").join("history.db")))
 }
 
@@ -59,7 +59,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use std::path::PathBuf;
 
     use bamboo_slip::{Backdrop, WindowOptions, run_window};
-    use qingjian_clipboard::{ClipSettings, ClipStore, Edge};
+    use fengling_clipboard::{ClipSettings, ClipStore, Edge};
 
     let mut forced_edge = None;
     let mut forced_dark = None;
@@ -138,7 +138,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             forced_dark,
             acrylic,
         ),
-        WindowOptions::new("Qingjian Clipboard", (420.0, 360.0))
+        WindowOptions::new("Fengling Clipboard", (420.0, 360.0))
             .panel()
             .backdrop(acrylic.then_some(Backdrop::Transient)),
     )?;
@@ -147,6 +147,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("qingjian-clipboard only supports Windows for now");
+    eprintln!("fengling-clipboard only supports Windows for now");
     std::process::exit(1);
 }

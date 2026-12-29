@@ -1,5 +1,5 @@
 //! 把托盘图标的 SVG 栅格化成 `resources/tray-{dark,light}.ico`：16–48 存 BMP，64 起存 PNG，与输入法的图标同构。
-//! 改了 `assets/icon/windows/clipboard-tray*.svg` 后在仓库根跑：`cargo run -p qingjian-clipboard-app --example render_tray_icon`。
+//! 改了 `assets/icon/windows/clipboard-tray*.svg` 后在仓库根跑：`cargo run -p fengling-clipboard-app --example render_tray_icon`。
 
 use std::error::Error;
 

@@ -316,7 +316,7 @@ pub fn convert(input: &Path, output: &Path) -> Result<(), ConvertError> {
     let mut file = BufWriter::new(std::fs::File::create(output)?);
     writeln!(
         file,
-        "# 由 qingjian-dict-convert ipa 生成，来源 CMU Pronouncing Dictionary（BSD-2-Clause）。词\\t/音标/（General American）"
+        "# 由 fengling-dict-convert ipa 生成，来源 CMU Pronouncing Dictionary（BSD-2-Clause）。词\\t/音标/（General American）"
     )?;
     for (word, ipa) in &rows {
         writeln!(file, "{word}\t{ipa}")?;

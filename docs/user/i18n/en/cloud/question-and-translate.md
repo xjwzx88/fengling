@@ -35,14 +35,14 @@ Select some text in an app (up to 500 characters) and press `⌃⌥T` (Windows: 
 - `Enter` / `Space` / `1` replace the selected text with the translation; `Esc` keeps the original; any other key abandons the translation and the key goes to the app as usual.
 
 When AI services are off, in a password field, or when the app doesn't provide the selected text (some apps), the shortcut is passed to the app unchanged.
-The shortcut can be changed under 设置 → 快捷键 (Settings → Shortcuts); on Windows, after changing it, switch to another input method and back to Qingjian (or reopen the app) for it to take effect.
+The shortcut can be changed under 设置 → 快捷键 (Settings → Shortcuts); on Windows, after changing it, switch to another input method and back to Fengling (or reopen the app) for it to take effect.
 
 Limitations on Linux:
 
 - The app has to provide the selected text to Fcitx. Under X11, Fcitx4 can also read the current app's system selection; native Wayland apps only support the former.
 - If you upgraded from an earlier version and your configuration file still has the old translation shortcut, installing the update doesn't change it; change it to `Alt + Shift + T` yourself, see [Editing the configuration file](../advanced/config-file.md#AI-services).
 
-On Android, tap 青简翻译 (Qingjian Translate) in the system's text selection menu; see [Android: tools and AI](../platforms/android-tools.md#Translating-selected-text).
+On Android, tap 风铃翻译 (Fengling Translate) in the system's text selection menu; see [Android: tools and AI](../platforms/android-tools.md#Translating-selected-text).
 
 ## Translating in the symbol panel
 
@@ -56,5 +56,5 @@ On macOS and Windows the [symbol panel](../input/punctuation.md#Symbol-panel) ha
 - **Committing and discarding**: once the translation matches the box, `Enter` commits it; pressing `Enter` before it arrives sends right away, and you press it again when it's there. `Esc` clears the box and the translation in the app; with an empty box, `Esc` goes back to the candidates.
 - **When no translation comes back** (usually a network hiccup): it's sent again automatically after 2 seconds; if that fails too, the bottom line says to press Enter to retry, and `Enter` sends it again.
 
-The shortcut can be changed under 设置 → 快捷键 (Settings → Shortcuts); on Windows, switch to another input method and back to Qingjian (or reopen the app) for the change to take effect. With AI services off, or in a password or private input field, the panel has no Translate group.
+The shortcut can be changed under 设置 → 快捷键 (Settings → Shortcuts); on Windows, switch to another input method and back to Fengling (or reopen the app) for the change to take effect. With AI services off, or in a password or private input field, the panel has no Translate group.
 Some apps (certain web editors, terminals) don't display uncommitted text at the cursor well, and a long translation may look messy; the line at the bottom of the box shows the progress.

@@ -6,7 +6,7 @@ mod tests;
 
 use std::path::{Path, PathBuf};
 
-use qingjian_learning::FrequencyLearner;
+use fengling_learning::FrequencyLearner;
 
 /// 词频文件（[`crate::assemble`] 从这里读学习数据），其余各表是它同目录的侧车。
 const FREQUENCY_FILE: &str = "user.tsv";

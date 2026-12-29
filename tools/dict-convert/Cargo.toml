@@ -1,5 +1,5 @@
 [package]
-name = "qingjian-dict-convert"
+name = "fengling-dict-convert"
 description = "产品数据生成：词库、语言模型、英文词表、语料挖词与 .qj 打包"
 version.workspace = true
 edition.workspace = true
@@ -9,11 +9,11 @@ repository.workspace = true
 
 [dependencies]
 clap.workspace = true
-qingjian-core.workspace = true
-qingjian-dictionary.workspace = true
-qingjian-format.workspace = true
-qingjian-lm.workspace = true
-qingjian-neural.workspace = true
+fengling-core.workspace = true
+fengling-dictionary.workspace = true
+fengling-format.workspace = true
+fengling-lm.workspace = true
+fengling-neural.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

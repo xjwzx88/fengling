@@ -1,10 +1,10 @@
 ---
 title: Privacy
 order: 1
-description: "When Qingjian goes online, what it records on your device, what the input log is for and how to turn it off, and how password fields and private input fields are handled."
+description: "When Fengling goes online, what it records on your device, what the input log is for and how to turn it off, and how password fields and private input fields are handled."
 ---
 
-Qingjian doesn't upload what you type. Pinyin conversion, dictionaries, learning and glosses all happen on your device. No account, no usage reporting.
+Fengling doesn't upload what you type. Pinyin conversion, dictionaries, learning and glosses all happen on your device. No account, no usage reporting.
 
 ## When it goes online
 
@@ -12,19 +12,19 @@ Only in these cases:
 
 - **Checking for updates**: once a day, see below.
 - **Opening Settings**: the lists of dictionaries, models and themes you can download are read from Gitee and GitHub, and pictures load as you browse themes; files are only downloaded after you click 下载 (Download) or 更新 (Update). These requests carry no account, device identifier or anything you've typed.
-- **AI services**: off by default; when on, data goes straight from your device to the provider you entered, never through Qingjian. For what's sent, see [AI services](../cloud/index.md#What-gets-sent).
+- **AI services**: off by default; when on, data goes straight from your device to the provider you entered, never through Fengling. For what's sent, see [AI services](../cloud/index.md#What-gets-sent).
 - **Voice input on Android**: while you speak, the audio is sent to the speech recognition service you entered; see [Android](../platforms/android.md#Voice-input).
 
 ### Checking for updates
 
-Once a day, the macOS and Windows versions read the version list (a static file) from the official site qingjian.app. When there's a new version, it's announced in the input method menu (macOS), the right-click menu of the 中 / 英 icon on the taskbar (Windows) and the 关于 (About) page in Settings. The Android version reads it only when you open the Qingjian app, at most once a day, never while you type. Nothing is downloaded or installed automatically.
-The request carries no account, device identifier or anything you've typed, only what any network request necessarily carries (your IP address and Qingjian's version number). The version list is digitally signed, and anything that fails verification is ignored.
+Once a day, the macOS and Windows versions read the version list (a static file) from the official site fengling.app. When there's a new version, it's announced in the input method menu (macOS), the right-click menu of the 中 / 英 icon on the taskbar (Windows) and the 关于 (About) page in Settings. The Android version reads it only when you open the Fengling app, at most once a day, never while you type. Nothing is downloaded or installed automatically.
+The request carries no account, device identifier or anything you've typed, only what any network request necessarily carries (your IP address and Fengling's version number). The version list is digitally signed, and anything that fails verification is ignored.
 
 Turn off 自动检查更新 (Check for updates automatically) under 设置 → 关于 (Settings → About) and it no longer checks online; 渠道 (Channel) lets you see only stable releases or betas too.
 
 ## What it records on your device
 
-Everything is kept in Qingjian's data folder on your own computer, as text files you can open and read:
+Everything is kept in Fengling's data folder on your own computer, as text files you can open and read:
 
 - **Settings**. The AI service key is stored separately and is readable only by your user account.
 - **Typing habits**: words you've picked, words you've created, which words go together, remembered English words and accepted corrections; see [Typing habits](../personalize/habits.md).
@@ -38,7 +38,7 @@ For the folder location and what each file contains, see [Data files and logs](.
 
 ## Contacts on Android
 
-Off by default. After you turn on 通讯录里的名字 (Names from contacts) under 设置 → 词库 (Settings → Dictionaries) and allow access to contacts, Qingjian reads your contacts' names, phone numbers and email addresses and keeps them only in the input method's memory, never in files and never uploaded:
+Off by default. After you turn on 通讯录里的名字 (Names from contacts) under 设置 → 词库 (Settings → Dictionaries) and allow access to contacts, Fengling reads your contacts' names, phone numbers and email addresses and keeps them only in the input method's memory, never in files and never uploaded:
 
 - committing a name of two or more characters from your contacts doesn't learn typing habits or write to the input log; single-character names (妈) are common characters and are learned as usual;
 - names of two or more characters aren't sent to AI services (they're removed from the local candidates that cloud prediction includes);
@@ -58,7 +58,7 @@ Whether private input fields are recognized on Linux depends on the app and the 
 
 On by default in betas. Each commit records one line on your device: the keys, how the pinyin was segmented, the first page of candidates you saw, which one you picked, how many pages you turned, how long it took from the first key to the commit, and which app you were in.
 A few other kinds of events get a line each: typing something different after Backspace while typing pinyin, punctuation and Enter typed directly when you weren't typing pinyin, candidates and sentences from AI, switching apps, and the input method starting.
-It contains only what you typed through Qingjian, not text already in the app, and nothing from password fields or private input fields.
+It contains only what you typed through Fengling, not text already in the app, and nothing from password fields or private input fields.
 
 It's stored only on your device, to check offline how well candidates are ranked, and is never sent to anyone automatically.
 
@@ -69,5 +69,5 @@ It's stored only on your device, to check offline how well candidates are ranked
 ## Runtime logs
 
 Runtime logs record how the input method itself is running, for troubleshooting, one file per day, kept for 7 days. By default they don't record what you type, only counts such as which app you're typing in, how many keys each composition took and how many characters were committed; only with 详细日志 (Verbose logging) on under 设置 → 高级 (Settings → Advanced) is each keystroke logged. Please turn it off when you're done troubleshooting.
-Android also keeps them on the phone, one file per day for 7 days, and notes why Qingjian last stopped (a crash, cleared by the system and so on); 详细日志 (Verbose logging) is under 数据 → 日志 (Data → Logs) in the Qingjian app.
+Android also keeps them on the phone, one file per day for 7 days, and notes why Fengling last stopped (a crash, cleared by the system and so on); 详细日志 (Verbose logging) is under 数据 → 日志 (Data → Logs) in the Fengling app.
 For how to attach logs when reporting a problem, see [Reporting problems](feedback.md).

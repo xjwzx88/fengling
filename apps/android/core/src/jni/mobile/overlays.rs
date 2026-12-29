@@ -8,7 +8,7 @@ use super::with_handle;
 
 /// 在候选条区域展示一条顶部轻提示，返回需要预约的下次 tick 延迟（毫秒，0 表示无需预约）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileShowNotice<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileShowNotice<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -43,7 +43,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileShowNotic
 
 /// 隐藏顶部轻提示条；若此前正展示返回 true。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHideNotice<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileHideNotice<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -54,7 +54,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHideNotic
 
 /// 查询当前是否正展示顶部轻提示条。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHasNotice<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileHasNotice<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -65,7 +65,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHasNotice
 
 /// 触发同步边缘霓虹灯；返回下次动画 tick 延迟（毫秒，0 表示已结束）。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileTriggerSyncNeon<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileTriggerSyncNeon<'local>(
     mut env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -89,7 +89,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileTriggerSy
 
 /// 关闭全屏剪贴板图片预览浮层并释放位图缓存。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCloseImagePreview<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileCloseImagePreview<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -100,7 +100,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCloseImag
 
 /// 查询当前是否正展示全屏剪贴板图片预览浮层。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHasImagePreview<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileHasImagePreview<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

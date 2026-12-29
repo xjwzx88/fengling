@@ -17,7 +17,7 @@ use super::candidates::click;
 use super::window_class::WindowClass;
 use crate::dispatch::CandidateMouse;
 
-const CLASS_NAME: PCWSTR = w!("QingjianCandidateEditor");
+const CLASS_NAME: PCWSTR = w!("FenglingCandidateEditor");
 const EDIT_ID: i32 = 100;
 const OK_ID: i32 = 1;
 const CANCEL_ID: i32 = 2;

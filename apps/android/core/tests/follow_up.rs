@@ -1,10 +1,10 @@
 //! 上屏后的联想（#861）：选词后候选条接着给联想词，点了上屏并接着联想；光标前不再是刚上屏的词、或开关关着就不给。
 use std::path::Path;
 
-use qingjian_android::{Frame, InputOptions, Session};
-use qingjian_core::Engine;
-use qingjian_core::sentence::LanguageModel;
-use qingjian_dictionary::Dictionary;
+use fengling_android::{Frame, InputOptions, Session};
+use fengling_core::Engine;
+use fengling_core::sentence::LanguageModel;
+use fengling_dictionary::Dictionary;
 
 /// 「我们」后面接「一起」「去」，「一起」后面接「去」。
 struct FollowModel;
@@ -31,7 +31,7 @@ fn session() -> Session {
     let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/sample");
     let engine = Engine::new(Dictionary::from_path(sample.join("dict.tsv")).unwrap())
         .with_language_model(Box::new(FollowModel));
-    let user_dir = std::env::temp_dir().join(format!("qingjian-follow-{}", std::process::id()));
+    let user_dir = std::env::temp_dir().join(format!("fengling-follow-{}", std::process::id()));
     Session::new(engine, sample, user_dir)
 }
 

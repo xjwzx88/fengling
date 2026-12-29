@@ -3,9 +3,9 @@
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime};
 
-use qingjian_core::Engine;
-use qingjian_dictionary::{Dictionary, import};
-use qingjian_platform::{Config, NumpadDigit, UserDirs};
+use fengling_core::Engine;
+use fengling_dictionary::{Dictionary, import};
+use fengling_platform::{Config, NumpadDigit, UserDirs};
 
 use super::CONFIG_POLL_INTERVAL;
 use crate::dispatch::{DataDirs, Router, RouterConfig};
@@ -26,7 +26,7 @@ fn modified_at(path: &Path, seconds: u64) {
 
 #[test]
 fn numpad_setting_reloads_and_invalid_value_preserves_previous_config() {
-    let dir = std::env::temp_dir().join(format!("qingjian-numpad-reload-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-numpad-reload-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.toml");
     std::fs::write(&path, "").unwrap();
@@ -55,7 +55,7 @@ fn numpad_setting_reloads_and_invalid_value_preserves_previous_config() {
 
 #[test]
 fn import_replace_and_remove_without_config_changes() {
-    let dir = std::env::temp_dir().join(format!("qingjian-reload-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-reload-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let config_path = dir.join("config.toml");
     std::fs::write(&config_path, "").unwrap();
@@ -131,7 +131,7 @@ fn import_replace_and_remove_without_config_changes() {
 
 #[test]
 fn dictionary_changes_do_not_retry_broken_config() {
-    let dir = std::env::temp_dir().join(format!("qingjian-reload-broken-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("fengling-reload-broken-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let config_path = dir.join("config.toml");
     std::fs::write(&config_path, "[general]\npage_size = 5\n").unwrap();

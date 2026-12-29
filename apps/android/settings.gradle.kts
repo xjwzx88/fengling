@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "qingjian-android"
+rootProject.name = "fengling-android"
 include(":app")

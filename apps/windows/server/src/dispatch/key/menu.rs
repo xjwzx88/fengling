@@ -1,9 +1,9 @@
 //! 候选窗口右键：问这一格能做哪几件事、叫 UI 线程弹菜单；点中的项交给平台层的候选菜单去做，
 //! 那句提示随下一帧下发（画在拼音行旁，下一次按键清）。
 
-use qingjian_core::Candidate;
-use qingjian_platform::Config;
-use qingjian_platform::candidate_menu::{self, CandidateAction};
+use fengling_core::Candidate;
+use fengling_platform::Config;
+use fengling_platform::candidate_menu::{self, CandidateAction};
 
 use crate::dispatch::{CandidateMenu, CandidateMouse, Router};
 
@@ -138,12 +138,12 @@ impl Router {
 
     /// 自定义短语文件里的列表；没有配置文件（测试）或文件不存在时为空。
     /// 直接 O(N) 读独立 `custom-phrases.tsv`，避免右键菜单反复解析整份 `config.toml`。
-    pub(super) fn configured_phrases(&self) -> Vec<qingjian_core::CustomPhrase> {
+    pub(super) fn configured_phrases(&self) -> Vec<fengling_core::CustomPhrase> {
         self.config_path()
             .map(|path| {
-                let store = qingjian_platform::phrases_path(path);
+                let store = fengling_platform::phrases_path(path);
                 if store.exists() {
-                    qingjian_platform::load_phrases(path)
+                    fengling_platform::load_phrases(path)
                 } else {
                     Config::load(path)
                         .map(|config| config.custom_phrases)

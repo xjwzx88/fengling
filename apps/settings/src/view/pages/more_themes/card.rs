@@ -7,8 +7,8 @@ use bamboo_slip::taffy::{
 use bamboo_slip::{
     BoxPaint, Button, Cursor, Fill, Interact, ProgressBar, RenderError, Ui, Visual, paragraph,
 };
-use qingjian_download::themes::ThemeEntry;
-use qingjian_download::{Item, Stage};
+use fengling_download::themes::ThemeEntry;
+use fengling_download::{Item, Stage};
 
 use crate::i18n::{tr, tr_args};
 use crate::jobs::theme_images::Picture;
@@ -235,7 +235,7 @@ fn actions(
     let download = ThemeMessage::Download(entry.id.clone());
     let (label, message) = match installed {
         _ if needs_newer_app(entry) => {
-            let version = entry.min_qingjian.as_deref().unwrap_or_default();
+            let version = entry.min_fengling.as_deref().unwrap_or_default();
             let text = tr_args("more_themes.needs", &[("version", &version)]);
             return Ok(vec![secondary_text(ui, page, &text)?]);
         }

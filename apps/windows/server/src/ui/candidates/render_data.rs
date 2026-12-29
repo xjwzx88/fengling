@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use qingjian_platform::protocol::{Frame, PreeditKind};
-use qingjian_platform::{Appearance, LayoutMode};
-use qingjian_render::{Mode, Preedit, PreeditSegment, PreeditStyle, Row};
+use fengling_platform::protocol::{Frame, PreeditKind};
+use fengling_platform::{Appearance, LayoutMode};
+use fengling_render::{Mode, Preedit, PreeditSegment, PreeditStyle, Row};
 
 use super::row;
 use super::theme::Theme;
@@ -134,7 +134,7 @@ impl RenderData {
     }
 
     /// 渲染器要的帧。提示（删了什么词）在渲染器里画在拼音行右侧，与 macOS 一致。
-    pub(super) fn render_frame(&self) -> qingjian_render::Frame {
+    pub(super) fn render_frame(&self) -> fengling_render::Frame {
         let preedit = (!self.preedit.is_empty()).then(|| Preedit {
             segments: self
                 .preedit
@@ -150,7 +150,7 @@ impl RenderData {
                 .collect(),
             cursor: self.cursor,
         });
-        qingjian_render::Frame {
+        fengling_render::Frame {
             preedit,
             rows: self.rows.clone(),
             // 协议里 usize::MAX 表示不高亮。
@@ -187,8 +187,8 @@ fn window_preedit(frame: &Frame) -> Vec<(String, PreeditKind)> {
 
 #[cfg(test)]
 mod tests {
-    use qingjian_platform::PreeditMode;
-    use qingjian_platform::protocol::{Frame, PreeditKind, PreeditSegment};
+    use fengling_platform::PreeditMode;
+    use fengling_platform::protocol::{Frame, PreeditKind, PreeditSegment};
 
     use super::window_preedit;
 

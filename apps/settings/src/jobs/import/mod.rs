@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use bamboo_slip::{ParentWindow, Waker};
-use qingjian_dictionary::import::ImportedDictionary;
-use qingjian_dictionary::{Dictionary, DictionaryError, import};
+use fengling_dictionary::import::ImportedDictionary;
+use fengling_dictionary::{Dictionary, DictionaryError, import};
 
 use crate::i18n::{tr, tr_args};
 use crate::library::Kind;
@@ -164,7 +164,7 @@ fn dictionary_line(done: &ImportedDictionary) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use qingjian_dictionary::import::{Imported, Report};
+    use fengling_dictionary::import::{Imported, Report};
 
     fn done(report: Option<Report>) -> ImportedDictionary {
         ImportedDictionary {

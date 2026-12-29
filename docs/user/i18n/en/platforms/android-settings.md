@@ -1,14 +1,14 @@
 ---
 title: "Android: vocabulary book and settings"
 order: 5
-description: "Qingjian for Android: the home screen, vocabulary book and statistics, the Input, Keyboard, Appearance and Dictionaries pages under Settings, and exporting and clearing learning data."
+description: "Fengling for Android: the home screen, vocabulary book and statistics, the Input, Keyboard, Appearance and Dictionaries pages under Settings, and exporting and clearing learning data."
 ---
 
-All of the following are in the 青简 (Qingjian) app and take effect immediately on the open keyboard. The app has three tabs at the bottom: 首页 (Home), 生词本 (Vocabulary book) and 设置 (Settings).
+All of the following are in the 风铃 (Fengling) app and take effect immediately on the open keyboard. The app has three tabs at the bottom: 首页 (Home), 生词本 (Vocabulary book) and 设置 (Settings).
 
 ## Home
 
-- Until Qingjian is your current input method, the home screen shows two setup steps: enable Qingjian in the system settings, then switch to Qingjian. Each finished step gets a tick.
+- Until Fengling is your current input method, the home screen shows two setup steps: enable Fengling in the system settings, then switch to Fengling. Each finished step gets a tick.
 - Once it's set up, the top of the home screen shows characters today (with the number of English words), characters per day for the last 30 days, and characters in the last 7 days, first-choice rate and keystrokes per character; with no input it shows 0 or "—". Tap this card to open the statistics details.
 - Below it are a few new words you've seen recently; tap 生词本 (Vocabulary book) to go to the vocabulary book. It's hidden when no learning language is chosen or there are no new words yet.
 - At the bottom, 试一试 (Try it) lets you try typing right away.
@@ -24,7 +24,7 @@ All of the following are in the 青简 (Qingjian) app and take effect immediatel
 
 ## Settings tab
 
-The top of the 设置 (Settings) tab shows whether Qingjian is the current input method; tap 切换 (Switch) to open the system's input method picker. Below it, settings are grouped:
+The top of the 设置 (Settings) tab shows whether Fengling is the current input method; tap 切换 (Switch) to open the system's input method picker. Below it, settings are grouped:
 
 - **打字 (Typing)**: 输入 (Input), 键盘 (Keyboard), 外观 (Appearance) and 词库 (Dictionaries), each its own page, described below.
 - **学语言 (Learning a language)**: the learning language; changing it changes the glosses on the keyboard immediately. Choosing 不显示 (Don't show) hides glosses and stops recording new words.
@@ -69,7 +69,7 @@ The right side of each row shows the current setting, such as the input method o
 设置 → 外观 (Settings → Appearance):
 
 - Light/dark: follow system, light or dark; the app and the keyboard change together (the app itself needs Android 12 or later; on earlier versions it follows the system). 樱花, 大肥鱼, 初音未来 and 波奇酱 are light only and stay light when dark is chosen.
-- Themes: the same ten themes as on desktop (青简绿, 系统蓝, 微信绿, 素笺, 玻璃, 墨岩, 樱花, 大肥鱼, 初音未来, 波奇酱), each card showing what the candidate bar and keyboard look like. Once selected, the keyboard, candidate bar, symbol and emoji panels and quick translation bar all take on that theme's colours.
+- Themes: the same ten themes as on desktop (风铃绿, 系统蓝, 微信绿, 素笺, 玻璃, 墨岩, 樱花, 大肥鱼, 初音未来, 波奇酱), each card showing what the candidate bar and keyboard look like. Once selected, the keyboard, candidate bar, symbol and emoji panels and quick translation bar all take on that theme's colours.
 - Candidate size: small, standard, large or extra large; candidates and glosses scale together, including when all candidates are expanded, and the candidate bar gets taller with larger sizes. The labels on the keys are set separately under 设置 → 键盘 → 键面字号 (Settings → Keyboard → Key label size).
 
 The preview at the top of the page shows the current theme, light/dark mode and size.
@@ -81,7 +81,7 @@ The preview at the top of the page shows the current theme, light/dark mode and 
 - Topic dictionaries: law, medicine, place names, idioms, famous lines of poetry, IT and computing, finance, food, animals, cars, historical figures. They ship with the app and can be turned on one by one. Idioms are on by default.
 - Importing dictionaries: tap 导入词库 (Import dictionary) and choose files in the system file picker; you can select several. The format is the same as pinyin dictionaries on desktop, see [Dictionaries](../personalize/dictionaries.md#Importing-your-own-dictionaries). The name and entry count are shown after importing.
 - Imported dictionaries can be turned on or off individually; after 删除 (Delete) they need to be imported again. Turning on, importing and deleting take effect immediately on the keyboard in use.
-- 通讯录 (Contacts): off by default; when you turn it on, the system asks whether Qingjian may read your contacts. Names of 2–6 Chinese characters can then be typed and appear on the first page with a person icon; single-character names (妈, 爸) aren't moved forward, but get the same icon wherever they appear among the candidates; 上屏名字后给出电话、邮箱 (Offer phone and email after a name) can be turned off separately. Names and numbers are used only on your phone; see [Privacy](../help/privacy.md#Contacts-on-Android).
+- 通讯录 (Contacts): off by default; when you turn it on, the system asks whether Fengling may read your contacts. Names of 2–6 Chinese characters can then be typed and appear on the first page with a person icon; single-character names (妈, 爸) aren't moved forward, but get the same icon wherever they appear among the candidates; 上屏名字后给出电话、邮箱 (Offer phone and email after a name) can be turned off separately. Names and numbers are used only on your phone; see [Privacy](../help/privacy.md#Contacts-on-Android).
 
 ## Exporting and clearing
 
@@ -89,13 +89,13 @@ The preview at the top of the page shows the current theme, light/dark mode and 
 
 - Export data: saves learned words, the vocabulary book, typing statistics and saved phrases as a zip file; choose where to save it in the system's save screen. Clipboard history and imported dictionaries aren't included.
 - Clear learning data: choose to clear typing habits (words you pick often, words you created, English words, your personal word order), the vocabulary book (all languages), or both; it takes effect immediately after confirming and can't be undone. Typing statistics, saved phrases, the clipboard, dictionaries and settings aren't affected.
-- 新版键盘引擎 (New keyboard engine): on by default; Qingjian draws the whole keyboard itself. If a particular phone shows garbled drawing or unresponsive keys, turn it off to go back to the old keyboard. The old one is only a fallback; new features are added to the new keyboard only.
+- 新版键盘引擎 (New keyboard engine): on by default; Fengling draws the whole keyboard itself. If a particular phone shows garbled drawing or unresponsive keys, turn it off to go back to the old keyboard. The old one is only a fallback; new features are added to the new keyboard only.
 
 ## Checking for updates
 
 The 关于 (About) page:
 
-- 自动检查更新 (Check for updates automatically): on by default. Opening the Qingjian app reads the version list on the official site at most once a day and tells you when there's a new version; nothing is downloaded or installed automatically, and typing with the keyboard never triggers a check. When off, it checks only when you tap 检查更新 (Check for updates).
+- 自动检查更新 (Check for updates automatically): on by default. Opening the Fengling app reads the version list on the official site at most once a day and tells you when there's a new version; nothing is downloaded or installed automatically, and typing with the keyboard never triggers a check. When off, it checks only when you tap 检查更新 (Check for updates).
 - 更新渠道 (Update channel): 正式版 (Stable) announces stable releases only; 测试版 (Beta) also announces beta / rc previews.
 - When a new version is found, its number and main changes are shown; 前往下载 (Download) opens the package's download address in your browser, with any mirror links listed below it.
 

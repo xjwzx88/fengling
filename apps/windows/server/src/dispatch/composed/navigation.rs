@@ -1,7 +1,7 @@
 //! 组句中挪高亮、翻页、横排矩阵的行列移动。
 
-use qingjian_core::candidate::arrows::Matrix;
-use qingjian_core::{GRID_ROWS, Grid};
+use fengling_core::candidate::arrows::Matrix;
+use fengling_core::{GRID_ROWS, Grid};
 
 use super::Composed;
 use crate::dispatch::Router;

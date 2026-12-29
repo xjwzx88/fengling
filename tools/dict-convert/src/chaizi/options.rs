@@ -17,7 +17,7 @@ pub struct ChaiziOptions {
     )]
     pub chaizi: Vec<PathBuf>,
 
-    /// 青简词库（`词<TAB>音节<TAB>词频`），取单字读音与字频
+    /// 风铃词库（`词<TAB>音节<TAB>词频`），取单字读音与字频
     #[arg(
         long,
         default_value = "../qingjian-dicts/official/lexicon/zh/base/words.tsv"

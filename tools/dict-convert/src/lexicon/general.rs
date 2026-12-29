@@ -1,17 +1,17 @@
-//! 通用大词库（青简词库清洗交付的数字声调版：`词\t拼音\t权重`，2–30 字，没有单字）并进基础词库。
+//! 通用大词库（风铃词库清洗交付的数字声调版：`词\t拼音\t权重`，2–30 字，没有单字）并进基础词库。
 //!
 //! 权重与我们的语料词频不是同一个尺度：用两边读音相同的词在对数坐标上拟一条直线换算过来。
 //! 已清洗的那批（`--cleaned` 给的子集）与基础词库同一档，和 `dict.tsv` 一起打成 `dict.qj`；其余还没清洗的进补充词库 `dicts/general.qj`，
 //! 等清洗完一批就挪进前一份。
 //! 这些词**都不进语言模型的分词词表**（写在单独的 `dict-cleaned.tsv` / `dict-general.tsv`，`bigram` 只读 `dict.tsv` 与 `dicts/*.tsv`）：
 //! 一百多万个低频词当 token 统计，一元最大概率切分会把「们最想」这种片段整块切走，成分词的二元证据就没了（短语层踩过同样的坑）。
-//! 整句里它们按词库词频兜底打分（`qingjian_core::sentence::fallback_log_prob`）。
+//! 整句里它们按词库词频兜底打分（`fengling_core::sentence::fallback_log_prob`）。
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
-use qingjian_core::parser::is_syllable;
-use qingjian_dictionary::{canonical_syllable, split_tone};
+use fengling_core::parser::is_syllable;
+use fengling_dictionary::{canonical_syllable, split_tone};
 
 use super::DISPUTED_READING_DIVISOR;
 use super::entry::LexiconEntry;
@@ -215,7 +215,7 @@ mod tests {
     #[test]
     fn reads_tones_and_skips_broken_rows() {
         let path =
-            std::env::temp_dir().join(format!("qingjian-general-load-{}.tsv", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-general-load-{}.tsv", std::process::id()));
         std::fs::write(
             &path,
             "你好\tni3 hao3\t10\n绿色\tlv4 se4\t3\n略略\tlue4 lue4\t1\n坏行\tni3\t5\n东西\tdong1 xi5\tx\n",
@@ -265,7 +265,7 @@ mod tests {
             3561,
         ))]);
         let path =
-            std::env::temp_dir().join(format!("qingjian-general-merge-{}.tsv", std::process::id()));
+            std::env::temp_dir().join(format!("fengling-general-merge-{}.tsv", std::process::id()));
         std::fs::write(&path, source).unwrap();
         let merged = merge(&path, &HashSet::from(["有代沟".to_owned()]), &mut entries).unwrap();
         let general = &merged.general;

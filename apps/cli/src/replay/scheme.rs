@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use qingjian_core::{Engine, ShuangpinLayout};
-use qingjian_platform::Scheme;
+use fengling_core::{Engine, ShuangpinLayout};
+use fengling_platform::Scheme;
 
 /// 按日志里的方案串装配引擎，并记住当前装的是哪套。
 pub struct SchemeSwitcher {
@@ -75,7 +75,7 @@ mod tests {
         assert_eq!(parse("没见过的写法", None), None);
         assert_eq!(
             parse("xiaohe", None),
-            Some(Scheme::Shuangpin(qingjian_core::ShuangpinScheme::Xiaohe))
+            Some(Scheme::Shuangpin(fengling_core::ShuangpinScheme::Xiaohe))
         );
         assert_eq!(parse("wubi", None), None);
         assert_eq!(parse("huma", None), None);

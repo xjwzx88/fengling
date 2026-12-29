@@ -1,6 +1,6 @@
 //! 设置里影响候选的几项（含学习语言），与中文键盘的标点键。
 
-use qingjian_core::{PairEdit, TraditionalVariant};
+use fengling_core::{PairEdit, TraditionalVariant};
 
 use super::Session;
 use crate::frame::Frame;
@@ -90,8 +90,8 @@ impl Session {
 mod tests {
     use std::path::PathBuf;
 
-    use qingjian_core::Engine;
-    use qingjian_core::dictionary::{Dictionary, WordList};
+    use fengling_core::Engine;
+    use fengling_core::dictionary::{Dictionary, WordList};
 
     use super::Session;
     use crate::options::InputOptions;

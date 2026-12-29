@@ -1,6 +1,6 @@
 //! 快捷键页的「恢复默认」。
 
-use qingjian_platform::{KeyCombo, PAGE_KEY_OPTIONS, ShortcutConfig};
+use fengling_platform::{KeyCombo, PAGE_KEY_OPTIONS, ShortcutConfig};
 
 use super::Settings;
 use crate::support::Feature;
@@ -15,12 +15,12 @@ impl Settings {
         self.write(
             "shortcut",
             "expression",
-            qingjian_core::ModeKeys::key_string(defaults.mode.expression),
+            fengling_core::ModeKeys::key_string(defaults.mode.expression),
         );
         self.write(
             "shortcut",
             "question",
-            qingjian_core::ModeKeys::key_string(defaults.mode.question),
+            fengling_core::ModeKeys::key_string(defaults.mode.question),
         );
         self.write("shortcut", "question_mark", defaults.mode.question_mark);
         if Feature::HighlightKeys.here() {

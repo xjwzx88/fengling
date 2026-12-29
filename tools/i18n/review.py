@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOGS = [
     "apps/settings/locales",
     "apps/clipboard/locales",
-    "crates/qingjian-platform/locales",
-    "crates/qingjian-core/locales",
+    "crates/fengling-platform/locales",
+    "crates/fengling-core/locales",
 ]
 
 SOURCE = "zh-Hans"
@@ -158,7 +158,7 @@ def main() -> int:
         f'<!doctype html><meta charset="utf-8"><title>{title}</title><style>{STYLE}</style>'
         f'<h1>{title}</h1><p class="legend">{legend}共 {total} 个键</p>{"".join(blocks)}'
     )
-    out = args.out or Path(tempfile.gettempdir()) / "qingjian-i18n-review.html"
+    out = args.out or Path(tempfile.gettempdir()) / "fengling-i18n-review.html"
     out.write_text(page, encoding="utf-8")
     print(out)
     if args.out is None:

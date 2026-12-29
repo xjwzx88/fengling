@@ -6,10 +6,10 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use qingjian_core::{EmojiTable, Engine};
-use qingjian_dictionary::{Dictionary, WordList};
-use qingjian_learning::{FrequencyLearner, PhraseBook};
-use qingjian_lm::LanguageModelFiles;
+use fengling_core::{EmojiTable, Engine};
+use fengling_dictionary::{Dictionary, WordList};
+use fengling_learning::{FrequencyLearner, PhraseBook};
+use fengling_lm::LanguageModelFiles;
 
 use crate::error::AndroidError;
 

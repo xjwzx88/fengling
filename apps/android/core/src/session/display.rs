@@ -1,6 +1,6 @@
 //! 候选条上看得见的候选告诉 Core，生词本的「看到」次数靠它（同 Linux Server 按候选窗回执记）。
 
-use qingjian_core::{Candidate, Translation};
+use fengling_core::{Candidate, Translation};
 
 use super::Session;
 use crate::strip::StripHit;

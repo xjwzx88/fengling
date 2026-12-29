@@ -8,8 +8,8 @@ use bamboo_slip::taffy::{
 };
 use bamboo_slip::tiny_skia::Pixmap;
 use bamboo_slip::{BoxPaint, Color, Fill, RenderError, Ui, Visual};
-use qingjian_clipboard::{ClipItem, ClipKind};
-use qingjian_code::{CodeKind, CodeSpan, highlight};
+use fengling_clipboard::{ClipItem, ClipKind};
+use fengling_code::{CodeKind, CodeSpan, highlight};
 
 use super::{Context, pad, text_node};
 use crate::app::Message;
@@ -270,7 +270,7 @@ pub(super) fn body(
 
 #[cfg(test)]
 mod tests {
-    use qingjian_code::{CodeKind, CodeSpan};
+    use fengling_code::{CodeKind, CodeSpan};
 
     use super::{fit, line_segments};
 

@@ -1,0 +1,33 @@
+[package]
+name = "fengling-update"
+description = "检查更新：读官网的 releases.json、验 ed25519 签名、按平台与渠道挑出比当前新的版本"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# 只用它按平台配好的 HTTP 客户端
+fengling-download = { path = "../fengling-download", default-features = false }
+fengling-platform = { workspace = true, optional = true }
+base64.workspace = true
+ed25519-dalek.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[features]
+default = ["native-tls", "platform"]
+# 桌面：系统 TLS 与系统代理
+native-tls = ["fengling-download/native-tls"]
+# 安卓没有可链的系统 TLS：ring 做加密、内置 Mozilla 根证书
+rustls = ["fengling-download/rustls"]
+# 桌面配置类型互转（fengling_platform::UpdateConfig / UpdateChannel）
+platform = ["dep:fengling-platform"]

@@ -4,7 +4,7 @@ order: 3
 description: "The 统计 (Statistics) page in Settings: how many characters you type and how fast, a typing calendar for the past year, vocabulary progress by level in your learning language, and AI service usage."
 ---
 
-The top of 设置 → 统计 (Settings → Statistics) has two tabs, 输入 (Typing) and 云服务 (Cloud services); the cloud services tab exists only on macOS and Windows. On Android, statistics are on the home screen of the Qingjian app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Vocabulary-book-and-statistics).
+The top of 设置 → 统计 (Settings → Statistics) has two tabs, 输入 (Typing) and 云服务 (Cloud services); the cloud services tab exists only on macOS and Windows. On Android, statistics are on the home screen of the Fengling app; see [Android: vocabulary book and settings](../platforms/android-settings.md#Vocabulary-book-and-statistics).
 
 ## Amount typed
 

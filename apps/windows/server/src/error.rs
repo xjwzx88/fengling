@@ -1,5 +1,5 @@
-use qingjian_dictionary::DictionaryError;
-use qingjian_lm::LmError;
+use fengling_dictionary::DictionaryError;
+use fengling_lm::LmError;
 
 /// 装配 Engine 时的错误。
 #[derive(Debug, thiserror::Error)]

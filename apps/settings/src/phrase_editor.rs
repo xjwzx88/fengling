@@ -1,7 +1,7 @@
 //! 自定义短语的编辑：新增或改一条时的草稿（输入码、权重、备注、内容在 `Settings::fields` 里），
 //! 保存前比对打开时的原条目，若被别处改过则不覆盖。
 
-use qingjian_core::CustomPhrase;
+use fengling_core::CustomPhrase;
 
 /// 编辑中的一条。
 #[derive(Debug, Clone)]

@@ -7,17 +7,17 @@ mod panic_log;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use qingjian_core::Engine;
-use qingjian_platform::{Config, ConfigError, LogLevel, UserDirs, resources};
-use qingjian_windows_server::{
+use fengling_core::Engine;
+use fengling_platform::{Config, ConfigError, LogLevel, UserDirs, resources};
+use fengling_windows_server::{
     AssemblySpec, LanguageModelFiles, Router, RouterConfig, ServerError, assembly, dispatch,
 };
 
 fn config_path() -> Option<PathBuf> {
-    qingjian_platform::dirs::config_path()
+    fengling_platform::dirs::config_path()
 }
 
-/// 首次启动把带说明的配置模板写到 `%APPDATA%\Qingjian\config.toml`（与 macOS 一致）；
+/// 首次启动把带说明的配置模板写到 `%APPDATA%\Fengling\config.toml`（与 macOS 一致）；
 /// 这时日志还没装好，结果交给 `main` 记。已有文件返回 `Ok(false)`。
 fn write_config_template() -> Option<Result<bool, ConfigError>> {
     Some(Config::write_template_if_missing(&config_path()?))
@@ -66,9 +66,9 @@ fn assemble_with_fallback(mut spec: AssemblySpec, root: &Path) -> Result<Engine,
     })
 }
 
-/// 三个进程共用的日志目录 `%LOCALAPPDATA%\Qingjian\logs`（见 `qingjian_platform::dirs`），这里顺手建出来。
+/// 三个进程共用的日志目录 `%LOCALAPPDATA%\Fengling\logs`（见 `fengling_platform::dirs`），这里顺手建出来。
 fn log_dir() -> Option<PathBuf> {
-    let dir = qingjian_platform::dirs::log_dir()?;
+    let dir = fengling_platform::dirs::log_dir()?;
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
 }
@@ -113,16 +113,16 @@ fn theme_preview(dir: Option<String>) -> i32 {
     attach_parent_console();
     let Some(dir) = dir else {
         eprintln!(
-            "用法：qingjian-server {} <主题目录>",
-            qingjian_render::preview::FLAG
+            "用法：fengling-server {} <主题目录>",
+            fengling_render::preview::FLAG
         );
         return 2;
     };
     #[cfg(windows)]
-    let family_files = qingjian_render::system_fonts::family_files;
+    let family_files = fengling_render::system_fonts::family_files;
     #[cfg(not(windows))]
     let family_files = |_: &str| Vec::new();
-    qingjian_render::preview::run(Path::new(&dir), family_files)
+    fengling_render::preview::run(Path::new(&dir), family_files)
 }
 
 /// release 是 GUI 子系统，从 cmd / PowerShell 直接运行时没有标准输出：挂到父进程的控制台上。
@@ -146,7 +146,7 @@ fn attach_parent_console() {}
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
-    if arguments.next().as_deref() == Some(qingjian_render::preview::FLAG) {
+    if arguments.next().as_deref() == Some(fengling_render::preview::FLAG) {
         return ExitCode::from(u8::try_from(theme_preview(arguments.next())).unwrap_or(1));
     }
     // 日志级别取自配置，所以先写模板、读配置，再装日志。
@@ -156,8 +156,8 @@ fn main() -> ExitCode {
     panic_log::install();
     tracing::info!(pid = std::process::id(), "Server process started");
     #[cfg(windows)]
-    let Some(_instance) = qingjian_windows_server::ipc::instance::Instance::acquire() else {
-        tracing::info!("another qingjian-server is already running, exiting");
+    let Some(_instance) = fengling_windows_server::ipc::instance::Instance::acquire() else {
+        tracing::info!("another fengling-server is already running, exiting");
         return ExitCode::SUCCESS;
     };
     match template {
@@ -167,10 +167,10 @@ fn main() -> ExitCode {
     }
     // 装机布局与 exe 同级，开发布局是仓库 `ime/`；都找不到回落工作目录。
     let root = resources::bundled_root().unwrap_or_else(|| PathBuf::from("."));
-    let dict = std::env::var_os("QINGJIAN_DICT")
+    let dict = std::env::var_os("FENGLING_DICT")
         .map(PathBuf::from)
         .unwrap_or_else(|| default_dict(&root));
-    let user = qingjian_platform::dirs::user_dirs();
+    let user = fengling_platform::dirs::user_dirs();
     if let Some(user) = &user {
         user.prepare();
     }
@@ -242,7 +242,7 @@ fn main() -> ExitCode {
     engine.set_hold_selections(config.general.hold_selections);
     engine.set_context_memory(config.model.context_memory_seconds);
     engine.log_session(env!("CARGO_PKG_VERSION"), "windows");
-    qingjian_windows_server::clipboard_process::sync(config.clipboard.enabled);
+    fengling_windows_server::clipboard_process::sync(config.clipboard.enabled);
     let router_config = RouterConfig::from(&config);
     let mut router = Router::new(engine, router_config.clone());
     router.configure_local_model(
@@ -276,7 +276,7 @@ fn main() -> ExitCode {
         model = config.model.name.key(),
         model_enabled = config.model.enabled,
         sessions = router.session_count(),
-        "Qingjian Windows Server ready"
+        "Fengling Windows Server ready"
     );
 
     #[cfg(windows)]
@@ -305,7 +305,7 @@ fn working_set_mb() -> Option<u64> {
     }
 }
 
-/// 日志目录 `%LOCALAPPDATA%\Qingjian\logs` 给 AppContainer 应用（任务栏搜索 / 设置）写权限：
+/// 日志目录 `%LOCALAPPDATA%\Fengling\logs` 给 AppContainer 应用（任务栏搜索 / 设置）写权限：
 /// 那些进程里的 DLL 默认写不了用户目录，出了问题连日志都没有。失败只记警告。
 #[cfg(windows)]
 fn grant_appcontainer_log_access() {
@@ -331,9 +331,9 @@ fn grant_appcontainer_log_access() {
 /// 起 UI 线程作为候选窗口 / 状态条的输出端（失败退化为不画），再在命名管道上服务到进程结束。
 #[cfg(windows)]
 fn serve(mut router: Router) -> ExitCode {
-    use qingjian_platform::pipe::{LEGACY_PIPE_NAME, UserSid, pipe_name};
-    use qingjian_windows_server::ipc::{Work, pipe};
-    use qingjian_windows_server::ui::UiHandle;
+    use fengling_platform::pipe::{LEGACY_PIPE_NAME, UserSid, pipe_name};
+    use fengling_windows_server::ipc::{Work, pipe};
+    use fengling_windows_server::ui::UiHandle;
     grant_appcontainer_log_access();
     // 工人循环的活：各连接的消息 + 状态条、候选窗、符号面板上的操作（UI 线程投进来）。
     let (work_tx, work_rx) = std::sync::mpsc::channel::<Work>();

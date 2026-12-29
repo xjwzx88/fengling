@@ -1,7 +1,7 @@
 //! [`Message`]：面板上发生的事。
 
 use bamboo_slip::Edit;
-use qingjian_clipboard::ClipFilter;
+use fengling_clipboard::ClipFilter;
 
 #[derive(Debug, Clone)]
 pub enum Message {

@@ -6,11 +6,11 @@ mod state;
 #[cfg(test)]
 mod tests;
 
-use qingjian_render::ThemeLibrary;
+use fengling_render::ThemeLibrary;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use qingjian_platform::Config;
+use fengling_platform::Config;
 
 pub(super) use self::state::ConfigReload;
 pub use self::state::DataDirs;
@@ -18,7 +18,7 @@ pub use self::state::DataDirs;
 /// 看配置文件 mtime 的最短间隔；工人循环空闲时按它等，重排的短节拍来得更勤时按这个节流。
 pub(super) const CONFIG_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
-/// 检查更新的结果文件名，在用户数据目录下（见 `qingjian-update::UpdateState`）。
+/// 检查更新的结果文件名，在用户数据目录下（见 `fengling-update::UpdateState`）。
 const UPDATE_STATE_FILE: &str = "update.json";
 use super::{Router, RouterConfig};
 
@@ -56,11 +56,11 @@ impl Router {
         dirs: DataDirs,
     ) {
         let last_mtime = mtime(&config_path);
-        let phrases_mtime = mtime(&qingjian_platform::phrases_path(&config_path));
-        let blocked_mtime = mtime(&qingjian_platform::blocked_words_path(&config_path));
+        let phrases_mtime = mtime(&fengling_platform::phrases_path(&config_path));
+        let blocked_mtime = mtime(&fengling_platform::blocked_words_path(&config_path));
         let dictionary_files = dirs.dict_snapshot();
         let updates = dirs.user.as_ref().map(|user| {
-            qingjian_update::Checker::new(
+            fengling_update::Checker::new(
                 user.cache().join(UPDATE_STATE_FILE),
                 env!("CARGO_PKG_VERSION"),
             )
@@ -102,7 +102,7 @@ impl Router {
             reload.dictionary_files = files;
         }
         // 用户主题文件改了：戳变了设置就不等，UI 线程重读主题当场换上（边改主题边看效果）
-        if let Some(dir) = qingjian_platform::dirs::themes_dir() {
+        if let Some(dir) = fengling_platform::dirs::themes_dir() {
             let stamp = ThemeLibrary::stamp(&dir);
             if stamp != self.config.themes_stamp {
                 self.config.themes_stamp = stamp;
@@ -120,13 +120,13 @@ impl Router {
             changed
         };
         let phrases_changed = {
-            let current = mtime(&qingjian_platform::phrases_path(&reload.config_path));
+            let current = mtime(&fengling_platform::phrases_path(&reload.config_path));
             let changed = current != reload.phrases_mtime;
             reload.phrases_mtime = current;
             changed
         };
         let blocked_changed = {
-            let current = mtime(&qingjian_platform::blocked_words_path(&reload.config_path));
+            let current = mtime(&fengling_platform::blocked_words_path(&reload.config_path));
             let changed = current != reload.blocked_mtime;
             reload.blocked_mtime = current;
             changed
@@ -134,13 +134,13 @@ impl Router {
         let path = reload.config_path.clone();
         if blocked_changed {
             self.engine
-                .set_blocked_words(qingjian_platform::load_blocked_words(&path));
+                .set_blocked_words(fengling_platform::load_blocked_words(&path));
             tracing::info!("blocked words reloaded");
         }
         self.reload_model_if_files_changed();
         if !config_changed {
             if phrases_changed {
-                let phrases = qingjian_platform::load_phrases(&path);
+                let phrases = fengling_platform::load_phrases(&path);
                 if let Err(error) = self.engine.set_custom_phrases(phrases) {
                     tracing::warn!(%error, "failed to reload custom phrases");
                 } else {

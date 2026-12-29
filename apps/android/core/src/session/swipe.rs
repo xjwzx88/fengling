@@ -1,6 +1,6 @@
 //! 滑行输入：轨迹交 Core 的解码，解出来的字母像一个个点出来的一样进组句。
 
-use qingjian_core::{SwipeKey, SwipeLexicon, SwipePoint};
+use fengling_core::{SwipeKey, SwipeLexicon, SwipePoint};
 
 use super::Session;
 use crate::frame::Frame;
@@ -55,8 +55,8 @@ impl Session {
 mod tests {
     use std::path::PathBuf;
 
-    use qingjian_core::dictionary::{Dictionary, WordList};
-    use qingjian_core::{Engine, SwipeKey, SwipePoint};
+    use fengling_core::dictionary::{Dictionary, WordList};
+    use fengling_core::{Engine, SwipeKey, SwipePoint};
 
     use super::Session;
 

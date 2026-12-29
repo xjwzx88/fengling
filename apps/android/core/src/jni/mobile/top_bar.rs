@@ -8,7 +8,7 @@ use super::with_handle;
 
 /// 键盘顶上是否开着常用语或剪贴板编辑条。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHasTopBar<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileHasTopBar<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,
@@ -19,7 +19,7 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileHasTopBar
 
 /// 收起顶部浮条。
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_mobileCloseTopBar<'local>(
+pub extern "system" fn Java_app_fengling_inputmethod_core_Native_mobileCloseTopBar<'local>(
     _env: JNIEnv<'local>,
     _this: JObject<'local>,
     handle: jlong,

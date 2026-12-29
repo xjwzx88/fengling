@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn external_files_are_not_read() {
         // 引用磁盘上真实存在的红色 SVG（SVG 不需要位图解码，读了就画得出来）：不读，画出来什么都没有
-        let outside = std::env::temp_dir().join("qingjian-svg-outside.svg");
+        let outside = std::env::temp_dir().join("fengling-svg-outside.svg");
         std::fs::write(&outside, SQUARE).unwrap();
         let source = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">

@@ -8,8 +8,8 @@
 use windows::Win32::UI::TextServices::ITfKeystrokeMgr;
 use windows::core::Interface;
 
-use qingjian_platform::KeyCombo;
-use qingjian_platform::protocol::InputSettings;
+use fengling_platform::KeyCombo;
+use fengling_platform::protocol::InputSettings;
 
 use super::TextService_Impl;
 use crate::com::key::preserved;
@@ -98,7 +98,7 @@ impl TextService_Impl {
                 self.client_id.get(),
                 &preserved::GUID_SINGLE_CHARS,
                 combo,
-                "单字模式（青简）",
+                "单字模式（风铃）",
             ) {
                 Ok(()) => self.single_chars_preserved.set(Some(combo)),
                 Err(error) => log(&format!(
@@ -114,7 +114,7 @@ impl TextService_Impl {
                 self.client_id.get(),
                 &preserved::GUID_NEXT_WORD,
                 combo,
-                "按词跳（青简）",
+                "按词跳（风铃）",
             ) {
                 Ok(()) => self.next_word_preserved.set(Some(combo)),
                 Err(error) => log(&format!(
@@ -130,7 +130,7 @@ impl TextService_Impl {
                 self.client_id.get(),
                 &preserved::syllable_jump_guid(index),
                 preserved::ctrl_letter_combo(letter),
-                "按音节首字母跳光标（青简）",
+                "按音节首字母跳光标（风铃）",
             ) {
                 Ok(()) => active_mask |= 1u32 << index,
                 Err(error) => log(&format!(
@@ -241,8 +241,8 @@ fn iter_bits(mut mask: u32) -> impl Iterator<Item = u8> {
 
 #[cfg(test)]
 mod tests {
-    use qingjian_platform::KeyCombo;
-    use qingjian_platform::protocol::InputSettings;
+    use fengling_platform::KeyCombo;
+    use fengling_platform::protocol::InputSettings;
 
     use super::{ComposingKeysPlan, desired_composing_keys};
 

@@ -5,21 +5,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use std::path::PathBuf;
 pub use std::sync::{Arc, Mutex};
 
-pub use qingjian_core::sentence::SentenceScorer;
-pub use qingjian_core::{ModeKeys, ShuangpinScheme};
-pub use qingjian_platform::protocol::{
+pub use fengling_core::sentence::SentenceScorer;
+pub use fengling_core::{ModeKeys, ShuangpinScheme};
+pub use fengling_platform::protocol::{
     ClientMessage, Frame, KeyEvent, KeyModifiers, KeyOutcome, PROTOCOL_VERSION, ScreenRect,
     ServerMessage, SessionId,
 };
-pub use qingjian_platform::{
+pub use fengling_platform::{
     AppsConfig, DEFAULT_ENGLISH_CANDIDATES_ON_WINDOWS, HighlightKeys, PreeditMode, Scheme,
 };
-pub use qingjian_render::Mode;
-pub use qingjian_windows_server::dispatch::{
+pub use fengling_render::Mode;
+pub use fengling_windows_server::dispatch::{
     CandidateMenu, CandidateMouse, CandidateSink, KeyHintContent, KeyHintView, PanelFrame,
     RenderSettings, StatusEvent, StatusSink, StatusView,
 };
-pub use qingjian_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
+pub use fengling_windows_server::{AssemblySpec, Router, RouterConfig, assembly};
 
 pub const SESSION: SessionId = SessionId(1);
 

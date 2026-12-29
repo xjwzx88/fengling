@@ -118,7 +118,6 @@ pub enum ActivePanel {
         /// 最大滚动偏移（像素）。
         max_scroll_y: f32,
     },
-
 }
 
 impl ActivePanel {

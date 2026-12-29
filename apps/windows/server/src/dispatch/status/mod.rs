@@ -10,8 +10,8 @@ mod sink;
 mod view;
 
 use qingjian_core::TraditionalVariant;
-use qingjian_platform::protocol::{IndicatorCommand, SessionId};
 use qingjian_platform::Config;
+use qingjian_platform::protocol::{IndicatorCommand, SessionId};
 use qingjian_render::StatusMode;
 
 pub use self::event::StatusEvent;

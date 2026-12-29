@@ -10,7 +10,6 @@ mod blocked_word;
 pub mod calculation;
 pub mod candidate;
 pub mod chaizi;
-pub mod chinese_glossary;
 pub mod composition;
 pub mod contacts;
 pub mod correction;
@@ -39,15 +38,13 @@ pub mod text;
 pub(crate) mod tone;
 pub mod touch_hint;
 pub mod traditional;
-pub mod voice;
 
-pub use chinese_glossary::ChineseGlossary;
 pub use custom_phrase::CustomPhrase;
 
 pub use blocked_word::BlockedWord;
 pub use calculation::{CalculationCompletion, calculation_completions, may_end_calculation};
 pub use candidate::{
-    Candidate, CandidateKind, CandidateList, CandidateLayout, Cell, CharReading, GRID_ROWS, Grid,
+    Candidate, CandidateKind, CandidateLayout, CandidateList, Cell, CharReading, GRID_ROWS, Grid,
     LEARNING_LANGUAGE_OFF, Language, MAX_CELL_EMS, PartOfSpeech, Sense, Translation, blockable,
     differs_from_lead, learning_languages,
 };
@@ -82,4 +79,3 @@ pub use shuangpin::{Layout as ShuangpinLayout, Scheme as ShuangpinScheme};
 pub use swipe::{CornerDecoder, ShapeDecoder, SwipeDecoder, SwipeKey, SwipeLexicon, SwipePoint};
 pub use touch_hint::TouchHint;
 pub use traditional::{Traditional, TraditionalVariant};
-pub use voice::{NoTranscriber, Transcriber, TranscriptEvent};

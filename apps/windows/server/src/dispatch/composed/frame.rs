@@ -21,9 +21,6 @@ impl Router {
 
     /// 给 DLL 的帧只管应用输入框：双拼「输入框显示原始按键」开着时换成敲的键，拼音行由 Server 自绘照旧全拼。
     fn show_typed_keys(&self, frame: &mut Frame) {
-        if self.engine.panel_translating() {
-            return;
-        }
         let Some(Composed::Candidates {
             typed_keys: Some(keys),
             ..

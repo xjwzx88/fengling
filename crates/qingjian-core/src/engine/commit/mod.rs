@@ -340,8 +340,10 @@ impl Engine {
             self.translate_for_encounter(&candidate.text);
         }
         // 词库里有、释义表里没有的词：交给释义兜底在后台问云端，写进个人释义表，下次就有译词；私密输入中不问
-        if matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud)
-            && self.gloss_filler.is_enabled()
+        if matches!(
+            candidate.kind,
+            CandidateKind::Chinese | CandidateKind::Cloud
+        ) && self.gloss_filler.is_enabled()
             && !self.private
             && self.translator.language() != Language::Chinese
             && self.translator.translate(&candidate.text).is_none()
@@ -456,7 +458,10 @@ impl Engine {
         // 避免误按空格发出的错整句（如 版本好 / 开发这）反过来挡住用户后续手选的正确整词或备选整句
         let mut recorded_choice = chaizi_learned
             || (!candidate.is_misreading()
-                && matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud));
+                && matches!(
+                    candidate.kind,
+                    CandidateKind::Chinese | CandidateKind::Cloud
+                ));
         let max_choice_chars = if candidate.text.bytes().any(|b| b.is_ascii_alphabetic()) {
             BUFFER_PHRASE_MAX_CHARS
         } else {
@@ -510,7 +515,10 @@ impl Engine {
                 input,
                 syllables: candidate.syllables.clone(),
                 chosen: (chaizi_learned
-                    || matches!(candidate.kind, CandidateKind::Chinese | CandidateKind::Cloud))
+                    || matches!(
+                        candidate.kind,
+                        CandidateKind::Chinese | CandidateKind::Cloud
+                    ))
                 .then(|| candidate.text.clone()),
                 choice: recorded_choice.then(|| Choice {
                     reading: reading.clone(),

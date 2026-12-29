@@ -47,6 +47,7 @@ pub(crate) enum TopBarAction {
 }
 
 /// 顶栏增量脏矩形比对快照。
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum TopBarSnapshot {
     None,

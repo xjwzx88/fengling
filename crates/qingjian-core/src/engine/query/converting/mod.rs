@@ -77,8 +77,7 @@ impl Engine {
             _ => {
                 // 整段本身就是英文词（`database`）：备选整句会把那条英文候选再往后挤，只给一条
                 let alternates = !self.scope_is_english_word();
-                let boundary_scope =
-                    (tail_empty && alternates).then_some(keys);
+                let boundary_scope = (tail_empty && alternates).then_some(keys);
                 let (sentences, deferred_lead_word, boundary_transpose) = self.plain_sentence(
                     items,
                     best,

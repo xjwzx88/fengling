@@ -198,11 +198,10 @@ impl App for Settings {
             Message::ImportConfig => self.import_config(),
             Message::ExportConfig => self.export_config(),
             Message::Import(kind) => {
-                match self.import.start(
-                    kind,
-                    self.window.as_ref(),
-                    self.waker.clone(),
-                ) {
+                match self
+                    .import
+                    .start(kind, self.window.as_ref(), self.waker.clone())
+                {
                     Ok(true) => {
                         self.notice = Some((kind.slot(), tr("common.importing").to_owned()))
                     }

@@ -1,6 +1,6 @@
 //! 用户的双拼方案：用户数据目录 `schemes/<id>/scheme.toml` 里写 `type = "shuangpin"` 的那些。
 //!
-//! 与形码方案共用一个 `schemes/` 目录、同一套 id 规则（见 [`crate::code_schemes::is_valid_id`]）；
+//! 存放在 `schemes/` 目录下，使用统一的方案 id 规则；
 //! 内置九套编在 Core 里（见 `qingjian_core::ShuangpinScheme`），这里的方案可以拿其中一套当底子只改几个键。
 //! 写法见用户文档「双拼」一节。
 

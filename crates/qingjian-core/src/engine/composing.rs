@@ -328,9 +328,7 @@ impl Engine {
         self.note_edit();
         let cursor = self.composition.cursor();
         let before = &self.composition.text()[..cursor];
-        let plain = self.raw_mode()
-            || self.expression_mode()
-            || self.question_mode();
+        let plain = self.raw_mode() || self.expression_mode() || self.question_mode();
         let len = unit_len_before(
             before,
             self.shuangpin.is_some(),
@@ -348,9 +346,7 @@ impl Engine {
     pub fn move_cursor_syllable_left(&mut self) -> bool {
         let cursor = self.composition.cursor();
         let before = &self.composition.text()[..cursor];
-        let plain = self.raw_mode()
-            || self.expression_mode()
-            || self.question_mode();
+        let plain = self.raw_mode() || self.expression_mode() || self.question_mode();
         let len = unit_len_before(
             before,
             self.shuangpin.is_some(),
@@ -364,9 +360,7 @@ impl Engine {
     pub fn move_cursor_syllable_right(&mut self) -> bool {
         let cursor = self.composition.cursor();
         let after = &self.composition.text()[cursor..];
-        let plain = self.raw_mode()
-            || self.expression_mode()
-            || self.question_mode();
+        let plain = self.raw_mode() || self.expression_mode() || self.question_mode();
         let len = unit_len_after(
             after,
             self.shuangpin.is_some(),

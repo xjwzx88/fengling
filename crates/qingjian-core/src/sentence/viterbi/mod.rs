@@ -103,7 +103,7 @@ where
 /// 否则共享同一个结尾词、前缀不同的备选整句（如 `陈/趁 + 后台`、`钢网/刚忘 + 说了`）在 DP 阶段就会被剪光；
 /// 句子够长（`MIN_SPLICED_SYLLABLES`）时还沿最优路径的每个词界拼出只在一处不同的备选（`splice`），并按改动处排开（`diverse`）：
 /// 末尾节点回溯出的那批多半只差句尾一两个字，长句中间拿不准的地方要靠拼接的才有备选。
-/// 注音的声调按 [`TONE_PENALTY`] 给格子选词打折、给路径扣分；`input.emission` 是选词模型按音节出的字分，加在词上。
+/// 按声调代价给格子选词打折、给路径扣分；`input.emission` 是选词模型按音节出的字分，加在词上。
 pub fn convert_paths<W, C>(
     input: &SearchInput<'_, W, C>,
     positions: &[Vec<SyllablePattern<'_>>],
@@ -185,13 +185,7 @@ where
             let span_tones = input.tones.get(start..end).unwrap_or(&[]);
             let limit = span_limit(span, &limits);
             let (hits, has_longer) = cache.get_or_insert_step_toned(span, span_tones, || {
-                span_candidates_with_step(
-                    input,
-                    span,
-                    start,
-                    span_tones,
-                    limit + EMITTED_SPAN_POOL,
-                )
+                span_candidates_with_step(input, span, start, span_tones, limit + EMITTED_SPAN_POOL)
             });
             if !hits.is_empty() {
                 any = true;

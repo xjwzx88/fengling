@@ -308,7 +308,6 @@ pub enum PackKind {
 
     /// 音标表（`词\t/音标/` → <主干>.qj，与词表同一种容器）
     Pronunciations,
-
 }
 
 impl PackKind {

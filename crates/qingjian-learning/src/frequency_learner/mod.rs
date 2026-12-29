@@ -52,7 +52,6 @@ const USER_CHOICES_FILE: &str = "user-choices.tsv";
 /// 候选菜单里降权的词，与词频文件同目录：`输入串\t词\t降了几次`。
 const USER_DEMOTED_FILE: &str = "user-demoted.tsv";
 
-
 /// 一个词在一个输入串下最多降几次。
 const MAX_DEMOTION: u32 = 99;
 

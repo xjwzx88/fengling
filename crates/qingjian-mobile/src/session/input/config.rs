@@ -1,9 +1,7 @@
 //! 会话设置：输入上下文、方案与选项，词库、释义表与通讯录的挂载与同步。
 
 use qingjian_core::nine_key::Keypad;
-use qingjian_core::{
-    GlossFiller, Predictor, ShuangpinScheme, SurroundingText, TraditionalVariant,
-};
+use qingjian_core::{GlossFiller, Predictor, ShuangpinScheme, SurroundingText, TraditionalVariant};
 use qingjian_dictionary::{Dictionary, GENERAL_DICTIONARY, select_extra_dictionaries};
 use qingjian_learning::PhraseBook;
 

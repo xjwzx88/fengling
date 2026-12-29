@@ -3,9 +3,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use bamboo_slip::{
-    Event, FontLibrary, Key, KeyCode, KeyPress, Look, Modifiers, Runner, TextInput,
-};
+use bamboo_slip::{Event, FontLibrary, Key, KeyCode, KeyPress, Look, Modifiers, Runner, TextInput};
 use qingjian_core::CustomPhrase;
 use qingjian_platform::Config;
 

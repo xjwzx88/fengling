@@ -11,11 +11,7 @@ use crate::shuangpin::Layout;
 
 /// 缓冲区是否是英文直输段：含拼音键与 `'` 以外的字符（`no-way`、`a.b`），且不是表达式 / 问字模式。
 /// 微软 / 搜狗双拼下 `;` 也是拼音键。
-pub(in crate::engine) fn is_raw(
-    text: &str,
-    modes: ModeKeys,
-    shuangpin: Option<&Layout>,
-) -> bool {
+pub(in crate::engine) fn is_raw(text: &str, modes: ModeKeys, shuangpin: Option<&Layout>) -> bool {
     let is_key = |c: char| match shuangpin {
         Some(scheme) => scheme.is_key(c),
         None => c.is_ascii_lowercase(),

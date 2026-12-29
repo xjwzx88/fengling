@@ -23,9 +23,7 @@ use super::TextService_Impl;
 use super::next::Next;
 use crate::client::KeyReply;
 use crate::com::composition::preedit_string;
-use crate::com::key::event::{
-    digit_key, is_edit, is_letter, is_mode_letter, is_nav, to_key_event,
-};
+use crate::com::key::event::{digit_key, is_edit, is_letter, is_mode_letter, is_nav, to_key_event};
 use crate::com::key::inject::{
     caret_by_keys, press_backspace, press_backspace_and_delete, press_delete,
 };

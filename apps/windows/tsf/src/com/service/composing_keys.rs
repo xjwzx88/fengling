@@ -29,9 +29,8 @@ impl TextService_Impl {
     /// 按当前组句状态、配置与常驻保留键差量同步组句期保留键。
     pub(super) fn sync_composing_preserved_keys(&self) {
         let input = self.input_settings.borrow().clone().unwrap_or_default();
-        let active = self.shared.composing()
-            && !self.shared.translating()
-            && !self.shared.text_box();
+        let active =
+            self.shared.composing() && !self.shared.translating() && !self.shared.text_box();
         let reserved = self.always_on_preserved_combos(&input);
         let desired =
             desired_composing_keys(active, &input, self.shared.syllable_jump_mask(), &reserved);

@@ -16,14 +16,8 @@ impl Engine {
             let simplified = self.traditional.restore(&candidate.text);
             let lookup_key = simplified.as_deref().unwrap_or(&candidate.text);
             candidate.translation = self.displayed_translation(candidate.kind, lookup_key);
-            // 中文词条释义独立于外语学习译文：自定义短语自带注释优先，否则查中文释义表
             if let Some(comment) = &mut candidate.comment {
                 *comment = self.traditional.convert(comment);
-            } else if candidate.kind != CandidateKind::English
-                && !self.chinese_glossary.is_empty()
-                && let Some(gloss) = self.chinese_glossary.get(lookup_key)
-            {
-                candidate.comment = Some(self.traditional.convert(gloss));
             }
             hits += usize::from(candidate.translation.is_some() || candidate.comment.is_some());
         }

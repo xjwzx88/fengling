@@ -199,7 +199,6 @@ pub struct Engine {
     custom_phrases_by_text: std::collections::HashMap<String, Vec<usize>>,
 
     /// 可选的中文词条释义表（`简体词条 -> 中文释义`），独立于外语学习译文。
-    chinese_glossary: crate::ChineseGlossary,
 
     /// 屏蔽词：被其中任何一条挡住的候选整条丢掉。自定义短语不过这一关。
     blocked: Vec<crate::BlockedWord>,
@@ -529,7 +528,6 @@ impl Engine {
             custom_phrases: Vec::new(),
             custom_phrases_by_code: std::collections::HashMap::new(),
             custom_phrases_by_text: std::collections::HashMap::new(),
-            chinese_glossary: crate::ChineseGlossary::new(),
             blocked: Vec::new(),
             contacts: None,
             english_in_chinese: true,

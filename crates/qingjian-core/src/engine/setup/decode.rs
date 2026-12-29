@@ -117,22 +117,20 @@ impl Engine {
     /// 即使纯双拼可完整解码也会同时产出简拼与双拼+简拼混拼读法。
     /// 第一条是主读法，拼音行、尾巴与上屏消耗默认按它算；其余读法参与候选与整句比分数。
     pub(in crate::engine) fn decode_readings(&self, keys: &str) -> Vec<EngineDecoded> {
-        let mut readings: Vec<EngineDecoded> = match (
-            self.shuangpin.as_deref(),
-            self.shuangpin_full_pinyin,
-        ) {
-            (Some(layout), true) => layout
-                .decode_mixed(keys, &self.fuzzy)
-                .into_iter()
-                .map(EngineDecoded::Shuangpin)
-                .collect(),
-            (Some(layout), false) => layout
-                .decode_all_fuzzy(keys, &self.fuzzy)
-                .into_iter()
-                .map(EngineDecoded::Shuangpin)
-                .collect(),
-            _ => self.decode(keys).into_iter().collect(),
-        };
+        let mut readings: Vec<EngineDecoded> =
+            match (self.shuangpin.as_deref(), self.shuangpin_full_pinyin) {
+                (Some(layout), true) => layout
+                    .decode_mixed(keys, &self.fuzzy)
+                    .into_iter()
+                    .map(EngineDecoded::Shuangpin)
+                    .collect(),
+                (Some(layout), false) => layout
+                    .decode_all_fuzzy(keys, &self.fuzzy)
+                    .into_iter()
+                    .map(EngineDecoded::Shuangpin)
+                    .collect(),
+                _ => self.decode(keys).into_iter().collect(),
+            };
         if self.shuangpin.is_some() {
             let all_broken = !readings.is_empty() && readings.iter().all(|r| !r.tail().is_empty());
             if self.shuangpin_abbreviation || all_broken {

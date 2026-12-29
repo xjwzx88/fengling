@@ -14,12 +14,8 @@ impl Engine {
         if query.text != self.composition.text() {
             return false;
         }
-        let Some(cursor) = text_cursor(
-            query,
-            index,
-            self.shuangpin.is_some(),
-            self.nine_key,
-        ) else {
+        let Some(cursor) = text_cursor(query, index, self.shuangpin.is_some(), self.nine_key)
+        else {
             return false;
         };
         self.composition.move_to(cursor);
@@ -37,12 +33,7 @@ impl Engine {
     }
 }
 
-fn text_cursor(
-    query: &Query,
-    index: usize,
-    shuangpin: bool,
-    nine_key: bool,
-) -> Option<usize> {
+fn text_cursor(query: &Query, index: usize, shuangpin: bool, nine_key: bool) -> Option<usize> {
     if query.correction.is_some() {
         return None;
     }

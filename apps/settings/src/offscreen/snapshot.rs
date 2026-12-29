@@ -106,11 +106,7 @@ pub fn run(config: Option<&Path>, directory: &Path) -> Result<(), Box<dyn std::e
         shot(&mut runner, "点拼音卡片的箭头：展开双拼的细项")?;
     }
 
-    for subpage in [
-        PageId::Dictionaries,
-        PageId::MoreDicts,
-        PageId::Learned,
-    ] {
+    for subpage in [PageId::Dictionaries, PageId::MoreDicts, PageId::Learned] {
         if !subpage.shown() {
             continue;
         }

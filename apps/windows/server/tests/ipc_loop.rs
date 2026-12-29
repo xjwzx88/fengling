@@ -17,7 +17,7 @@ const SESSION: SessionId = SessionId(1);
 fn router() -> Router {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let engine = assembly::assemble(&AssemblySpec::new(root.join("assets/sample/dict.tsv")))
-    .expect("assemble engine from sample data");
+        .expect("assemble engine from sample data");
     Router::new(engine, RouterConfig::default())
 }
 

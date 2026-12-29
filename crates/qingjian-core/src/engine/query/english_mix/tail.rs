@@ -358,8 +358,7 @@ impl Engine {
         } else {
             tail.word.clone()
         };
-        let mut head_text =
-            self.preferred_mixed_head_text(head, &word, &conversion.text, scope);
+        let mut head_text = self.preferred_mixed_head_text(head, &word, &conversion.text, scope);
         let head_patterns = head.patterns();
         let head_clean = head.syllables.len() >= 2
             && !head.last_is_partial()

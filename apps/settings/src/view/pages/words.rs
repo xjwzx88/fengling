@@ -76,9 +76,8 @@ fn count_summary(count: usize) -> String {
 
 fn installed_dicts_summary(page: &Page) -> String {
     let library = &page.settings.library;
-    let installed = usize::from(library.base.is_some())
-        + library.domains.len()
-        + library.dictionaries.len();
+    let installed =
+        usize::from(library.base.is_some()) + library.domains.len() + library.dictionaries.len();
     let index = page.settings.dict_index.state();
     let updates = index
         .items

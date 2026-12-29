@@ -219,11 +219,7 @@ fn update_control(
     entry: &Entry,
 ) -> Result<Option<NodeId>, RenderError> {
     let index = page.settings.dict_index.state();
-    let Some(remote) = index
-        .items
-        .iter()
-        .find(|item| item.stem() == entry.stem)
-    else {
+    let Some(remote) = index.items.iter().find(|item| item.stem() == entry.stem) else {
         return Ok(None);
     };
     let item = Item::Dict(remote.id.clone());

@@ -81,4 +81,3 @@ fn rerank_scores_globally_spell_corrected_sentences() {
     let texts = first_texts(&engine);
     assert_eq!(texts[0], "我可以玩吗", "{texts:?}");
 }
-

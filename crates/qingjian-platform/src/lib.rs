@@ -33,11 +33,10 @@ pub use config::{
     GeneralConfig, HighlightKeys, KeyCombo, KeyHintMode, LEARNING_LANGUAGE_OFF, LayoutMode,
     LocalModel, LocalModelConfig, LogLevel, MAX_PAGE_SIZE, ModelFilesStamp, Modifiers, NumpadDigit,
     PAGE_KEY_OPTIONS, PageKeys, PreeditMode, QuickSelectKeys, Scheme, ShiftLetter, ShortcutConfig,
-    SwitchKey, SwitchKeys, UI_LANGUAGE_DEFAULT, UI_LANGUAGE_SYSTEM,
-    UpdateChannel, UpdateConfig, ZhiyiTier, blocked_words_path, export_phrases,
-    export_phrases_tsv, export_settings, format_blocked_words, import_phrases, import_settings,
-    load_blocked_words, load_phrases, model_dir_stamp, parse_blocked_words, phrases_path,
-    scheme_name, slot_label,
+    SwitchKey, SwitchKeys, UI_LANGUAGE_DEFAULT, UI_LANGUAGE_SYSTEM, UpdateChannel, UpdateConfig,
+    ZhiyiTier, blocked_words_path, export_phrases, export_phrases_tsv, export_settings,
+    format_blocked_words, import_phrases, import_settings, load_blocked_words, load_phrases,
+    model_dir_stamp, parse_blocked_words, phrases_path, scheme_name, slot_label,
 };
 pub use error::ConfigError;
 pub use scheme::{PreparedScheme, SchemeMeta, SchemeSlot};

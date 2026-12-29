@@ -5,9 +5,8 @@ use crate::candidate::{Candidate, CandidateKind};
 /// 只留词库里的单字（拼音与形码的都算），词、整句、英文、emoji 与快捷候选都拿掉，原来的先后不变。
 /// 一个单字都没有时（表达式、问字、英文直输段）不动，免得候选窗变空。
 pub fn keep_only_single_chars(items: &mut Vec<Candidate>) {
-    let is_single = |c: &Candidate| {
-        matches!(c.kind, CandidateKind::Chinese) && c.text.chars().count() == 1
-    };
+    let is_single =
+        |c: &Candidate| matches!(c.kind, CandidateKind::Chinese) && c.text.chars().count() == 1;
     if items.iter().any(is_single) {
         items.retain(is_single);
     }

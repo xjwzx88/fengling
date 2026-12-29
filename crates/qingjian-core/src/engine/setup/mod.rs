@@ -71,11 +71,6 @@ impl Engine {
         Ok(())
     }
 
-    /// 替换中文词条释义表（独立于外语学习译文，给任意中文单字或短语展示释义）。
-    pub fn set_chinese_glossary(&mut self, glossary: crate::ChineseGlossary) {
-        self.chinese_glossary = glossary;
-    }
-
     /// 设内置双拼方案，`None` 回到全拼。
     pub fn set_shuangpin(&mut self, scheme: Option<Scheme>) {
         self.set_shuangpin_layout(scheme.map(|scheme| Arc::new(scheme.layout().clone())));

@@ -101,13 +101,12 @@ impl GestureTracker {
                     actions.push(GestureAction::EditAction(edit));
                 } else {
                     // 高速重叠连打时，第二根手指已经落下，九宫格数字键按正常点按提交，避免拇指移向下键带出的微小上移误触出数字打断整句
-                    let commit_flicked = if composing
-                        && matches!(prev_slot.action, KeyAction::NineKeyDigit(_))
-                    {
-                        false
-                    } else {
-                        *flick_dir == FlickDir::Up
-                    };
+                    let commit_flicked =
+                        if composing && matches!(prev_slot.action, KeyAction::NineKeyDigit(_)) {
+                            false
+                        } else {
+                            *flick_dir == FlickDir::Up
+                        };
                     actions.push(GestureAction::Key {
                         action: prev_slot.action.clone(),
                         flicked: commit_flicked,

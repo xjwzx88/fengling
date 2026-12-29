@@ -76,7 +76,9 @@ impl Shortcut {
             Self::Clipboard | Self::SingleChars | Self::NextWord | Self::PickChar => {
                 tr("shortcut.prompt_combo")
             }
-            Self::SelectSecond | Self::SelectThird | Self::Separator => tr("shortcut.prompt_symbol"),
+            Self::SelectSecond | Self::SelectThird | Self::Separator => {
+                tr("shortcut.prompt_symbol")
+            }
             Self::CommitCandidate | Self::CommitRaw => tr("shortcut.prompt_commit"),
         }
     }

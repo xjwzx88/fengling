@@ -34,8 +34,8 @@ fn spawn_server(server_end: UnixStream) -> thread::JoinHandle<()> {
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let dict = root.join("assets/sample/dict.tsv");
-        let engine = assembly::assemble(&AssemblySpec::new(dict))
-        .expect("assemble engine from sample data");
+        let engine =
+            assembly::assemble(&AssemblySpec::new(dict)).expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let mut stream = server_end;
         let _ = ipc::serve(&mut stream, &mut router);

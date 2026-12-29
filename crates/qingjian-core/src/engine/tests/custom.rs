@@ -402,20 +402,14 @@ fn custom_phrase_optional_position_inserts_at_slot_and_clamps_to_end() {
 }
 
 #[test]
-fn custom_phrase_comment_and_chinese_glossary_annotate_without_foreign_translator() {
-    let dict = Dictionary::parse("恰纳加菜\tqia na jia cai\t1000\n敲\tqiao\t5000\n").unwrap();
+fn custom_phrase_comment_annotates_without_foreign_translator() {
+    let dict = Dictionary::parse("恰纳加菜\tqia na jia cai\t1000\n").unwrap();
     let mut e = Engine::new(dict);
-
-    let mut gloss = crate::ChineseGlossary::new();
-    gloss.insert("敲", "从高处向下打");
-    gloss.insert("恰纳加菜", "词典默认释义");
-    e.set_chinese_glossary(gloss);
 
     let mut custom = phrase("qnjc", 10, "恰纳加菜");
     custom.comment = Some("〔~ 土耳其的一个地方，特洛伊遗址所在地〕".to_owned());
     e.set_custom_phrases(vec![custom]).unwrap();
 
-    // 默认未开启外语学习（NoTranslator）时，自定义短语自带注释优先展示
     e.set_input("qnjc");
     let mut query = e.query().unwrap();
     e.annotate(&mut query.candidates);
@@ -424,18 +418,6 @@ fn custom_phrase_comment_and_chinese_glossary_annotate_without_foreign_translato
         query.candidates.items[0].comment.as_deref(),
         Some("〔~ 土耳其的一个地方，特洛伊遗址所在地〕")
     );
-
-    // 普通中文单字命中中文词条释义表，同样独立于外语学习开关展示
-    e.set_input("qiao");
-    let mut query = e.query().unwrap();
-    e.annotate(&mut query.candidates);
-    let qiao = query
-        .candidates
-        .items
-        .iter()
-        .find(|c| c.text == "敲")
-        .unwrap();
-    assert_eq!(qiao.comment.as_deref(), Some("从高处向下打"));
 }
 
 #[test]

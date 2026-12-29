@@ -85,8 +85,7 @@ impl Settings {
             .map_or_else(|| stem.to_owned(), |entry| entry.name.clone());
         match library::remove(kind, stem) {
             Ok(()) => {
-                self.notice =
-                    Some((kind.slot(), tr_args("common.removed", &[("name", &name)])));
+                self.notice = Some((kind.slot(), tr_args("common.removed", &[("name", &name)])));
             }
             Err(error) => {
                 self.notice = Some((kind.slot(), error));

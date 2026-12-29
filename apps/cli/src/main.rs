@@ -96,13 +96,7 @@ fn run() -> Result<(), CliError> {
                 )
             })
             .transpose()?;
-        let report = replay::run(
-            &mut engine,
-            path,
-            args.misses,
-            shuangpin,
-            reranker.as_mut(),
-        )?;
+        let report = replay::run(&mut engine, path, args.misses, shuangpin, reranker.as_mut())?;
         print!("{report}");
         if let Some(reranker) = &reranker {
             println!("{}", reranker.summary());

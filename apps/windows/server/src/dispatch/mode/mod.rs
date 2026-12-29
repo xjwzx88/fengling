@@ -17,10 +17,7 @@ impl Router {
             let initial = self.config.default_english;
             let mode = match self.sessions.get_mut(&session) {
                 Some(info) => match info.app.as_deref().filter(|app| !app.is_empty()) {
-                    Some(app) => *self
-                        .app_modes
-                        .entry(app.to_lowercase())
-                        .or_insert(initial),
+                    Some(app) => *self.app_modes.entry(app.to_lowercase()).or_insert(initial),
                     None => *info.english.get_or_insert(initial),
                 },
                 None => initial,

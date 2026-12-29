@@ -30,7 +30,7 @@ pub enum DictionaryError {
     #[error("no usable code entries in this file")]
     NoCodeEntries,
 
-    /// 要导入成拼音词库的文件第二列是形码编码（五笔词库），见 [`crate::import::import_code_words`]。
+    /// 要导入成拼音词库的文件第二列是形码编码（五笔词库），当前仅支持拼音词库导入。
     #[error("the second column holds shape codes, not pinyin")]
     CodeWords,
 

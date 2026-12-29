@@ -38,7 +38,7 @@ fn spawn_server(name: &str) {
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let engine = assembly::assemble(&AssemblySpec::new(root.join("assets/sample/dict.tsv")))
-        .expect("assemble engine from sample data");
+            .expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let (work_tx, work_rx) = std::sync::mpsc::channel();
         let _ = serve_pipe(&server_name, None, &mut router, work_tx, work_rx);
@@ -128,7 +128,7 @@ fn named_pipe_round_trips_the_open_type_loop() {
     thread::spawn(move || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let engine = assembly::assemble(&AssemblySpec::new(root.join("assets/sample/dict.tsv")))
-        .expect("assemble engine from sample data");
+            .expect("assemble engine from sample data");
         let mut router = Router::new(engine, RouterConfig::default());
         let (work_tx, work_rx) = std::sync::mpsc::channel();
         let _ = serve_pipe(&server_name, None, &mut router, work_tx, work_rx);

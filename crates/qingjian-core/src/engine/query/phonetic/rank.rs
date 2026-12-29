@@ -276,7 +276,10 @@ impl Engine {
         if self.shuangpin.is_some() && self.shuangpin_abbreviation && whole == first {
             ranking::interleave_shuangpin_abbr_words(&mut scored, |item| choice(item) > 0);
         }
-        let mut items: Vec<Candidate> = scored.into_iter().map(|item| chinese_candidate(&item)).collect();
+        let mut items: Vec<Candidate> = scored
+            .into_iter()
+            .map(|item| chinese_candidate(&item))
+            .collect();
         self.insert_phonetic_extras(
             &mut items,
             &Extras {

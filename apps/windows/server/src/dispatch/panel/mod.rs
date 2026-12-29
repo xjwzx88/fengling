@@ -100,17 +100,7 @@ impl Router {
             PanelMouse::Section(section) => {
                 self.switch_panel(|panel| panel.select_section(section))
             }
-            PanelMouse::Caret { position, extend } => {
-                self.engine.place_panel_cursor(position, extend)
-            }
-            PanelMouse::Candidate(offset) => {
-                let first = self.highlight / self.config.page_size * self.config.page_size;
-                if !self.pick_into_box(first + offset) {
-                    return;
-                }
-                self.recompose();
-                true
-            }
+            PanelMouse::Caret { .. } | PanelMouse::Candidate(_) => false,
             PanelMouse::Close => {
                 self.close_panel();
                 self.recompose();
@@ -146,7 +136,6 @@ impl Router {
         let grid = self.panel.as_ref()?;
         let groups = panel.groups();
         let (sections, section) = panel.group_sections();
-        let translate = None;
         Some(PanelFrame {
             groups: groups.iter().map(|g| g.label().to_owned()).collect(),
             group: groups.iter().position(|g| *g == panel.group()).unwrap_or(0),
@@ -157,7 +146,6 @@ impl Router {
             highlight: grid.highlight_in_view(),
             footer: grid.footer(),
             appearance: self.config.appearance,
-            translate,
             locale: self.glyph_locale(),
         })
     }

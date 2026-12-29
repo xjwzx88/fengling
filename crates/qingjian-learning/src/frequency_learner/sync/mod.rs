@@ -533,5 +533,4 @@ impl FrequencyLearner {
         self.sync.demoted.keys = ext_keys;
         changed
     }
-
 }

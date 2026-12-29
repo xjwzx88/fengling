@@ -81,9 +81,7 @@ fn load_zhiyi_safetensors(
 }
 
 #[cfg(feature = "neural")]
-fn load_sentence(
-    path: &Path,
-) -> Result<(LoadedModel, &'static str), qingjian_neural::NeuralError> {
+fn load_sentence(path: &Path) -> Result<(LoadedModel, &'static str), qingjian_neural::NeuralError> {
     let scorer = qingjian_neural::CharScorer::load(path)?;
     if scorer.vocab().sep().is_some() {
         let p2c = qingjian_neural::P2cScorer::new(scorer).expect("P2C vocab checked above");

@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
-use candle_core::DType;
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 use rayon::prelude::{
     IndexedParallelIterator, IntoParallelIterator, ParallelIterator, ParallelSliceMut,
 };
+use safetensors::Dtype;
 
 use super::q8_row::{Q8RowMatrix, QuantScratch};
 use crate::NeuralError;
@@ -158,9 +158,9 @@ impl MmapTable {
         if shape.len() != 2 {
             return Err(NeuralError::Corrupt("expected 2-D embedding table"));
         }
-        let format = match DType::try_from(view.dtype())? {
-            DType::F16 => MmapFormat::F16,
-            DType::F32 => MmapFormat::F32,
+        let format = match view.dtype() {
+            Dtype::F16 => MmapFormat::F16,
+            Dtype::F32 => MmapFormat::F32,
             _ => return Err(NeuralError::Corrupt("unsupported embedding table dtype")),
         };
         Ok(Self {
@@ -188,9 +188,9 @@ pub(super) fn read_f32_vec(st: &MmapedSafetensors, name: &str) -> Result<Vec<f32
     let view = st.get(name)?;
     let n: usize = view.shape().iter().product();
     let mut out = vec![0f32; n];
-    match DType::try_from(view.dtype())? {
-        DType::F16 => unpack_f16_row(view.data(), &mut out),
-        DType::F32 => unpack_f32_row(view.data(), &mut out),
+    match view.dtype() {
+        Dtype::F16 => unpack_f16_row(view.data(), &mut out),
+        Dtype::F32 => unpack_f32_row(view.data(), &mut out),
         _ => return Err(NeuralError::Corrupt("unsupported float tensor dtype")),
     }
     Ok(out)
@@ -263,9 +263,9 @@ impl QLinearCpu {
         let (stride, unpack): (usize, UnpackRow) = if packed.is_some() {
             (cols / 32 * 18, unpack_q4_0_row)
         } else {
-            match DType::try_from(view.dtype())? {
-                DType::F16 => (cols * 2, unpack_f16_row),
-                DType::F32 => (cols * 4, unpack_f32_row),
+            match view.dtype() {
+                Dtype::F16 => (cols * 2, unpack_f16_row),
+                Dtype::F32 => (cols * 4, unpack_f32_row),
                 _ => return Err(NeuralError::Corrupt("unsupported linear weight dtype")),
             }
         };

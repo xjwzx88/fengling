@@ -92,9 +92,8 @@ palette = { version = "0.7.7", default-features = false, features = ["std"] }
 memmap2 = "0.9"
 zerocopy = { version = "0.8", features = ["derive"] }
 
-# 本地神经语言模型推理（字级 Transformer，权重 safetensors）
-candle-core = "0.11.0"
-candle-nn = "0.11.0"
+# 本地神经语言模型权重读取（纯 Rust SIMD 推理，无需 candle）
+safetensors = "0.8.0"
 
 # 下载与更新的 HTTP 客户端与异步运行时
 reqwest = { version = "0.13", default-features = false }

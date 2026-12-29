@@ -1,6 +1,6 @@
 //! 解码器走一步：给每条活跃的束算下一个词元的 logits。
 
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 
 use super::super::ops::{MmapTable, fast_exp_neg, layer_norm_rows};
 use super::{DecoderCpu, DecoderScratch, MemoryKv};

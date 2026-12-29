@@ -1,22 +1,16 @@
-//! 试验：知意输入法的选词模型给候选打分，CLI 回放对比与 Core 的选词重排共用。认两代模型包：1.4V2-Long-L12 与
+//! 知意输入法的选词模型给候选打分，CLI 回放对比与 Core 的选词重排共用。认两代模型包：1.4V2-Long-L12 与
 //! zhen-feather（紧凑格式），按包里的 `config.json` / `unified_vocab.json` 区分。
-//! 两种权重：safetensors 版由 candle 跑（`candle_forward`，结构按模型包里的 README 实现：mmBERT-small 剪成的编码器 + 选词头），
-//! 权重 2026-10-20 起是 Apache-2.0，不随包，放用户目录；目录里要有 `tokenizer.json`、`unified_vocab.json`、`model.safetensors` 和 `config.json`。
+//! 权重全程走纯 Rust CPU Q8 SIMD 零拷贝快路径，不随包，放用户目录；目录里要有 `tokenizer.json`、`unified_vocab.json`、`model.safetensors` 和 `config.json`。
 
 mod bpe;
-mod candle_forward;
 mod choice_model;
 mod cpu_fast;
-mod encoder;
 mod forward;
-mod head;
 mod input;
-mod mask;
 mod profile;
 mod readings;
 mod tokenizer;
 mod unigram;
-mod weights;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -26,7 +20,6 @@ use qingjian_core::ChoiceProfile;
 use serde::Deserialize;
 
 use crate::NeuralError;
-use candle_forward::CandleForward;
 use cpu_fast::CpuForward;
 use forward::Forward;
 use input::Sequence;
@@ -95,17 +88,9 @@ pub struct ChoiceScorer {
 }
 
 impl ChoiceScorer {
-    /// safetensors 版：在支持 Q8 SIMD 的 CPU 上默认走纯 Rust 零拷贝快路径，
-    /// 设 `QINGJIAN_NEURAL_DEVICE=metal` 或 `candle` 时走 candle 后端。
+    /// 加载 safetensors 选词模型（纯 Rust CPU Q8 SIMD 零拷贝快路径）。
     pub fn load(dir: &Path) -> Result<Self, NeuralError> {
-        let force_candle = std::env::var("QINGJIAN_NEURAL_DEVICE")
-            .ok()
-            .is_some_and(|v| v.eq_ignore_ascii_case("metal") || v.eq_ignore_ascii_case("candle"));
-        let forward: Box<dyn Forward> = if !force_candle {
-            Box::new(CpuForward::load(dir)?)
-        } else {
-            Box::new(CandleForward::load(dir)?)
-        };
+        let forward: Box<dyn Forward> = Box::new(CpuForward::load(dir)?);
         Self::with_forward(dir, forward)
     }
 

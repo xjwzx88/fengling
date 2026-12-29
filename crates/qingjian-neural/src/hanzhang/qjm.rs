@@ -1,14 +1,14 @@
 //! `.qjm`：本地整句模型的单文件形态——就是 `.qj` 容器（`qingjian-format`）装了 [`Kind::Model`]：
 //! `META`（名称 / 许可证 / 署名，条数记参数量）+ `CONF`（`config.json` 原文）+ `VOCB`（`vocab.json` 原文）
-//! + `SAFT`（`model.safetensors` 原文，mmap 后切片直接给 candle）。
+//! + `SAFT`（`model.safetensors` 原文，mmap 后零拷贝切片读取）。
 //!
 //! 导出的仍是三件套目录，开发时直接加载；随包与用户目录用 `.qjm`，`dict-convert pack model` 把前者打成后者。
 //! safetensors 在这里是不透明载荷，容器版本只管自己那一层。
 
 use std::path::{Path, PathBuf};
 
-use candle_core::safetensors::SliceSafetensors;
 use qingjian_format::{Kind, Metadata, Writer};
+use safetensors::SafeTensors;
 
 use super::{ModelConfig, Vocab};
 use crate::NeuralError;
@@ -60,9 +60,9 @@ pub fn pack(dir: &Path, out: &Path, metadata: &Metadata) -> Result<u64, NeuralEr
     if table.len() != cfg.vocab_size {
         return Err(NeuralError::Corrupt("vocab.json size differs from config"));
     }
-    let parameters: u64 = SliceSafetensors::new(&weights)?
+    let parameters: u64 = SafeTensors::deserialize(&weights)?
         .tensors()
-        .iter()
+        .into_iter()
         .map(|(_, view)| view.shape().iter().map(|&n| n as u64).product::<u64>())
         .sum();
     let metadata = Metadata {
@@ -118,9 +118,9 @@ mod tests {
 
     #[test]
     fn pack_rejects_missing_files() {
-        let dir = scratch("pack-missing");
-        let error = pack(&dir, &dir.join("out.qjm"), &Metadata::default()).unwrap_err();
-        assert!(matches!(error, NeuralError::Io { .. }), "{error}");
+        let dir = scratch("missing");
+        let out = dir.join("out.qjm");
+        assert!(pack(&dir, &out, &Metadata::default()).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

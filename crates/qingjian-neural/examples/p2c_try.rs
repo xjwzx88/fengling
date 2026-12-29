@@ -1,6 +1,6 @@
 //! 拿真的 P2C 模型跑一遍：拼音 → 候选，顺带量每条的耗时。
 //!
-//! 用法：`cargo run --release -p qingjian-neural --example p2c_try --features metal -- <模型目录> [拼音...]`
+//! 用法：`cargo run --release -p qingjian-neural --example p2c_try -- <模型目录> [拼音...]`
 //!
 //! 不给拼音就跑内置样例，并按 beam 1/3/5/8 扫一遍延迟（中位数，热身 3 次取 15 次）。
 
@@ -38,10 +38,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("含章·通变模型的字表需要 <sep> 分隔符".into());
     };
     println!(
-        "模型 {} 加载 {load_ms:.0} ms，字表 {}，设备 {:?}\n",
+        "模型 {} 加载 {load_ms:.0} ms，字表 {}，设备 cpu-q8\n",
         path.display(),
-        scorer.vocab().len(),
-        scorer.model().device()
+        scorer.vocab().len()
     );
 
     for key in &keys {

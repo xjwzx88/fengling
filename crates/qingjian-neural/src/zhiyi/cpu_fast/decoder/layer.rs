@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 
 use super::super::ops::{QLinearCpu, read_f32_vec};
 use crate::NeuralError;

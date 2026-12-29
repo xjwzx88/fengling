@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 
 use super::super::ops::{MmapTable, fast_exp_neg};
 use super::vocab::AllowedChars;

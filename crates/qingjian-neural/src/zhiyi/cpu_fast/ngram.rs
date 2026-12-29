@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 
 use super::config::{NGramConfig, NextWordConfig};
 use super::ops::{QLinearCpu, layer_norm_rows, read_f32_vec, read_i32_vec};

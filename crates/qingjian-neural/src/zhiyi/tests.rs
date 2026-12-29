@@ -1,9 +1,8 @@
 //! 对拍模型包附带的测试向量（fp32 ONNX 的输出）。要设 `QINGJIAN_ZHIYI_DIR` 指向解压的模型目录，没设就跳过。
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 
-use candle_core::{Device, Tensor};
+use crate::safetensors_io::{MmapedSafetensors, unpack_f32_all};
 
 use super::ChoiceScorer;
 
@@ -20,14 +19,16 @@ fn matches_the_reference_vectors() {
     let score_tol = if has_q4 { 0.8 } else { 0.6 };
     let compose_tol = if has_q4 { 2.0 } else { 1.0 };
     let compose_differ = if has_q4 { 2 } else { 1 };
-    let vectors: HashMap<String, Tensor> =
-        candle_core::safetensors::load(dir.join("test_vectors.safetensors"), &Device::Cpu).unwrap();
+    let vectors = unsafe { MmapedSafetensors::new(&dir.join("test_vectors.safetensors")).unwrap() };
     let ints = |name: String| -> Vec<u32> {
-        vectors[&name]
-            .to_vec1::<i64>()
+        vectors
+            .get(&name)
             .unwrap()
-            .into_iter()
-            .map(|v| v as u32)
+            .data()
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&q| i64::from_le_bytes(q) as u32)
             .collect()
     };
     let best = |v: &[f32]| {
@@ -37,14 +38,14 @@ fn matches_the_reference_vectors() {
             .map(|(i, _)| i)
     };
     let mut checked = 0;
-    for case in (0..).take_while(|case| vectors.contains_key(&format!("{case}.input_ids"))) {
+    for case in (0..).take_while(|case| vectors.get(&format!("{case}.input_ids")).is_ok()) {
         let (ids, units, markers) = (
             ints(format!("{case}.input_ids")),
             ints(format!("{case}.unit_ids")),
             ints(format!("{case}.marker_pos")),
         );
-        if let Some(expected) = vectors.get(&format!("{case}.logits")) {
-            let expected: Vec<f32> = expected.to_vec1().unwrap();
+        if let Ok(expected) = vectors.get(&format!("{case}.logits")) {
+            let expected: Vec<f32> = unpack_f32_all(expected).unwrap();
             let got = scorer.score_ids(&ids, &units, &markers).unwrap();
             eprintln!("case {case}: expected {expected:?} got {got:?}");
             assert_eq!(best(&expected), best(&got), "case {case}");
@@ -57,8 +58,11 @@ fn matches_the_reference_vectors() {
             checked += 1;
         }
         // 整句：按行 int8（及部分模型 Q4_0 嵌入）与 fp32 每个槽位的最佳字允许偏一个，分差在 1.5 内
-        if let Some(expected) = vectors.get(&format!("{case}.char_logits")) {
-            let expected: Vec<Vec<f32>> = expected.squeeze(0).unwrap().to_vec2().unwrap();
+        if let Ok(expected_view) = vectors.get(&format!("{case}.char_logits")) {
+            let shape = expected_view.shape();
+            let cols = *shape.last().unwrap();
+            let flat = unpack_f32_all(expected_view).unwrap();
+            let expected: Vec<Vec<f32>> = flat.chunks_exact(cols).map(<[f32]>::to_vec).collect();
             let got = scorer
                 .char_logits_ids(&ids, &units, &markers)
                 .unwrap()
@@ -307,17 +311,25 @@ fn sentence_decoder_matches_reference_vectors() {
         eprintln!("模型不带整句解码器，跳过");
         return;
     }
-    let vectors: HashMap<String, Tensor> =
-        candle_core::safetensors::load(dir.join("test_vectors.safetensors"), &Device::Cpu).unwrap();
+    let vectors = unsafe { MmapedSafetensors::new(&dir.join("test_vectors.safetensors")).unwrap() };
     let ints = |name: &str| -> Vec<u32> {
-        let values = vectors[name].to_vec1::<i64>().unwrap();
-        values.into_iter().map(|v| v as u32).collect()
+        vectors
+            .get(name)
+            .unwrap()
+            .data()
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&q| i64::from_le_bytes(q) as u32)
+            .collect()
     };
     // 后面的 comp3、comp4 是繁体
     for case in 0..3 {
-        let expected = vectors[&format!("comp{case}.text")]
-            .to_vec1::<u8>()
-            .unwrap();
+        let expected = vectors
+            .get(&format!("comp{case}.text"))
+            .unwrap()
+            .data()
+            .to_vec();
         let expected = String::from_utf8(expected).unwrap();
         let got = scorer
             .compose_sentences_ids(

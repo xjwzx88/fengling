@@ -28,8 +28,11 @@ pub enum NeuralError {
     #[error("bad .qjm container: {0}")]
     Format(#[from] qingjian_format::FormatError),
 
-    #[error("model error: {0}")]
-    Candle(#[from] candle_core::Error),
+    #[error("bad safetensors file: {0}")]
+    Safetensors(#[from] safetensors::SafeTensorError),
+
+    #[error("missing tensor: {0}")]
+    MissingTensor(String),
 
     #[error("corrupt model: {0}")]
     Corrupt(&'static str),

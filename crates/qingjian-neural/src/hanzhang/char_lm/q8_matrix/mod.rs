@@ -78,10 +78,6 @@ impl Q8Matrix {
         self.rows
     }
 
-    pub fn cols(&self) -> usize {
-        self.cols
-    }
-
     /// 把 `row` 这一行的权重还原成 f32 写进 `out`（长度 = [`Self::cols`]）。查词嵌入表用，
     /// 每次只还原要查的那几行，不必把整张表展开。
     pub fn row_into(&self, row: usize, out: &mut [f32]) {
@@ -101,6 +97,7 @@ impl Q8Matrix {
     }
 
     /// `x`（行优先 `m × cols`）乘权重的转置并可选融合加上长度为 `rows` 的偏置，返回行优先的 `m × rows`。
+    #[cfg(test)]
     pub fn matmul_with_bias(&self, x: &[f32], m: usize, bias: Option<&[f32]>) -> Vec<f32> {
         let mut xq = Vec::new();
         let mut xs = Vec::new();

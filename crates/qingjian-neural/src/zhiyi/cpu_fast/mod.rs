@@ -16,7 +16,7 @@ mod q8_row;
 
 use std::sync::Mutex;
 
-use candle_core::safetensors::MmapedSafetensors;
+use crate::safetensors_io::MmapedSafetensors;
 
 use super::forward::Forward;
 use super::input::Sequence;

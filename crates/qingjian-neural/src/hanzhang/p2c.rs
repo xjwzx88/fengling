@@ -1,6 +1,5 @@
 //! 通变使用训练时的输入协议做按键到汉字的束搜索。
 
-use candle_core::Tensor;
 use qingjian_core::sentence::GenerationMode;
 
 use super::CharLm;
@@ -115,10 +114,7 @@ impl<'a> P2c<'a> {
         };
         let first_allowed_slice = active_constraint.as_ref().and(first_allowed_vec.as_deref());
 
-        let mut done: Vec<(f64, Vec<u32>)> = Vec::new();
-        let mut beams: Vec<(f64, Vec<u32>)> = vec![(0.0, Vec::new())];
-
-        if let Some((fast_done, fast_beams)) = self.model.run_fast_beam(
+        let (mut done, beams) = self.model.run_fast_beam(
             &prefix,
             beam,
             max_chars + usize::from(strict),
@@ -209,83 +205,7 @@ impl<'a> P2c<'a> {
                 }
                 (done, beams)
             },
-        ) {
-            done = fast_done;
-            beams = fast_beams;
-        } else {
-            let device = self.model.device();
-            let (mut log_probs, mut grown) = self.model.prefill_step(&prefix)?;
-
-            for step in 0..(max_chars + usize::from(strict)) {
-                let mut rows = log_probs.to_vec2::<f32>()?;
-                if strict && step == max_chars {
-                    for (row, (score, text)) in rows.iter().zip(&beams) {
-                        let terminal = row[EOS as usize];
-                        if terminal.is_finite() {
-                            done.push((score + f64::from(terminal), text.clone()));
-                        }
-                    }
-                    break;
-                }
-                let mut pool: Vec<(f64, usize, u32)> = Vec::new();
-                let block_eos = strict && step == 0;
-                for (index, (row, (score, _))) in rows.iter_mut().zip(&beams).enumerate() {
-                    if strict {
-                        for &tok in &self.forbidden {
-                            if let Some(slot) = row.get_mut(tok as usize) {
-                                *slot = f32::NEG_INFINITY;
-                            }
-                        }
-                        if block_eos && let Some(slot) = row.get_mut(EOS as usize) {
-                            *slot = f32::NEG_INFINITY;
-                        }
-                    }
-                    for (token, lp) in top_k(row, beam) {
-                        pool.push((score + f64::from(lp), index, token));
-                    }
-                }
-                pool.sort_by(|a, b| b.0.total_cmp(&a.0));
-
-                let mut next: Vec<(f64, Vec<u32>)> = Vec::new();
-                let mut order: Vec<u32> = Vec::new();
-                let mut tokens: Vec<u32> = Vec::new();
-                for (score, index, token) in pool {
-                    if token == EOS {
-                        done.push((score, beams[index].1.clone()));
-                        continue;
-                    }
-                    if next.len() >= beam {
-                        continue;
-                    }
-                    let mut text = beams[index].1.clone();
-                    text.push(token);
-                    next.push((score, text));
-                    order.push(index as u32);
-                    tokens.push(token);
-                }
-                let finished = if strict {
-                    done.sort_by(|a, b| b.0.total_cmp(&a.0));
-                    done.get(beam - 1).is_some_and(|(score, _)| {
-                        next.first().is_none_or(|(best, _)| score >= best)
-                    })
-                } else {
-                    done.len() >= beam
-                };
-                if next.is_empty() || finished {
-                    beams = next;
-                    break;
-                }
-
-                let width = next.len();
-                let picked = Tensor::from_vec(order, width, device)?;
-                let cache = grown.select(&picked)?;
-                let idx = Tensor::from_vec(tokens, (width, 1), device)?;
-                let stepped = self.model.step(&cache, &idx)?;
-                log_probs = stepped.0;
-                grown = stepped.1;
-                beams = next;
-            }
-        }
+        );
 
         // 没走到 <eos> 的也收进来，短拼音常常 beam 还没耗完就够了
         if !strict {
@@ -312,26 +232,6 @@ impl<'a> P2c<'a> {
         }
         Ok(out)
     }
-}
-
-/// 一行 log 概率里最大的 `k` 个，返回 `(token, log 概率)`。
-fn top_k(row: &[f32], k: usize) -> Vec<(u32, f32)> {
-    let mut best: Vec<(u32, f32)> = Vec::with_capacity(k + 1);
-    for (token, &lp) in row.iter().enumerate() {
-        if best.len() < k {
-            best.push((token as u32, lp));
-            if best.len() == k {
-                best.sort_by(|a, b| b.1.total_cmp(&a.1));
-            }
-        } else if lp > best[k - 1].1 {
-            best[k - 1] = (token as u32, lp);
-            best.sort_by(|a, b| b.1.total_cmp(&a.1));
-        }
-    }
-    if best.len() < k {
-        best.sort_by(|a, b| b.1.total_cmp(&a.1));
-    }
-    best
 }
 
 /// 构造与训练一致的前缀（默认 `<input:full>`），只在新版协议下规范按键与截取左文。

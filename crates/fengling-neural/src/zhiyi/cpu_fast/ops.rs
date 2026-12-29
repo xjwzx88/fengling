@@ -320,30 +320,32 @@ pub(super) fn layer_norm_rows(
         return;
     }
     #[cfg(not(target_arch = "aarch64"))]
-    let inv_d = 1.0 / d as f32;
-    for row in 0..t {
-        let src = &x[row * d..(row + 1) * d];
-        let dst = &mut out[row * d..(row + 1) * d];
-        let mut sum = 0.0f32;
-        for &v in src {
-            sum += v;
-        }
-        let mean = sum * inv_d;
-        let mut var_sum = 0.0f32;
-        for &v in src {
-            let c = v - mean;
-            var_sum += c * c;
-        }
-        let inv_std = 1.0 / (var_sum * inv_d + eps).sqrt();
-        match bias {
-            Some(b) => {
-                for i in 0..d {
-                    dst[i] = (src[i] - mean) * inv_std * weight[i] + b[i];
-                }
+    {
+        let inv_d = 1.0 / d as f32;
+        for row in 0..t {
+            let src = &x[row * d..(row + 1) * d];
+            let dst = &mut out[row * d..(row + 1) * d];
+            let mut sum = 0.0f32;
+            for &v in src {
+                sum += v;
             }
-            None => {
-                for i in 0..d {
-                    dst[i] = (src[i] - mean) * inv_std * weight[i];
+            let mean = sum * inv_d;
+            let mut var_sum = 0.0f32;
+            for &v in src {
+                let c = v - mean;
+                var_sum += c * c;
+            }
+            let inv_std = 1.0 / (var_sum * inv_d + eps).sqrt();
+            match bias {
+                Some(b) => {
+                    for i in 0..d {
+                        dst[i] = (src[i] - mean) * inv_std * weight[i] + b[i];
+                    }
+                }
+                None => {
+                    for i in 0..d {
+                        dst[i] = (src[i] - mean) * inv_std * weight[i];
+                    }
                 }
             }
         }
@@ -397,19 +399,21 @@ pub(super) fn apply_rope_heads(
         return;
     }
     #[cfg(not(target_arch = "aarch64"))]
-    let half = head_dim / 2;
-    for h in 0..heads {
-        let h_base = h * t * head_dim;
-        for i in 0..t {
-            let pos = start_pos + i;
-            let row = &mut buf[h_base + i * head_dim..h_base + (i + 1) * head_dim];
-            let c = &cos[pos * head_dim..(pos + 1) * head_dim];
-            let s = &sin[pos * head_dim..(pos + 1) * head_dim];
-            for j in 0..half {
-                let x1 = row[j];
-                let x2 = row[j + half];
-                row[j] = x1 * c[j] - x2 * s[j];
-                row[j + half] = x2 * c[j + half] + x1 * s[j + half];
+    {
+        let half = head_dim / 2;
+        for h in 0..heads {
+            let h_base = h * t * head_dim;
+            for i in 0..t {
+                let pos = start_pos + i;
+                let row = &mut buf[h_base + i * head_dim..h_base + (i + 1) * head_dim];
+                let c = &cos[pos * head_dim..(pos + 1) * head_dim];
+                let s = &sin[pos * head_dim..(pos + 1) * head_dim];
+                for j in 0..half {
+                    let x1 = row[j];
+                    let x2 = row[j + half];
+                    row[j] = x1 * c[j] - x2 * s[j];
+                    row[j + half] = x2 * c[j + half] + x1 * s[j + half];
+                }
             }
         }
     }

@@ -51,7 +51,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-          INDEX_KEY_SET: ${{ secrets.FENGLING_INDEX_SIGNING_KEY != '' }}
+          INDEX_KEY_SET: ${{ secrets.FENGLING_INDEX_SIGNING_KEY != '' || secrets.QINGJIAN_INDEX_SIGNING_KEY != '' }}
         run: |
           if [[ "$INDEX_KEY_SET" != "true" ]]; then
             echo "没配 FENGLING_INDEX_SIGNING_KEY：releases.json 签不了名，已装的风铃都不认这份索引、收不到更新提示（docs/notes/release.md）" >&2
@@ -315,7 +315,7 @@ jobs:
       - name: Generate releases.json
         env:
           GH_TOKEN: ${{ github.token }}
-          FENGLING_INDEX_SIGNING_KEY: ${{ secrets.FENGLING_INDEX_SIGNING_KEY }}
+          FENGLING_INDEX_SIGNING_KEY: ${{ secrets.FENGLING_INDEX_SIGNING_KEY || secrets.QINGJIAN_INDEX_SIGNING_KEY }}
         run: tools/release/publish-releases-json.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/release"
 
       - name: Trigger website build

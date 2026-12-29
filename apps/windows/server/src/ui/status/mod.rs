@@ -31,7 +31,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{Error, PCWSTR, Result, w};
 
 use fengling_platform::{Appearance, monitor};
-use fengling_render::{StatusCell, StatusMode};
+use fengling_render::StatusCell;
 
 use self::cell::CellSpec;
 use self::foreground::ForegroundHook;

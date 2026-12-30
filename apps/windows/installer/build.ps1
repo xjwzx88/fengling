@@ -87,11 +87,37 @@ foreach ($t in $targets) {
     if (-not (Test-Path $p)) { throw "缺产物 $p，先跑一次不带 -SkipBuild 的构建" }
 }
 
+function Invoke-PfxSign {
+    param([Parameter(Mandatory)][string[]]$Files)
+    $pfx = $env:FENGLING_SIGN_PFX
+    if (-not $pfx -or -not (Test-Path -LiteralPath $pfx)) { return }
+    $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | Select-Object -First 1
+    if (-not $signtool) { throw '在 Windows SDK 里找不到 signtool.exe' }
+    $baseArgs = @('sign', '/f', $pfx, '/fd', 'sha256')
+    if ($env:FENGLING_SIGN_PASSWORD) {
+        $baseArgs += @('/p', $env:FENGLING_SIGN_PASSWORD)
+    }
+    $tsArgs = $baseArgs + @('/tr', 'http://timestamp.digicert.com', '/td', 'sha256') + $Files
+    & $signtool.FullName @tsArgs
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host '时间戳服务器签名失败，回退为不带时间戳签名…' -ForegroundColor Yellow
+        $plainArgs = $baseArgs + $Files
+        & $signtool.FullName @plainArgs
+        if ($LASTEXITCODE -ne 0) { throw "signtool 签名失败（退出码 $LASTEXITCODE）" }
+    }
+    Write-Host "PFX 已签名 $($Files.Count) 个文件。" -ForegroundColor Green
+}
+
 # 1.5) 签名（必须在 iscc 打包前：Inno 把已签的文件原样拷进安装包）。
 if ($Sign) {
     Write-Host '自签产物（uiAccess 要求 Server 代码签名）…' -ForegroundColor Cyan
     $binaries = $targets | ForEach-Object { Join-Path $Repo "target\$_" }
     & (Join-Path $PSScriptRoot 'sign-local.ps1') -Path $binaries
+} elseif ($env:FENGLING_SIGN_PFX) {
+    Write-Host '使用 FENGLING_SIGN_PFX 签名产物…' -ForegroundColor Cyan
+    $binaries = $targets | ForEach-Object { Join-Path $Repo "target\$_" }
+    Invoke-PfxSign -Files $binaries
 }
 
 # 2) 从 server 的 Cargo.toml 读版本（apps\* 各自写死版本，不跟 workspace）。
@@ -140,4 +166,8 @@ Write-Host "用 $iscc" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "iscc 失败（退出码 $LASTEXITCODE）" }
 
 $out = Join-Path $Repo "target\installer\fengling-$Version-windows-x86_64-setup.exe"
+if (-not $Sign -and $env:FENGLING_SIGN_PFX) {
+    Write-Host '使用 FENGLING_SIGN_PFX 签名安装包…' -ForegroundColor Cyan
+    Invoke-PfxSign -Files @($out)
+}
 Write-Host "完成：$out" -ForegroundColor Green

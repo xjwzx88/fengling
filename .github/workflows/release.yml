@@ -199,7 +199,22 @@ jobs:
 
       - name: Build installer
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File apps\windows\installer\build.ps1
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = $null
+          try {
+            if ($env:WINDOWS_CERT_PFX) {
+              $pfx = Join-Path $env:RUNNER_TEMP 'fengling-codesign.pfx'
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String(($env:WINDOWS_CERT_PFX -replace '\s+', '')))
+              $env:FENGLING_SIGN_PFX = $pfx
+              $env:FENGLING_SIGN_PASSWORD = $env:WINDOWS_CERT_PASSWORD
+            }
+            powershell -NoProfile -ExecutionPolicy Bypass -File apps\windows\installer\build.ps1
+          } finally {
+            if ($pfx -and (Test-Path -LiteralPath $pfx)) { Remove-Item -LiteralPath $pfx -Force }
+          }
 
       - name: Upload to draft release
         env:

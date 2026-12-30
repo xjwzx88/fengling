@@ -93,6 +93,11 @@ pub enum ClientMessage {
 
         /// 组句范围的屏幕矩形（拿不到时是鼠标处的一个近似矩形）。
         rect: ScreenRect,
+
+        /// DLL 因宿主秒杀行内组句而临时停写了行内拼音：Server 若原配 `PreeditMode::Inline`
+        /// 需改按 `PreeditMode::Window` 在候选窗顶部兜底画出拼音行，避免盲打。
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        inline_suppressed: bool,
     },
 
     /// 组句在 DLL 侧结束、而 Server 无从知晓时（应用强行终止组句 `OnCompositionTerminated`、断连兜底），

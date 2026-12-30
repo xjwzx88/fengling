@@ -9,6 +9,9 @@ pub(crate) struct SessionInfo {
     /// 该会话当前落在私密输入框里（DLL 随 `ClientMessage::Privacy` 报来）；焦点切回来时按它重设 Engine。
     pub(crate) private: bool,
 
+    /// 该会话因宿主秒杀行内组句而临时停写了行内拼音：原配 `PreeditMode::Inline` 时由候选窗顶部兜底画拼音。
+    pub(crate) inline_suppressed: bool,
+
     /// 取不到宿主名时，模式仅按会话隔离；不让未知应用共享同一个占位名称。
     pub(crate) english: Option<bool>,
 

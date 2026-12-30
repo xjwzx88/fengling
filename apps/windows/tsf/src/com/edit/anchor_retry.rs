@@ -69,7 +69,7 @@ impl ITfEditSession_Impl for AnchorRetry_Impl {
         }
         if let Ok(mut guard) = self.engine.try_borrow_mut()
             && let Some(client) = guard.as_mut()
-            && let Err(error) = client.position_candidates(rect)
+            && let Err(error) = client.position_candidates(rect, self.shared.inline_suppressed())
         {
             log(&format!("reporting the retried anchor failed: {error}"));
         }

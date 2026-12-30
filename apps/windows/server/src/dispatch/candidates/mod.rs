@@ -66,7 +66,15 @@ impl Router {
         self.hide_panel_window();
     }
 
-    pub(super) fn position_candidates(&mut self, session: SessionId, rect: ScreenRect) {
+    pub(super) fn position_candidates(
+        &mut self,
+        session: SessionId,
+        rect: ScreenRect,
+        inline_suppressed: bool,
+    ) {
+        if let Some(info) = self.sessions.get_mut(&session) {
+            info.inline_suppressed = inline_suppressed;
+        }
         if self.focused != Some(session) {
             return;
         }

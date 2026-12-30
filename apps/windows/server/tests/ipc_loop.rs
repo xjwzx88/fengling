@@ -132,6 +132,7 @@ fn composing_then_vanished() -> Vec<u8> {
                 right: 100,
                 bottom: 20,
             },
+            inline_suppressed: false,
         },
     )
     .unwrap();

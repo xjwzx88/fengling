@@ -21,6 +21,11 @@ impl Router {
 
     pub(super) fn ensure_focus(&mut self, session: SessionId) {
         if self.focused != Some(session) {
+            if let Some(prev) = self.focused
+                && let Some(info) = self.sessions.get_mut(&prev)
+            {
+                info.inline_suppressed = false;
+            }
             self.reset_composition();
             self.focused = Some(session);
             let app = self.focused_app().map(str::to_owned);

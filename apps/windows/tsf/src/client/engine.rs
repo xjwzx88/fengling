@@ -161,10 +161,15 @@ impl<S: Read + Write> EngineClient<S> {
     }
 
     /// 报组句范围的屏幕矩形，Server 据此摆候选窗口。不回话。
-    pub fn position_candidates(&mut self, rect: ScreenRect) -> Result<(), ClientError> {
+    pub fn position_candidates(
+        &mut self,
+        rect: ScreenRect,
+        inline_suppressed: bool,
+    ) -> Result<(), ClientError> {
         self.send(&ClientMessage::PositionCandidates {
             session: self.session,
             rect,
+            inline_suppressed,
         })
     }
 

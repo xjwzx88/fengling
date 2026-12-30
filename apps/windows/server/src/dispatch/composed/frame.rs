@@ -4,6 +4,7 @@ use fengling_core::candidate::arrows::Focus;
 use fengling_core::{
     Candidate, CandidateKind, CandidateList, Cell, Engine, Grid, Query, differs_from_lead,
 };
+use fengling_platform::PreeditMode;
 use fengling_platform::protocol::{Frame, PROTOCOL_VERSION, PreeditKind, PreeditSegment};
 
 use super::{Composed, marked_parts};
@@ -36,8 +37,20 @@ impl Router {
     }
 
     /// 自绘候选窗用的帧：不做老 DLL 降级，码段照常画。
+    /// 若聚焦会话因宿主秒杀停写了行内拼音，原配 `PreeditMode::Inline` 临时切到 `Window`
+    /// 在候选窗顶部兜底画出拼音行；发给 DLL 的 `current_frame()` 仍保留原配模式，避免反馈环路。
     pub(in crate::dispatch) fn self_drawn_frame(&self) -> Frame {
-        self.raw_frame()
+        let mut frame = self.raw_frame();
+        if self.focused_inline_suppressed() && frame.preedit_mode.inline() {
+            frame.preedit_mode = PreeditMode::Window;
+        }
+        frame
+    }
+
+    fn focused_inline_suppressed(&self) -> bool {
+        self.focused
+            .and_then(|session| self.sessions.get(&session))
+            .is_some_and(|info| info.inline_suppressed)
     }
 
     /// 协议比 Server 老的 DLL 不认识颜文字、符号两种候选，收到会整条消息解析失败：

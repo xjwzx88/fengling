@@ -343,6 +343,7 @@ fn shuangpin_raw_preedit_goes_to_the_app_and_full_pinyin_to_the_window() {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
     press(&mut router, function_key(0x25));
     let (_, _, frame) = press(&mut router, function_key(0x25));
@@ -367,6 +368,7 @@ fn self_drawn_window_gets_input_mode() {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
     let modes = sink.1.lock().unwrap();
     let mode = modes.last().expect("自绘窗收到过帧");
@@ -387,4 +389,51 @@ fn space_on_an_email_address_commits_it_without_the_space() {
     let (_, commit, after) = press(&mut router, letter(' '));
     assert_eq!(commit.as_deref(), Some("fengling@qq.com"));
     assert!(after.is_empty());
+}
+
+#[test]
+fn inline_suppressed_upgrades_self_drawn_window_without_mutating_dll_mode() {
+    let mut router = router_with(RouterConfig {
+        preedit: PreeditMode::Inline,
+        ..RouterConfig::default()
+    });
+    let sink = RecordingCandidates::default();
+    router.set_candidate_sink(Box::new(sink.clone()));
+    let (_, _, dll_frame) = type_letters(&mut router, "ni");
+    assert_eq!(dll_frame.preedit_mode, PreeditMode::Inline);
+
+    // DLL 报宿主秒杀行内组句：自绘候选窗切到 Window 兜底画顶部拼音行，
+    // 但发给 DLL 的帧仍保留原配 Inline（避免切回焦点后形成反馈环路）。
+    let _ = router.handle(ClientMessage::PositionCandidates {
+        session: SESSION,
+        rect: rect(),
+        inline_suppressed: true,
+    });
+    let (_, _, dll_after_suppress) = type_letters(&mut router, "hao");
+    assert_eq!(dll_after_suppress.preedit_mode, PreeditMode::Inline);
+    assert_eq!(
+        sink.0
+            .lock()
+            .unwrap()
+            .last()
+            .expect("自绘窗收到过帧")
+            .preedit_mode,
+        PreeditMode::Window
+    );
+
+    // 焦点恢复后 DLL 报 inline_suppressed = false：自绘窗恢复用户原配的 Inline。
+    let _ = router.handle(ClientMessage::PositionCandidates {
+        session: SESSION,
+        rect: rect(),
+        inline_suppressed: false,
+    });
+    assert_eq!(
+        sink.0
+            .lock()
+            .unwrap()
+            .last()
+            .expect("自绘窗收到过帧")
+            .preedit_mode,
+        PreeditMode::Inline
+    );
 }

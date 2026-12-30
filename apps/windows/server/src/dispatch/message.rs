@@ -41,6 +41,7 @@ impl Router {
                     SessionInfo {
                         app,
                         private: false,
+                        inline_suppressed: false,
                         english: None,
                         protocol,
                     },
@@ -78,8 +79,12 @@ impl Router {
                 None
             }
             ClientMessage::Selection { .. } => None,
-            ClientMessage::PositionCandidates { session, rect } => {
-                self.position_candidates(session, rect);
+            ClientMessage::PositionCandidates {
+                session,
+                rect,
+                inline_suppressed,
+            } => {
+                self.position_candidates(session, rect, inline_suppressed);
                 None
             }
             ClientMessage::CandidateHit { session, hit } => {

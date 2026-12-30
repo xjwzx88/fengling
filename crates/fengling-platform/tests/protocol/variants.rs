@@ -87,6 +87,12 @@ fn client_messages() -> Vec<ClientMessage> {
         ClientMessage::PositionCandidates {
             session,
             rect: screen_rect(),
+            inline_suppressed: false,
+        },
+        ClientMessage::PositionCandidates {
+            session,
+            rect: screen_rect(),
+            inline_suppressed: true,
         },
         ClientMessage::HideCandidates { session },
         ClientMessage::CandidateHit {
@@ -340,5 +346,30 @@ fn every_declared_variant_is_covered_by_a_round_trip() {
     assert!(
         missing.is_empty(),
         "ServerMessage 有变体没有往返条目：{missing:?}。加新变体时请在 server_messages() 里补一条"
+    );
+}
+
+#[test]
+fn position_candidates_inline_suppressed_is_backward_compatible() {
+    let legacy =
+        r#"{"PositionCandidates":{"session":1,"rect":{"left":1,"top":2,"right":3,"bottom":4}}}"#;
+    let decoded: ClientMessage = serde_json::from_str(legacy).expect("legacy json decodes");
+    assert_eq!(
+        decoded,
+        ClientMessage::PositionCandidates {
+            session: SessionId(1),
+            rect: ScreenRect {
+                left: 1,
+                top: 2,
+                right: 3,
+                bottom: 4,
+            },
+            inline_suppressed: false,
+        }
+    );
+    let reencoded = serde_json::to_string(&decoded).expect("encodes");
+    assert!(
+        !reencoded.contains("inline_suppressed"),
+        "false 时应省略字段以保持与老 Server 兼容: {reencoded}"
     );
 }

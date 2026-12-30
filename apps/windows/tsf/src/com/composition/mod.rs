@@ -131,7 +131,11 @@ pub(crate) fn apply(
     if let Err(error) = inline {
         super::log::log(&format!("inline preedit failed, candidates go on: {error}"));
     }
-    shared.set_preedit(preedit);
+    // 宿主在 `SetText` 内同步回调 `OnCompositionTerminated` 时，`terminated()` 已清掉本地状态，
+    // 这里不再把刚被终止的 preedit 写回，避免留下 `composition == None` 却 `preedit != ""` 的脏状态。
+    if shared.composing() || preedit.is_empty() {
+        shared.set_preedit(preedit);
+    }
     if let Some(InputContext { private, before }) = input {
         shared.set_private(private);
         report_privacy(engine, private);
@@ -264,7 +268,7 @@ fn report_caret(
     // 引擎正被别处借着（罕见）就跳过这拍，Server 保持上次位置。
     if let Ok(mut guard) = engine.try_borrow_mut()
         && let Some(client) = guard.as_mut()
-        && let Err(error) = client.position_candidates(rect)
+        && let Err(error) = client.position_candidates(rect, shared.inline_suppressed())
     {
         super::log::log(&format!("上报候选窗口位置失败: {error}"));
     }
@@ -299,6 +303,7 @@ fn update_preedit(shared: &Rc<Shared>, context: &ITfContext, ec: u32, preedit: &
         Some(composition) => composition,
         None => start_composition(shared, context, ec)?,
     };
+    shared.note_inline_write(preedit);
     let utf16: Vec<u16> = preedit.encode_utf16().collect();
     let range = unsafe { composition.GetRange()? };
     unsafe { range.SetText(ec, 0, &utf16)? };

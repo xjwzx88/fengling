@@ -218,14 +218,16 @@ fn report_mouse_anchor(context: &PollContext) {
         return;
     };
     log("anchor retries exhausted, falling back to the mouse");
-    if let Err(error) = client.position_candidates(mouse_screen_rect()) {
+    if let Err(error) =
+        client.position_candidates(mouse_screen_rect(), context.shared.inline_suppressed())
+    {
         log(&format!("reporting the candidate position failed: {error}"));
     }
 }
 
 /// 符号面板翻译组的译文是轮询送来的：帧里的组句文字与文档里的不同就补写一次（没有按键来顺手写）。
 fn follow_panel_preedit(context: &PollContext, frame: &Frame) {
-    let preedit = if frame.preedit_mode.inline() {
+    let preedit = if context.shared.allow_inline_preedit(frame.preedit_mode) {
         preedit_string(frame)
     } else {
         String::new()
@@ -259,7 +261,7 @@ fn commit_clicked(context: &PollContext, frame: &Frame, commit: String) {
         return;
     };
     // 「只在候选窗口」模式应用里不放行内拼音，与按键路径一致
-    let preedit = if frame.preedit_mode.inline() {
+    let preedit = if context.shared.allow_inline_preedit(frame.preedit_mode) {
         preedit_string(frame)
     } else {
         String::new()

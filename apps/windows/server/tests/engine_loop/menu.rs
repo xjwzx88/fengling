@@ -18,6 +18,7 @@ fn right_click_offers_actions_and_a_pick_shows_a_notice_until_next_key() {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
 
     router.handle_candidate_mouse(CandidateMouse::Menu {
@@ -60,6 +61,7 @@ fn picking_a_single_char_commits_it_and_ends_the_pinyin() {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
 
     router.handle_candidate_mouse(CandidateMouse::Menu {
@@ -178,6 +180,7 @@ fn escape_closes_the_menu_before_it_clears_the_pinyin() {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
     router.handle_candidate_mouse(CandidateMouse::Menu {
         offset: 0,

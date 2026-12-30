@@ -20,6 +20,7 @@ fn position(router: &mut Router) {
     let _ = router.handle(ClientMessage::PositionCandidates {
         session: SESSION,
         rect: rect(),
+        inline_suppressed: false,
     });
 }
 

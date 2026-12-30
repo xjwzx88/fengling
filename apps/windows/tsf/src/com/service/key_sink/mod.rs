@@ -444,7 +444,10 @@ impl TextService_Impl {
         Some(match response {
             Ok(KeyReply::Result(response)) => {
                 // 「只在候选窗口」模式应用里不放行内拼音（那一行由 Server 画在候选窗口顶部）。
-                let preedit = if response.frame.preedit_mode.inline() {
+                let preedit = if self
+                    .shared
+                    .allow_inline_preedit(response.frame.preedit_mode)
+                {
                     preedit_string(&response.frame)
                 } else {
                     String::new()

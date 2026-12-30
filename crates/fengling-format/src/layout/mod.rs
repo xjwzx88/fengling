@@ -5,6 +5,7 @@ mod kind;
 mod metadata;
 mod section_entry;
 
+pub(crate) use header::is_valid_magic;
 pub use header::{FLAG_KEYS_CANONICAL, FORMAT_VERSION, Header, MAGIC};
 pub use kind::Kind;
 pub use metadata::Metadata;

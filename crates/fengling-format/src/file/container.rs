@@ -6,6 +6,7 @@ use std::sync::Arc;
 use memmap2::Mmap;
 use zerocopy::{FromBytes, Immutable, KnownLayout};
 
+use crate::layout::is_valid_magic;
 use crate::{
     FORMAT_VERSION, FormatError, Header, Kind, MAGIC, META_TAG, Metadata, SECTION_ALIGN,
     SectionEntry, Table, Text,
@@ -49,14 +50,14 @@ impl Container {
         File::open(path)
             .and_then(|mut f| f.read_exact(&mut magic))
             .is_ok()
-            && magic == MAGIC
+            && is_valid_magic(magic)
     }
 
     fn from_map(map: Arc<Mmap>, expected: Kind) -> Result<Self, FormatError> {
         let header = Header::ref_from_prefix(&map[..])
             .map(|(h, _)| *h)
             .map_err(|_| FormatError::BadMagic)?;
-        if header.magic != MAGIC {
+        if !is_valid_magic(header.magic) {
             return Err(FormatError::BadMagic);
         }
         if header.version != FORMAT_VERSION {

@@ -1,7 +1,16 @@
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-/// 文件头魔数。
-pub const MAGIC: [u8; 8] = *b"FENGLING";
+/// 文件头魔数（沿用 `.qj` 格式 v1 规范，与随包词库 / 模型仓库产物一致）。
+pub const MAGIC: [u8; 8] = *b"QINGJIAN";
+
+/// 过渡期曾写出过的魔数别名：读取时一并兼容，写出统一用 [`MAGIC`]。
+pub(crate) const COMPAT_MAGIC: [u8; 8] = *b"FENGLING";
+
+/// 魔数是否被本版本识别。
+#[inline]
+pub(crate) fn is_valid_magic(magic: [u8; 8]) -> bool {
+    magic == MAGIC || magic == COMPAT_MAGIC
+}
 
 /// 当前格式版本。布局不兼容时加一，读旧版本的代码按需保留。
 pub const FORMAT_VERSION: u16 = 1;

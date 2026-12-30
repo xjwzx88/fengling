@@ -67,9 +67,15 @@ pub fn assemble(spec: &AssemblySpec) -> Result<Engine, ServerError> {
     engine.set_blocked_words(spec.blocked_words.clone());
     engine.set_base_words(spec.dictionaries.base);
     if let Some(path) = &spec.english {
-        let words = WordList::from_path(path)?;
-        tracing::info!(words = words.len(), "english word list loaded");
-        engine = engine.with_english(words);
+        match WordList::from_path(path) {
+            Ok(words) => {
+                tracing::info!(words = words.len(), "english word list loaded");
+                engine = engine.with_english(words);
+            }
+            Err(error) => {
+                tracing::error!(%error, path = %path.display(), "english word list failed to load, continuing without it");
+            }
+        }
     }
     if let Some(table) = load_emoji(&spec.emoji) {
         tracing::info!(words = table.len(), "emoji table loaded");
@@ -77,18 +83,24 @@ pub fn assemble(spec: &AssemblySpec) -> Result<Engine, ServerError> {
     }
     if let Some(files) = &spec.language_model {
         let started = Instant::now();
-        let model = files.load()?;
-        let meta = model.metadata();
-        tracing::info!(
-            name = meta.map_or("raw", |m| m.name.as_str()),
-            version = meta.map_or("raw", |m| m.version.as_str()),
-            load_ms = started.elapsed().as_millis(),
-            "trigram language model loaded"
-        );
-        engine.set_phrase_model(Some(Arc::clone(&model) as _));
-        engine = engine.with_language_model(Box::new(model));
-        if let Some(user) = &spec.user {
-            cleanup_legacy_zhiyi_ngram(&user.models());
+        match files.load() {
+            Ok(model) => {
+                let meta = model.metadata();
+                tracing::info!(
+                    name = meta.map_or("raw", |m| m.name.as_str()),
+                    version = meta.map_or("raw", |m| m.version.as_str()),
+                    load_ms = started.elapsed().as_millis(),
+                    "trigram language model loaded"
+                );
+                engine.set_phrase_model(Some(Arc::clone(&model) as _));
+                engine = engine.with_language_model(Box::new(model));
+                if let Some(user) = &spec.user {
+                    cleanup_legacy_zhiyi_ngram(&user.models());
+                }
+            }
+            Err(error) => {
+                tracing::error!(%error, "trigram language model failed to load, continuing without it");
+            }
         }
     }
     Ok(engine)

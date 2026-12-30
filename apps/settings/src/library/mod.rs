@@ -81,15 +81,15 @@ fn scan_shuangpin_schemes() -> Vec<ShuangpinSchemeEntry> {
 
 fn entry(kind: Kind, stem: String, path: &Path) -> Entry {
     match kind {
-        Kind::Dictionary => match Dictionary::from_path(path) {
-            Ok(dictionary) => {
-                let metadata = dictionary.metadata();
+        Kind::Dictionary => match Dictionary::inspect(path) {
+            Ok(summary) => {
+                let metadata = summary.metadata.as_ref();
                 Entry {
                     name: metadata.map_or_else(|| stem.clone(), |m| m.name.clone()),
                     license: metadata.map_or_else(String::new, |m| m.license.clone()),
                     version: metadata.map_or_else(String::new, |m| m.version.clone()),
                     scheme: String::new(),
-                    entries: dictionary.len(),
+                    entries: summary.entries,
                     broken: false,
                     stem,
                 }

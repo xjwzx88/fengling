@@ -82,7 +82,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(dirs) = paths::user_dirs() {
         dirs.prepare();
     }
+    let load_started = std::time::Instant::now();
     let mut settings = Settings::load(config);
+    tracing::info!(
+        load_ms = load_started.elapsed().as_millis(),
+        "settings loaded"
+    );
     let look = view::look::current();
     let backdrop = view::look::backdrop(look);
     settings.backdrop = backdrop.is_some();

@@ -78,6 +78,13 @@ struct Row {
 }
 
 /// 内存词库。从 TSV 解析时四段数据是自己的，从 `.qj` 打开时是映射文件里的，查询代码不区分。
+/// 词库摘要：只含元数据与词条数，供设置页清单展示（不触发 `.qj` 全表校验）。
+#[derive(Debug, Clone)]
+pub struct DictionarySummary {
+    pub metadata: Option<Metadata>,
+    pub entries: usize,
+}
+
 #[derive(Debug, Default)]
 pub struct Dictionary {
     /// 所有词文本首尾相接。
@@ -325,6 +332,26 @@ impl Dictionary {
             prefix_buckets: PrefixBuckets::default(),
         }
         .with_readings()
+    }
+
+    /// 读取词库元数据与词条数：`.qj` 容器只映射文件头、`META` 与 `SLOTS` 分节长度（O(1)），
+    /// 不做全表校验；非 `.qj` 按 TSV 解析。适合设置页列表展示。
+    pub fn inspect(path: impl AsRef<Path>) -> Result<DictionarySummary, DictionaryError> {
+        let path = path.as_ref();
+        if Container::is_qj(path) {
+            let container = Container::open(path, Kind::Dictionary)?;
+            let slots: Table<Slot> = container.table(SLOTS_TAG)?;
+            Ok(DictionarySummary {
+                metadata: Some(container.metadata().clone()),
+                entries: slots.len(),
+            })
+        } else {
+            let dictionary = Self::parse(&std::fs::read_to_string(path)?)?;
+            Ok(DictionarySummary {
+                metadata: None,
+                entries: dictionary.len(),
+            })
+        }
     }
 
     /// 按文件内容选加载方式：`.qj` 容器直接映射，否则当 TSV 解析。

@@ -40,7 +40,7 @@ use crate::canvas::Canvas;
 use crate::color::Color;
 use crate::fonts::FontLibrary;
 #[cfg(not(target_os = "ios"))]
-use crate::fonts::{Trak, WeightAliases, drawable};
+use crate::fonts::{Trak, WeightAliases, load_drawable};
 
 pub use decoration::Decoration;
 pub use size::TextSize;
@@ -94,22 +94,15 @@ pub(super) fn draw_decoration(
     }
 }
 
-/// 文件能解析、有 swash 能画的轮廓（见 [`drawable`]）就加载进字体库；返回是否加载了。
+/// 文件能解析、有 swash 能画的轮廓（见 [`load_drawable`]）就加载进字体库；返回是否加载了。
 #[cfg(not(target_os = "ios"))]
 fn load_font(font_system: &mut FontSystem, path: &Path) -> bool {
-    if !drawable(path) {
+    if load_drawable(font_system.db_mut(), path) {
+        tracing::debug!(path = %path.display(), "font file loaded");
+        true
+    } else {
         tracing::warn!(path = %path.display(), "font file missing, unreadable or has no drawable outlines; skipped");
-        return false;
-    }
-    match font_system.db_mut().load_font_file(path) {
-        Ok(()) => {
-            tracing::debug!(path = %path.display(), "font file loaded");
-            true
-        }
-        Err(error) => {
-            tracing::warn!(path = %path.display(), %error, "failed to load font file");
-            false
-        }
+        false
     }
 }
 

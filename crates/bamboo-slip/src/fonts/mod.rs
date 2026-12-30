@@ -89,12 +89,13 @@ impl FontLibrary {
         }
         #[cfg(not(target_os = "ios"))]
         {
+            let started = std::time::Instant::now();
             let mut db = Database::new();
             let custom_family = ui_font.and_then(|font| {
                 let loaded = font
                     .files
                     .iter()
-                    .filter(|path| drawable(path) && load(&mut db, path))
+                    .filter(|path| load_drawable(&mut db, path))
                     .count();
                 let found = db.faces().any(|face| {
                     face.families
@@ -125,9 +126,7 @@ impl FontLibrary {
             });
             db.set_sans_serif_family(ui_family.clone());
             for path in platform::script_fonts() {
-                if drawable(&path) {
-                    load(&mut db, &path);
-                } else {
+                if !load_drawable(&mut db, &path) {
                     tracing::debug!(path = %path.display(), "font missing or has no outline table swash can draw, skipped");
                 }
             }
@@ -139,7 +138,12 @@ impl FontLibrary {
                     tracing::debug!(path = %path.display(), "font file missing, skipped");
                 }
             }
-            tracing::debug!(faces = db.len(), ui_family, "font library ready");
+            tracing::info!(
+                faces = db.len(),
+                ui_family,
+                load_ms = started.elapsed().as_millis(),
+                "font library ready"
+            );
             Ok(Self {
                 db,
                 ui_family,
@@ -225,17 +229,35 @@ fn load(db: &mut Database, path: &Path) -> bool {
     }
 }
 
-/// 文件里至少有一张面带 swash 能栅格化的轮廓（`glyf` / `CFF ` / `CFF2`，Fedora 默认的中文字体与 Android 的 Noto CJK 都是 CFF2 可变字体）。先放进一个临时字体库看（mmap，只解析表头），
-/// 正式的库里只加能画的：macOS 26 起的苹方把轮廓放进私有的 `hvgl` 表，swash 读不出字形，文字会画成空白，跳过它回退才会落到下一个字体。
+/// 单次加载字体并检查是否至少有一张面带 swash 能栅格化的轮廓（`glyf` / `CFF ` / `CFF2`，Fedora 默认的中文字体与 Android 的 Noto CJK 都是 CFF2 可变字体）。
+/// macOS 26 起的苹方把轮廓放进私有的 `hvgl` 表，swash 读不出字形，文字会画成空白；先加载进目标库一次，若新增面都不可画再回滚移除，避免每个大字体文件解析两遍。
 #[cfg(not(target_os = "ios"))]
-pub(crate) fn drawable(path: &Path) -> bool {
-    let mut probe = Database::new();
-    if !load(&mut probe, path) {
+pub(crate) fn load_drawable(db: &mut Database, path: &Path) -> bool {
+    if !path.is_file() {
         return false;
     }
-    let ids: Vec<_> = probe.faces().map(|face| face.id).collect();
-    ids.into_iter()
-        .any(|id| probe.with_face_data(id, has_outline_table).unwrap_or(false))
+    let before: std::collections::HashSet<_> = db.faces().map(|face| face.id).collect();
+    if !load(db, path) {
+        return false;
+    }
+    let added: Vec<_> = db
+        .faces()
+        .map(|face| face.id)
+        .filter(|id| !before.contains(id))
+        .collect();
+    if added.is_empty() {
+        return false;
+    }
+    let ok = added
+        .iter()
+        .any(|&id| db.with_face_data(id, has_outline_table).unwrap_or(false));
+    if !ok {
+        for id in added {
+            db.remove_face(id);
+        }
+        return false;
+    }
+    true
 }
 
 #[cfg(not(target_os = "ios"))]

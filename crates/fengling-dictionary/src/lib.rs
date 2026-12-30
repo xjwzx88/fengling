@@ -28,7 +28,7 @@ mod select;
 mod tones;
 mod word_list;
 
-pub use dictionary::Dictionary;
+pub use dictionary::{Dictionary, DictionarySummary};
 pub use error::DictionaryError;
 pub use matching::Match;
 pub use pattern::{SyllablePattern, canonical_syllable};

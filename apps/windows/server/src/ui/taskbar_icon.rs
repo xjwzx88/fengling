@@ -4,11 +4,11 @@
 
 use std::path::PathBuf;
 
-/// 白墨，深色任务栏用；与 DLL 注册时写的是同一份。
-const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../tsf/resources/fengling-mono-dark.ico");
+/// 白墨（`fengling-mono-light.ico` 为浅色墨迹），深色任务栏用；与 DLL 注册时写的是同一份。
+const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../tsf/resources/fengling-mono-light.ico");
 
-/// 深绿墨，浅色任务栏用。
-const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../tsf/resources/fengling-mono-light.ico");
+/// 深色墨（`fengling-mono-dark.ico` 为深色墨迹），浅色任务栏用。
+const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../tsf/resources/fengling-mono-dark.ico");
 
 /// 文件已是当前深浅那版就不动；没注册过（文件不在）也不建，免得卸载后留下孤儿文件。
 pub(super) fn sync() {

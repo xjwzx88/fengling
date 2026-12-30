@@ -8,11 +8,11 @@ use std::path::PathBuf;
 
 use crate::com::mode::taskbar_is_light;
 
-/// 白墨，深色任务栏用。
-const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-dark.ico");
+/// 白墨（`fengling-mono-light.ico` 为浅色墨迹），深色任务栏用。
+const ICON_DARK_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-light.ico");
 
-/// 深绿墨，浅色任务栏用。
-const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-light.ico");
+/// 深色墨（`fengling-mono-dark.ico` 为深色墨迹），浅色任务栏用。
+const ICON_LIGHT_TASKBAR: &[u8] = include_bytes!("../../../resources/fengling-mono-dark.ico");
 
 /// `%ProgramData%\Fengling\fengling.ico`。注册是机器级的，别的用户也要能读到，所以不能放用户目录。
 fn path() -> Option<PathBuf> {

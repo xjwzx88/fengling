@@ -399,12 +399,30 @@ fn follow_up_eats_space_and_esc_only_while_follow_up_is_active() {
         },
     );
     let enter = KeyEvent::new(VK_RETURN.0 as u32, None, KeyModifiers::default());
+    let caps_space = KeyEvent::new(
+        VK_SPACE.0 as u32,
+        Some(' '),
+        KeyModifiers {
+            caps: true,
+            ..KeyModifiers::default()
+        },
+    );
+    let en_esc = KeyEvent::new(
+        VK_ESCAPE.0 as u32,
+        None,
+        KeyModifiers {
+            english_mode: true,
+            ..KeyModifiers::default()
+        },
+    );
 
     assert!(follow_up_key(&space, true));
     assert!(follow_up_key(&esc, true));
     assert!(!follow_up_key(&shift_space, true));
     assert!(!follow_up_key(&ctrl_space, true));
     assert!(!follow_up_key(&enter, true));
+    assert!(!follow_up_key(&caps_space, true));
+    assert!(!follow_up_key(&en_esc, true));
     assert!(!follow_up_key(&space, false));
     assert!(!follow_up_key(&esc, false));
 }

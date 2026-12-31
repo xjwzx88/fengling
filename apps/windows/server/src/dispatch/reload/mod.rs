@@ -235,6 +235,10 @@ impl Router {
         self.reload_mode(&next);
         let themes_stamp = self.config.themes_stamp;
         self.config = next;
+        if !self.config.follow_ups && self.follow_up_active() {
+            self.clear_follow_ups();
+            self.hide_candidate_window();
+        }
         self.config.themes_stamp = themes_stamp;
         // 两个展开开关都不生效了（排布切走 / 开关关掉）：展开着的矩阵收回去，等下一帧照单行画
         if !self.config.grid_keys() && !self.config.page_keys_expand() {

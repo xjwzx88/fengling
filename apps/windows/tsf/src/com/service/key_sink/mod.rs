@@ -295,7 +295,11 @@ impl TextService_Impl {
             || (!self.shared.has_recent_commits() && !follow_up)
             || self.would_eat(&event)
             || !(should_preflight_passthrough(&event)
-                || (self.shared.after_digit() || follow_up) && moves_caret(&event))
+                || (self.shared.after_digit() || follow_up) && moves_caret(&event)
+                || follow_up
+                    && !event.modifiers.has_command_key()
+                    && (event.virtual_key == u32::from(VK_ESCAPE.0)
+                        || is_letter(event.virtual_key)))
         {
             return None;
         }
@@ -582,9 +586,14 @@ fn is_shift(vk: u32) -> bool {
         .any(|code| vk == u32::from(code.0))
 }
 
-/// 上屏后联想条显示中：空格直接上屏高亮联想词，Esc 收起；数字 1–9 走 `preflight_direct`。
+/// 上屏后联想条显示中：中文态下空格直接上屏高亮联想词，Esc 收起；数字 1–9 走 `preflight_direct`。
+/// 切到英文或亮着 Caps 时不抢键，交由 `preflight_passthrough` 顺带通知 Server 收起联想条并原样放行。
 fn follow_up_key(event: &KeyEvent, follow_up: bool) -> bool {
-    if !follow_up || event.modifiers.has_command_key() {
+    if !follow_up
+        || event.modifiers.has_command_key()
+        || event.modifiers.caps
+        || event.modifiers.english_mode
+    {
         return false;
     }
     event.virtual_key == u32::from(VK_ESCAPE.0)

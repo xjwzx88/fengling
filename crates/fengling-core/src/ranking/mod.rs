@@ -91,6 +91,19 @@ pub const SHUANGPIN_SINGLE_CHARS_BEFORE_ABBR: usize = 3;
 /// 双拼 2 键合法双拼单音节下，紧跟头几个纯双拼单字之后在首页展示的高频简拼整词条数上限。
 pub const SHUANGPIN_ABBR_WORDS_ON_FIRST_PAGE: usize = 3;
 
+/// 全拼双字母声母简拼（`sh` / `zh` / `ch`）在高频两字首字母简拼词之前保留的单字个数：
+/// 既保住最高频单字（`是` / `这` / `吃`）在首位，又让 `上海` / `中国` / `吃饭` 等高频两字词直接排进首页前排。
+pub const DIGRAPH_SINGLE_CHARS_BEFORE_ABBR: usize = 1;
+
+/// 全拼双字母声母简拼（`sh` / `zh` / `ch`）紧跟首位单字之后在首页展示的高频两字首字母简拼词条数上限。
+pub const DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE: usize = 4;
+
+/// 全拼 2 字母完整音节（如 `da` → 答案、`fa` → 方案、`ka` → 可爱、`ge` → 感恩）在高频两字首字母简拼词之前保留的完整音节单字个数。
+pub const TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR: usize = 3;
+
+/// 全拼 2 字母完整音节紧跟头几个完整单字之后在首页展示的高频两字首字母简拼词条数上限。
+pub const TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE: usize = 3;
+
 /// 用户选择次数换算成得分加成，词级排序用，见 [`WEIGHT_BONUS`]。
 pub fn weight_bonus(count: u32) -> f64 {
     WEIGHT_BONUS * (1.0 + f64::from(count.min(WEIGHT_CAP))).ln()
@@ -377,6 +390,76 @@ pub fn interleave_shuangpin_abbr_words(
     for item in rest {
         let is_chosen = chosen(&item);
         if is_chosen || (budget > 0 && item.full_last && item.hit.text.chars().count() == 1) {
+            if !is_chosen {
+                budget = budget.saturating_sub(1);
+            }
+            lead.push(item);
+        } else {
+            tail.push(item);
+        }
+    }
+    items.extend(lead);
+    items.extend(abbr_front);
+    items.extend(tail);
+    items.extend(abbr_rest);
+}
+
+/// 全拼 2 字母歧义简拼的首页交错排布（只应在全拼单音节主切分 `whole == first && whole == 2` 下调用）：
+/// - 纯声母双字母（`!clean`：`sh` / `zh` / `ch`）：单字高频压过 `s'h` / `z'h` / `c'h` 两字词，
+///   保留头 [`DIGRAPH_SINGLE_CHARS_BEFORE_ABBR`] 个单字（已选过的候选留在原位不占名额），
+///   紧跟前 [`DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延；
+/// - 完整 2 字母音节（`clean`：`da` / `fa` / `ka` / `la` / `wa` / `pa` / `ga` / `ge` 等）：
+///   `d'a` 等拆读两字词原本因 `split + SplitProximity::Far` 沉底在全部单字之后，
+///   保留头 [`TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR`] 个完整音节单字（已选过不占名额），
+///   紧跟前 [`TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延。
+pub fn interleave_pinyin_abbr_words(
+    items: &mut Vec<Scored<'_>>,
+    clean: bool,
+    chosen: impl Fn(&Scored<'_>) -> bool,
+) {
+    let (single_budget, abbr_limit) = if clean {
+        (
+            TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR,
+            TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE,
+        )
+    } else {
+        (
+            DIGRAPH_SINGLE_CHARS_BEFORE_ABBR,
+            DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE,
+        )
+    };
+    let is_abbr_word = |item: &Scored<'_>| {
+        let split_ok = if clean { item.split } else { !item.split };
+        split_ok
+            && !item.hit.secondary
+            && !item.altered()
+            && item.hit.exact
+            && item.hit.text.chars().count() == 2
+    };
+    let is_lead_single = |item: &Scored<'_>| {
+        if clean {
+            !item.split && item.full_last && item.hit.text.chars().count() == 1
+        } else {
+            item.hit.text.chars().count() == 1
+        }
+    };
+    if !items.iter().any(is_lead_single)
+        || !items.iter().any(|item| is_abbr_word(item) && !chosen(item))
+    {
+        return;
+    }
+    // 只抽走未选过的两字简拼词做交错，已选过的候选（无论单字还是两字词）全部留在 `lead` 原位。
+    let (mut abbr_front, rest): (Vec<_>, Vec<_>) = items
+        .drain(..)
+        .partition(|item| is_abbr_word(item) && !chosen(item));
+    let abbr_rest = abbr_front.split_off(abbr_front.len().min(abbr_limit));
+
+    let mut lead = Vec::with_capacity(single_budget + 2);
+    let mut tail = Vec::with_capacity(rest.len());
+    let mut budget = single_budget;
+    for item in rest {
+        let is_chosen = chosen(&item);
+        if is_chosen || (budget > 0 && is_lead_single(&item)) {
             if !is_chosen {
                 budget = budget.saturating_sub(1);
             }

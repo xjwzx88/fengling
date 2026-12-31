@@ -125,3 +125,75 @@ fn half_typed_mixed_abbreviation_word_is_not_overridden_by_all_single_char_sente
         "全单字碎片不应压过词级整词：{all:?}"
     );
 }
+
+#[test]
+fn digraph_abbreviation_interleaves_high_freq_words_onto_first_page() {
+    // 真实词库里 `sh` 对应十几个极高频单字，原本会把 `上海`/`生活`/`时候`/`社会` 全挤出首页
+    let dict = concat!(
+        "是	shi	900000
+",
+        "上	shang	800000
+",
+        "说	shuo	700000
+",
+        "时	shi	600000
+",
+        "事	shi	550000
+",
+        "生	sheng	500000
+",
+        "十	shi	450000
+",
+        "实	shi	400000
+",
+        "手	shou	350000
+",
+        "上海	shang hai	200000
+",
+        "时候	shi hou	180000
+",
+        "生活	sheng huo	160000
+",
+        "社会	she hui	140000
+",
+    );
+    let all = texts_in(dict, "sh");
+    assert_eq!(all[0], "是", "{all:?}");
+    assert_eq!(
+        &all[1..5],
+        &["上海", "时候", "生活", "社会"],
+        "高频 s'h 两字词应紧跟首位单字排进首页前排：{all:?}"
+    );
+    assert_eq!(all[5], "上", "其余单字紧随其后：{all:?}");
+}
+
+#[test]
+fn two_letter_complete_syllable_surfaces_split_initial_words_on_first_page() {
+    // `da` 既是完整音节，也是 `答案`/`档案` 的首字母；原本因 split + Far 沉底在全部单字之后
+    let dict = concat!(
+        "大	da	900000
+",
+        "打	da	700000
+",
+        "达	da	500000
+",
+        "搭	da	300000
+",
+        "答	da	250000
+",
+        "哒	da	100000
+",
+        "答案	da an	200000
+",
+        "档案	dang an	150000
+",
+    );
+    let all = texts_in(dict, "da");
+    assert_eq!(&all[..3], &["大", "打", "达"], "{all:?}");
+    assert_eq!(
+        &all[3..5],
+        &["答案", "档案"],
+        "高频两字首字母词应紧跟前 3 个单字进入首页：{all:?}"
+    );
+    assert_eq!(all[5], "搭", "{all:?}");
+}

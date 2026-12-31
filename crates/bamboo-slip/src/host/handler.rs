@@ -123,14 +123,15 @@ impl<A: App> Handler<A> {
     fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<(), HostError> {
         let (width, height) = self.options.size;
         let (min_width, min_height) = self.options.min_size;
+        // 先隐藏创建，普通窗口在首帧画完后再显窗，避免首帧前闪现空壳；面板则等 Show 命令再显窗。
         let attributes = Window::default_attributes()
             .with_title(self.options.title.clone())
             .with_inner_size(LogicalSize::new(width, height))
-            .with_min_inner_size(LogicalSize::new(min_width, min_height));
+            .with_min_inner_size(LogicalSize::new(min_width, min_height))
+            .with_visible(false);
         let backdrop = self.options.backdrop;
         let attributes = if self.options.panel {
             attributes
-                .with_visible(false)
                 .with_decorations(false)
                 .with_window_level(WindowLevel::AlwaysOnTop)
         } else {
@@ -182,6 +183,22 @@ impl<A: App> Handler<A> {
             #[cfg(target_os = "windows")]
             titlebar,
         });
+        if !self.options.panel {
+            let more = match self.redraw() {
+                Ok(more) => more,
+                Err(error) => {
+                    tracing::warn!(%error, "initial paint failed");
+                    false
+                }
+            };
+            if let Some(host) = &self.window {
+                host.window.set_visible(true);
+                host.window.focus_window();
+                if more {
+                    host.window.request_redraw();
+                }
+            }
+        }
         Ok(())
     }
 

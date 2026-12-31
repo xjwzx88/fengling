@@ -23,7 +23,7 @@ mod view;
 
 use std::path::PathBuf;
 
-use bamboo_slip::{WindowOptions, run_window};
+use bamboo_slip::{FontLibrary, WindowOptions, run_window_with_fonts};
 
 use settings::Settings;
 use system::paths;
@@ -82,12 +82,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(dirs) = paths::user_dirs() {
         dirs.prepare();
     }
-    let load_started = std::time::Instant::now();
+    let locale = fengling_platform::glyph_locale::ui_glyph_locale().to_owned();
+    let font_locale = locale.clone();
+    let startup = std::time::Instant::now();
+    let font_task = std::thread::spawn(move || FontLibrary::system(&font_locale));
     let mut settings = Settings::load(config);
-    tracing::info!(
-        load_ms = load_started.elapsed().as_millis(),
-        "settings loaded"
-    );
+    let settings_ms = startup.elapsed().as_millis();
     let look = view::look::current();
     let backdrop = view::look::backdrop(look);
     settings.backdrop = backdrop.is_some();
@@ -99,7 +99,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     .custom_titlebar(look == bamboo_slip::Look::Fluent)
     .unified_titlebar(look == bamboo_slip::Look::Mac);
     options.min_size = view::look::min_window_size(look);
-    options.locale = fengling_platform::glyph_locale::ui_glyph_locale().to_owned();
-    run_window(settings, options)?;
+    options.locale = locale;
+    let library = font_task.join().map_err(|_| "字体加载线程异常退出")??;
+    tracing::info!(
+        settings_ms,
+        total_ms = startup.elapsed().as_millis(),
+        "settings ready"
+    );
+    run_window_with_fonts(settings, library, options)?;
     Ok(())
 }

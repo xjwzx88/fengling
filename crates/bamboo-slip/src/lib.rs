@@ -35,7 +35,8 @@ pub use fonts::directwrite as system_fonts;
 pub use fonts::{FontLibrary, UiFont};
 #[cfg(feature = "host")]
 pub use host::{
-    HostError, ParentWindow, TITLEBAR, WindowOptions, run as run_window, set_clipboard,
+    HostError, ParentWindow, TITLEBAR, WindowOptions, run as run_window,
+    run_with_fonts as run_window_with_fonts, set_clipboard,
 };
 pub use scene::{BoxPaint, Effect, EffectKind, Fill, Icon, NineSlice, Scene, SliceRepeat, Visual};
 pub use stage::{FrameMeta, Painted, Stage};

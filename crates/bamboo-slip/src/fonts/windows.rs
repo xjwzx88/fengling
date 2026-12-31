@@ -1,5 +1,6 @@
-//! Windows 的字体文件清单：Segoe UI、按 locale 懒加载的中日韩字体、Segoe UI Symbol 与 Segoe UI Emoji（COLRv0）。
-//! 扩展区生僻字（`simsunb.ttf` / `SimsunExtG.ttf` 等）不预加载，缺字时由 `directwrite::fallback_font_files` 按需拉起。
+//! Windows 的字体文件清单：启动只预加载 5 个核心文件（Segoe UI 常规/半粗/粗 + 当前 locale 的 CJK 常规/粗）。
+//! 其余字重、其他 CJK 语区、扩展区生僻字（`simsunb.ttf` / `SimsunExtG.ttf`）、装饰符号（`seguisym.ttf`）与彩色 Emoji（`seguiemj.ttf`）
+//! 均不预加载，切 locale 或缺字时由 `FontLibrary::font_system` 与 `directwrite::fallback_font_files` 按需拉起。
 
 use std::path::PathBuf;
 
@@ -17,19 +18,13 @@ pub(super) fn ui_fonts() -> Vec<PathBuf> {
     ]
 }
 
-/// Segoe UI 的其余字重（样式里要别的字重时用）：细、半细、半粗、粗、特粗各一个文件。
+/// Segoe UI 常用加粗字重（半粗、粗）；冷门细/特粗字重按需走回退或字重别名。
 pub(super) fn ui_weight_fonts() -> Vec<PathBuf> {
     let dir = fonts_dir();
-    [
-        "segoeuil.ttf",
-        "segoeuisl.ttf",
-        "seguisb.ttf",
-        "segoeuib.ttf",
-        "seguibl.ttf",
-    ]
-    .into_iter()
-    .map(|file| dir.join(file))
-    .collect()
+    ["seguisb.ttf", "segoeuib.ttf"]
+        .into_iter()
+        .map(|file| dir.join(file))
+        .collect()
 }
 
 /// 与 `cjk_region::preferred_regions` 对齐的 CJK 区域键：启动只加载当前 locale 所需的那一套，切换 locale 时再按需补装。
@@ -48,25 +43,24 @@ pub(super) fn cjk_region_key(locale: &str) -> &'static str {
     }
 }
 
-/// 某 CJK 区域对应的系统字体文件。
+/// 某 CJK 区域对应的核心常规/粗体字体文件。
 pub(super) fn cjk_fonts_for_region(region: &str) -> Vec<PathBuf> {
     let dir = fonts_dir();
     let files: &[&str] = match region {
-        "TC" => &["msjh.ttc", "msjhbd.ttc", "msjhl.ttc"],
-        "JP" => &["YuGothR.ttc", "yugothm.ttc", "YuGothB.ttc", "YuGothL.ttc"],
-        "KR" => &["malgun.ttf", "malgunbd.ttf", "malgunsl.ttf"],
-        _ => &["msyh.ttc", "msyhbd.ttc", "msyhl.ttc"],
+        "TC" => &["msjh.ttc", "msjhbd.ttc"],
+        "JP" => &["YuGothR.ttc", "YuGothB.ttc"],
+        "KR" => &["malgun.ttf", "malgunbd.ttf"],
+        _ => &["msyh.ttc", "msyhbd.ttc"],
     };
     files.iter().map(|file| dir.join(file)).collect()
 }
 
-/// 启动时加载的脚本字体：仅当前 locale 对应的 CJK 字体 + 常用装饰符号字体（➤ 等，#856）。
+/// 启动时加载的脚本字体：仅当前 locale 对应的 CJK 核心字体；符号与生僻字按需走 DirectWrite 回退。
 pub(super) fn script_fonts_for_locale(locale: &str) -> Vec<PathBuf> {
-    let mut fonts = cjk_fonts_for_region(cjk_region_key(locale));
-    fonts.push(fonts_dir().join("seguisym.ttf"));
-    fonts
+    cjk_fonts_for_region(cjk_region_key(locale))
 }
 
+/// Emoji 字体（`seguiemj.ttf`）不预加载，实际渲染到彩色表情时由 DirectWrite 缺字回退按需加载并缓存。
 pub(super) fn emoji_fonts() -> Vec<PathBuf> {
-    vec![fonts_dir().join("seguiemj.ttf")]
+    Vec::new()
 }

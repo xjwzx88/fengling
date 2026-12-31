@@ -41,6 +41,15 @@ pub const TITLEBAR: f32 = if cfg!(target_os = "macos") { 28.0 } else { 0.0 };
 /// 开窗口跑 `app`，直到窗口关掉或应用要退出。
 pub fn run<A: App + 'static>(app: A, options: WindowOptions) -> Result<(), HostError> {
     let library = FontLibrary::system(&options.locale)?;
+    run_with_fonts(app, library, options)
+}
+
+/// 使用调用方已预热好的 [`FontLibrary`] 开窗口，方便把字体加载与业务配置加载并行化。
+pub fn run_with_fonts<A: App + 'static>(
+    app: A,
+    library: FontLibrary,
+    options: WindowOptions,
+) -> Result<(), HostError> {
     let mut runner = Runner::new(app, library);
     let mut builder = EventLoop::<HostEvent>::with_user_event();
     // 面板常驻后台：macOS 上不进程序坞、不占菜单栏。winit 启动时自己设激活策略，Info.plist 的 LSUIElement 会被它盖掉

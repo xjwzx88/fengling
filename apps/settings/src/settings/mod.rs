@@ -300,7 +300,7 @@ impl Settings {
             fields: HashMap::new(),
             update: UpdateCheck::load(),
             recording: None,
-            library: Library::scan(),
+            library: Library::schemes_only(),
             import: ImportJob::default(),
             export: ExportJob::default(),
             download: Downloads::new(downloads_dir()),

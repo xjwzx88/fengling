@@ -402,6 +402,7 @@ impl App for Settings {
                 if !self.search.active() {
                     self.search.index = None;
                 } else if self.search.index.is_none() {
+                    self.library.refresh();
                     self.search.index = Some(view::index(self));
                 }
                 self.search.refresh();

@@ -273,7 +273,7 @@ pub struct TextPainter {
 }
 
 impl TextPainter {
-    pub fn new(library: FontLibrary) -> Self {
+    pub fn new(mut library: FontLibrary) -> Self {
         let locale = library.locale().to_owned();
         #[cfg(target_os = "ios")]
         {

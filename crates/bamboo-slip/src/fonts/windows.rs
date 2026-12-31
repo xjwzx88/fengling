@@ -1,4 +1,5 @@
-//! Windows 的字体文件清单：Segoe UI、微软雅黑、Yu Gothic、宋体扩展字、Segoe UI Symbol 与 Segoe UI Emoji（COLRv0）。
+//! Windows 的字体文件清单：Segoe UI、按 locale 懒加载的中日韩字体、Segoe UI Symbol 与 Segoe UI Emoji（COLRv0）。
+//! 扩展区生僻字（`simsunb.ttf` / `SimsunExtG.ttf` 等）不预加载，缺字时由 `directwrite::fallback_font_files` 按需拉起。
 
 use std::path::PathBuf;
 
@@ -31,31 +32,38 @@ pub(super) fn ui_weight_fonts() -> Vec<PathBuf> {
     .collect()
 }
 
-/// 中、日、韩字体（各有常规、粗、细几个文件）全部加载，运行中能随时换 locale；按 locale 用哪一版在 `cjk_region` 里挑。
-/// 后面是扩展区汉字与符号的回退。
-pub(super) fn script_fonts() -> Vec<PathBuf> {
+/// 与 `cjk_region::preferred_regions` 对齐的 CJK 区域键：启动只加载当前 locale 所需的那一套，切换 locale 时再按需补装。
+pub(super) fn cjk_region_key(locale: &str) -> &'static str {
+    if locale.starts_with("ja") {
+        "JP"
+    } else if locale.starts_with("ko") {
+        "KR"
+    } else if locale.starts_with("zh-TW")
+        || locale.starts_with("zh-HK")
+        || locale.starts_with("zh-MO")
+    {
+        "TC"
+    } else {
+        "SC"
+    }
+}
+
+/// 某 CJK 区域对应的系统字体文件。
+pub(super) fn cjk_fonts_for_region(region: &str) -> Vec<PathBuf> {
     let dir = fonts_dir();
-    let mut fonts: Vec<PathBuf> = [
-        "msyh.ttc",
-        "msyhbd.ttc",
-        "msyhl.ttc",
-        "msjh.ttc",
-        "msjhbd.ttc",
-        "msjhl.ttc",
-        "YuGothR.ttc",
-        "yugothm.ttc",
-        "YuGothB.ttc",
-        "YuGothL.ttc",
-        "malgun.ttf",
-        "malgunbd.ttf",
-        "malgunsl.ttf",
-    ]
-    .map(|file| dir.join(file))
-    .into();
-    // 生僻字不都在雅黑与游ゴシック里；缺少这些可选系统字体时，加载方照常跳过。
-    fonts.extend(["simsunb.ttf", "SimsunExtG.ttf"].map(|file| dir.join(file)));
-    // ➤ 这类装饰符号雅黑与 Segoe UI 都没有，不加它就画成方块（#856）
-    fonts.push(dir.join("seguisym.ttf"));
+    let files: &[&str] = match region {
+        "TC" => &["msjh.ttc", "msjhbd.ttc", "msjhl.ttc"],
+        "JP" => &["YuGothR.ttc", "yugothm.ttc", "YuGothB.ttc", "YuGothL.ttc"],
+        "KR" => &["malgun.ttf", "malgunbd.ttf", "malgunsl.ttf"],
+        _ => &["msyh.ttc", "msyhbd.ttc", "msyhl.ttc"],
+    };
+    files.iter().map(|file| dir.join(file)).collect()
+}
+
+/// 启动时加载的脚本字体：仅当前 locale 对应的 CJK 字体 + 常用装饰符号字体（➤ 等，#856）。
+pub(super) fn script_fonts_for_locale(locale: &str) -> Vec<PathBuf> {
+    let mut fonts = cjk_fonts_for_region(cjk_region_key(locale));
+    fonts.push(fonts_dir().join("seguisym.ttf"));
     fonts
 }
 

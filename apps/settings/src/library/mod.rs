@@ -31,9 +31,20 @@ pub struct Library {
 
     /// 扫这一次时用户目录里的文件。
     pub(crate) snapshot: Snapshot,
+
+    /// 是否已扫过词库（启动只扫双拼方案，进词库/词条页或搜索时再懒扫词库）。
+    pub(crate) scanned: bool,
 }
 
 impl Library {
+    /// 启动专用：只扫双拼方案列表，不打开任何词库文件；首次进词库页或搜索时由 [`Self::refresh`] 补扫。
+    pub fn schemes_only() -> Self {
+        Self {
+            shuangpin_schemes: scan_shuangpin_schemes(),
+            ..Self::default()
+        }
+    }
+
     pub fn scan() -> Self {
         let scan = |kind: Kind, dirs: Vec<PathBuf>| -> Vec<Entry> {
             dirs.iter()
@@ -52,12 +63,13 @@ impl Library {
             dictionaries: scan(Kind::Dictionary, Kind::Dictionary.user_dirs()),
             shuangpin_schemes: scan_shuangpin_schemes(),
             snapshot,
+            scanned: true,
         }
     }
 
-    /// 用户目录里的文件变了才重扫，进页时用。
+    /// 用户目录里的文件变了（或尚未扫过）才重扫，进页或建搜索索引时用。
     pub fn refresh(&mut self) {
-        if self.snapshot != Snapshot::take() {
+        if !self.scanned || self.snapshot != Snapshot::take() {
             *self = Self::scan();
         }
     }

@@ -18,22 +18,33 @@ type PreviewKey = (String, bool, bool, usize, u32, TextLook);
 pub struct Previews {
     renderer: Option<Renderer>,
 
+    /// 首次真正画预览图（进入「外观」页）时才初始化 `FontLibrary` 与 `Renderer`，避免设置启动时重复加载字体库。
+    initialized: bool,
+
     cache: HashMap<PreviewKey, Arc<Pixmap>>,
 }
 
 impl Previews {
     pub fn new() -> Self {
-        let renderer = match FontLibrary::system("zh-CN") {
-            Ok(library) => Some(Renderer::new(library)),
-            Err(error) => {
-                tracing::warn!(%error, "字体库加载失败，不画候选窗预览");
-                None
-            }
-        };
         Self {
-            renderer,
+            renderer: None,
+            initialized: false,
             cache: HashMap::new(),
         }
+    }
+
+    fn renderer(&mut self) -> Option<&mut Renderer> {
+        if !self.initialized {
+            self.initialized = true;
+            self.renderer = match FontLibrary::system("zh-CN") {
+                Ok(library) => Some(Renderer::new(library)),
+                Err(error) => {
+                    tracing::warn!(%error, "字体库加载失败，不画候选窗预览");
+                    None
+                }
+            };
+        }
+        self.renderer.as_mut()
     }
 
     /// 清掉某个主题的缩略图缓存（重新导入同名用户主题后立刻重画）。
@@ -62,7 +73,7 @@ impl Previews {
         if let Some(pixmap) = self.cache.get(&key) {
             return Some(Arc::clone(pixmap));
         }
-        let renderer = self.renderer.as_mut()?;
+        let renderer = self.renderer()?;
         let picked = [
             &text.fonts.candidate,
             &text.fonts.candidate_latin,

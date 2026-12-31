@@ -62,6 +62,10 @@ pub struct FontLibrary {
 
     /// 中日同形字回退用的 locale，如 `zh-CN`；画笔可以随时换（`TextPainter::set_locale`）。
     locale: String,
+
+    /// Windows 上已加载过的 CJK 区域键（`SC` / `TC` / `JP` / `KR`），切 locale 时按需补装。
+    #[cfg(target_os = "windows")]
+    loaded_cjk_regions: Vec<&'static str>,
 }
 
 impl FontLibrary {
@@ -125,6 +129,16 @@ impl FontLibrary {
                     .unwrap_or_else(|| "sans-serif".to_owned())
             });
             db.set_sans_serif_family(ui_family.clone());
+            #[cfg(target_os = "windows")]
+            let loaded_cjk_regions = {
+                for path in windows::script_fonts_for_locale(locale) {
+                    if !load(&mut db, &path) {
+                        tracing::debug!(path = %path.display(), "font file missing, skipped");
+                    }
+                }
+                vec![windows::cjk_region_key(locale)]
+            };
+            #[cfg(not(target_os = "windows"))]
             for path in platform::script_fonts() {
                 if !load_drawable(&mut db, &path) {
                     tracing::debug!(path = %path.display(), "font missing or has no outline table swash can draw, skipped");
@@ -148,6 +162,8 @@ impl FontLibrary {
                 db,
                 ui_family,
                 locale: locale.to_owned(),
+                #[cfg(target_os = "windows")]
+                loaded_cjk_regions,
             })
         }
     }
@@ -190,7 +206,19 @@ impl FontLibrary {
 
     /// 按 `locale` 交给 cosmic-text：库里保留各地区版本，这里拷一份清单（字体文件是共享的）只留 locale 那一版，回退表跟着换。
     #[cfg(not(target_os = "ios"))]
-    pub(crate) fn font_system(&self, locale: &str) -> FontSystem {
+    pub(crate) fn font_system(&mut self, locale: &str) -> FontSystem {
+        #[cfg(target_os = "windows")]
+        {
+            let region = windows::cjk_region_key(locale);
+            if !self.loaded_cjk_regions.contains(&region) {
+                for path in windows::cjk_fonts_for_region(region) {
+                    if !load(&mut self.db, &path) {
+                        tracing::debug!(path = %path.display(), "font file missing, skipped");
+                    }
+                }
+                self.loaded_cjk_regions.push(region);
+            }
+        }
         let mut db = self.db.clone();
         cjk_region::keep_locale_region(&mut db, locale);
         db.set_sans_serif_family(self.ui_family.clone());

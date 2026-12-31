@@ -213,7 +213,7 @@ begin
     Exit;
   ServerLaunched := True;
   if not ShellExecAsOriginalUser(
-    '', ExpandConstant('{app}\fengling-server.exe'), '', ExpandConstant('{app}'),
+    '', ExpandConstant('{app}\fengling-server.exe'), '--register-tip', ExpandConstant('{app}'),
     SW_SHOWNORMAL, ewNoWait, ErrorCode) then
     Log('启动 fengling-server.exe 失败，错误码: ' + IntToStr(ErrorCode));
 end;
@@ -352,11 +352,28 @@ begin
   ReleaseInstallerMutex;
 end;
 
-{ 卸载同理：[UninstallRun] 杀 Server 之前先改名，旧版 DLL 拉不起它，文件才删得掉。 }
+{ 以原用户身份调用 InstallLayoutOrTip(ILOT_UNINSTALL)，把风铃从当前用户的输入法列表中移出。 }
+procedure UnregisterUserTip;
+var
+  Path: String;
+  ErrorCode: Integer;
+begin
+  Path := ExpandConstant('{app}\fengling-server.exe');
+  if FileExists(Path) then
+    if not ShellExecAsOriginalUser(
+      '', Path, '--unregister-tip', ExpandConstant('{app}'),
+      SW_HIDE, ewWaitUntilTerminated, ErrorCode) then
+      Log('注销用户态输入法布局失败，错误码: ' + IntToStr(ErrorCode));
+end;
+
+{ 卸载同理：先注销用户态输入法布局，再在 [UninstallRun] 杀 Server 之前先改名，旧版 DLL 拉不起它，文件才删得掉。 }
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
+  begin
+    UnregisterUserTip;
     RetireServerExe;
+  end;
 end;
 
 procedure DeinitializeUninstall;

@@ -5,11 +5,12 @@ use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::TextServices::{ITfComposition, ITfContext};
-use windows::core::Interface;
+use windows::core::{Interface, Ref};
 
 use fengling_platform::PreeditMode;
 use fengling_platform::protocol::{Frame, ScreenRect};
 
+use super::inline_guard::{InlinePreeditGuard, TerminationKind};
 use crate::com::candidate_list::CandidateList;
 use crate::com::candidates::{CandidateWindow, Style};
 use crate::com::log::log;
@@ -21,82 +22,6 @@ const RECENT_INJECTED_LEFT_TTL: Duration = Duration::from_millis(250);
 /// 每一键的补报上限：轮询一拍 80 ms，六次约半秒，足够等到 AutoCAD 这类宿主算完组句文字的排版，
 /// 同时避免对始终不给光标的宿主持续空转。
 const MAX_ANCHOR_RETRIES: u8 = 6;
-
-/// 宿主刚写完行内拼音后立刻（此窗口内）强行终止组句的判定阈值。
-/// 典型场景：Chromium / Electron 富文本编辑器在粘贴 URL 后触发 DOM 重建，
-/// 每次 `StartComposition` + `SetText` 都会在数毫秒内回调 `OnCompositionTerminated`，
-/// 导致候选窗一闪而过、每敲一键就被打断。
-const HOSTILE_INLINE_TERMINATE_WINDOW: Duration = Duration::from_millis(250);
-
-/// 连续多少次单字符行内组句被宿主强行终止后也触发降级（兜底宿主主线程卡顿导致回调超过 250 ms）。
-const HOSTILE_SINGLE_CHAR_STREAK: u8 = 2;
-
-#[derive(Default)]
-struct InlinePreeditGuard {
-    last_write_at: Option<Instant>,
-    last_write_single_char: bool,
-    single_char_terminate_streak: u8,
-    suppressed: bool,
-}
-
-impl InlinePreeditGuard {
-    fn note_write(&mut self, now: Instant, preedit: &str) {
-        self.last_write_at = Some(now);
-        let single = preedit.chars().count() <= 1;
-        self.last_write_single_char = single;
-        if !single {
-            self.single_char_terminate_streak = 0;
-        }
-    }
-
-    fn clear_pending(&mut self) {
-        self.last_write_at = None;
-        self.last_write_single_char = false;
-    }
-
-    fn on_commit(&mut self) {
-        self.single_char_terminate_streak = 0;
-    }
-
-    fn is_suppressed(&self) -> bool {
-        self.suppressed
-    }
-
-    /// 宿主回调 `OnCompositionTerminated` 时双判据判定：
-    /// 1. 前台且距离最近一次写入行内拼音不超过 [`HOSTILE_INLINE_TERMINATE_WINDOW`]（瞬杀）；
-    /// 2. 前台连续 [`HOSTILE_SINGLE_CHAR_STREAK`] 次单字符组句被终止（兜底卡顿慢杀）。
-    ///
-    /// 仅在首次进入降级时返回 `true`（便于只记一条日志）。
-    fn on_terminated(&mut self, now: Instant, foreground: bool) -> bool {
-        let started = self.last_write_at.take();
-        let was_single = std::mem::take(&mut self.last_write_single_char);
-        if !foreground {
-            self.single_char_terminate_streak = 0;
-            return false;
-        }
-        let immediate = started
-            .is_some_and(|at| now.saturating_duration_since(at) <= HOSTILE_INLINE_TERMINATE_WINDOW);
-        if was_single {
-            self.single_char_terminate_streak = self.single_char_terminate_streak.saturating_add(1);
-        } else {
-            self.single_char_terminate_streak = 0;
-        }
-        if immediate || self.single_char_terminate_streak >= HOSTILE_SINGLE_CHAR_STREAK {
-            let first = !self.suppressed;
-            self.suppressed = true;
-            return first;
-        }
-        false
-    }
-
-    /// 失去焦点或停用时清掉降级标记，下次切回或换到正常窗口时恢复行内拼音。
-    fn reset(&mut self) {
-        self.last_write_at = None;
-        self.last_write_single_char = false;
-        self.single_char_terminate_streak = 0;
-        self.suppressed = false;
-    }
-}
 
 #[derive(Default)]
 struct RecentLefts {
@@ -299,11 +224,20 @@ impl Shared {
         mode.inline() && !self.inline_suppressed()
     }
 
-    /// 记下刚往宿主写了行内拼音的时刻与长度，供紧随其后的 `OnCompositionTerminated` 判定是否被宿主秒杀。
-    pub(super) fn note_inline_write(&self, preedit: &str) {
+    /// 标记进入行内拼音写入临界区并记下时刻与长度，供同步或紧随其后的 `OnCompositionTerminated` 判定宿主秒杀。
+    pub(super) fn begin_inline_write(&self, preedit: &str) {
         self.inline_guard
             .borrow_mut()
-            .note_write(Instant::now(), preedit);
+            .begin_write(Instant::now(), preedit);
+    }
+
+    pub(super) fn end_inline_write(&self) {
+        self.inline_guard.borrow_mut().end_write();
+    }
+
+    /// 主动降级本焦点周期为纯候选窗模式（如光标紧贴网址边界）；首次降级返回 `true`。
+    pub(super) fn suppress_inline_preedit(&self) -> bool {
+        self.inline_guard.borrow_mut().suppress()
     }
 
     pub(crate) fn last_context(&self) -> Option<ITfContext> {
@@ -696,18 +630,45 @@ impl Shared {
         self.end_composing();
     }
 
-    /// 组句被应用强行终止：本地清掉，并记下 Server 的缓冲还没清。
-    /// 若在前台刚写完行内拼音后立刻被宿主秒杀，本焦点周期内降级为纯候选窗模式，避免陷入单键死循环。
-    pub(super) fn terminated(&self) {
-        if self
+    /// 组句被应用强行终止：
+    /// - 宿主秒杀行内组句（写入期间同步触发或前台极短窗口内触发）：尝试用 `ecwrite` 清掉残留的行内拼音，
+    ///   仅清 TSF 行内组句句柄、保住候选窗与 Server 缓冲不断，并立即把 `inline_suppressed = true` 报给 Server；
+    /// - 正常终止（失焦、较长时间后点击别处等）：本地清掉并记下 Server 缓冲已过期。
+    pub(super) fn on_composition_terminated(&self, ecwrite: u32, composition: Ref<ITfComposition>) {
+        match self
             .inline_guard
             .borrow_mut()
             .on_terminated(Instant::now(), self.foreground.get())
         {
-            log("宿主立即终止了行内组句，本焦点周期降级为候选窗模式");
+            TerminationKind::Hostile { first, synchronous } => {
+                if first {
+                    log("宿主立即终止了行内组句，本焦点周期降级为候选窗模式并保住当前组句");
+                }
+                if ecwrite != 0
+                    && let Ok(comp) = composition.ok()
+                    && let Ok(range) = (unsafe { comp.GetRange() })
+                {
+                    let _ = unsafe { range.SetText(ecwrite, 0, &[]) };
+                }
+                self.set_composition(None);
+                self.set_preedit("");
+                if !synchronous {
+                    self.refresh_remote();
+                    if !self.remote_active()
+                        && let Some(anchor) = self.anchor()
+                        && let Ok(mut guard) = self.client.try_borrow_mut()
+                        && let Some(client) = guard.as_mut()
+                    {
+                        let _ = client.position_candidates(anchor, true);
+                    }
+                }
+            }
+            TerminationKind::Normal => {
+                log("组句被应用终止，清本地状态");
+                self.reset();
+                self.server_stale.set(true);
+            }
         }
-        self.reset();
-        self.server_stale.set(true);
     }
 }
 
@@ -725,9 +686,7 @@ fn rect(anchor: ScreenRect) -> windows::Win32::Foundation::RECT {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use super::{
-        HOSTILE_INLINE_TERMINATE_WINDOW, InlinePreeditGuard, RECENT_INJECTED_LEFT_TTL, RecentLefts,
-    };
+    use super::{RECENT_INJECTED_LEFT_TTL, RecentLefts};
 
     #[test]
     fn recent_injected_lefts_consume_in_order_and_expire() {
@@ -741,52 +700,5 @@ mod tests {
 
         recent.record(1, start);
         assert!(!recent.take(start + RECENT_INJECTED_LEFT_TTL + Duration::from_millis(1)));
-    }
-
-    #[test]
-    fn inline_guard_suppresses_on_immediate_or_repeated_single_char_termination() {
-        let mut guard = InlinePreeditGuard::default();
-        let start = Instant::now();
-        let slow = start + HOSTILE_INLINE_TERMINATE_WINDOW + Duration::from_millis(100);
-
-        // 多字组句超时才终止（如正常打完拼音点到别处）：不降级。
-        guard.note_write(start, "ni");
-        assert!(!guard.on_terminated(slow, true));
-        assert!(!guard.is_suppressed());
-
-        // 失焦触发的终止：不降级。
-        guard.note_write(start, "w");
-        assert!(!guard.on_terminated(start + Duration::from_millis(10), false));
-        assert!(!guard.is_suppressed());
-
-        // 正常结束组句清掉 pending 后，不再误判。
-        guard.note_write(start, "w");
-        guard.clear_pending();
-        assert!(!guard.on_terminated(start + Duration::from_millis(10), true));
-        assert!(!guard.is_suppressed());
-
-        // 偶发 1 次单字慢终止 + 中间有正常上屏：连续计数清零，不误降级。
-        guard.note_write(start, "w");
-        assert!(!guard.on_terminated(slow, true));
-        guard.on_commit();
-        guard.note_write(start, "o");
-        assert!(!guard.on_terminated(slow, true));
-        assert!(!guard.is_suppressed());
-
-        // 连续第 2 次单字慢终止（兜底卡顿场景）：触发降级。
-        guard.note_write(start, "a");
-        assert!(guard.on_terminated(slow, true));
-        assert!(guard.is_suppressed());
-
-        // 失焦 reset 后恢复行内拼音。
-        guard.reset();
-        assert!(!guard.is_suppressed());
-
-        // 前台刚写完立刻被宿主秒杀：单次即触发降级且仅首次返回 true。
-        guard.note_write(start, "w");
-        assert!(guard.on_terminated(start + Duration::from_millis(15), true));
-        assert!(guard.is_suppressed());
-        guard.note_write(start, "o");
-        assert!(!guard.on_terminated(start + Duration::from_millis(15), true));
     }
 }

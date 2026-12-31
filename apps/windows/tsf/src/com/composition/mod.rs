@@ -3,6 +3,7 @@
 
 mod caret;
 mod control;
+mod inline_guard;
 mod shared;
 mod sink;
 
@@ -121,6 +122,21 @@ pub(crate) fn apply(
         ));
         shared.set_anchor(Some(rect));
     }
+    // 光标紧贴网址等富文本链接节点时提前降级到候选窗模式，避免建行内组句触发宿主秒杀。
+    let preedit = if !preedit.is_empty()
+        && !shared.has_composition()
+        && input
+            .as_ref()
+            .and_then(|ctx| ctx.before.as_deref())
+            .is_some_and(inline_guard::ends_with_url)
+    {
+        if shared.suppress_inline_preedit() {
+            super::log::log("光标紧贴网址，本焦点周期降级为候选窗模式");
+        }
+        ""
+    } else {
+        preedit
+    };
     // 行内拼音写不进去（个别系统界面宿主拒绝组句范围）不能连累候选窗口：记一笔照常往下走，
     // 候选照旧按帧画，只是应用里看不到行内拼音。
     let inline = if preedit.is_empty() {
@@ -131,9 +147,11 @@ pub(crate) fn apply(
     if let Err(error) = inline {
         super::log::log(&format!("inline preedit failed, candidates go on: {error}"));
     }
-    // 宿主在 `SetText` 内同步回调 `OnCompositionTerminated` 时，`terminated()` 已清掉本地状态，
-    // 这里不再把刚被终止的 preedit 写回，避免留下 `composition == None` 却 `preedit != ""` 的脏状态。
-    if shared.composing() || preedit.is_empty() {
+    // 宿主在 `StartComposition` / `SetText` 内同步秒杀或主动降级时，文档里已无行内拼音，
+    // 这里绝不写回旧 preedit，避免留下 `composition == None` 却 `preedit != ""` 的脏状态。
+    if shared.inline_suppressed() {
+        shared.set_preedit("");
+    } else if shared.composing() || preedit.is_empty() {
         shared.set_preedit(preedit);
     }
     if let Some(InputContext { private, before }) = input {
@@ -299,14 +317,27 @@ fn commit_text(shared: &Shared, context: &ITfContext, ec: u32, text: &str) -> Re
 }
 
 fn update_preedit(shared: &Rc<Shared>, context: &ITfContext, ec: u32, preedit: &str) -> Result<()> {
+    struct InlineWriteGuard<'a>(&'a Shared);
+    impl Drop for InlineWriteGuard<'_> {
+        fn drop(&mut self) {
+            self.0.end_inline_write();
+        }
+    }
+    shared.begin_inline_write(preedit);
+    let _guard = InlineWriteGuard(shared);
     let composition = match shared.composition() {
         Some(composition) => composition,
         None => start_composition(shared, context, ec)?,
     };
-    shared.note_inline_write(preedit);
+    if shared.inline_suppressed() || !shared.has_composition() {
+        return Ok(());
+    }
     let utf16: Vec<u16> = preedit.encode_utf16().collect();
     let range = unsafe { composition.GetRange()? };
     unsafe { range.SetText(ec, 0, &utf16)? };
+    if shared.inline_suppressed() || !shared.has_composition() {
+        return Ok(());
+    }
     super::display_attribute::mark(context, ec, &range);
     move_selection_to_end(context, ec, &range)
 }

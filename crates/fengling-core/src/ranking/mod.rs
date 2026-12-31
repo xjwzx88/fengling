@@ -404,12 +404,12 @@ pub fn interleave_shuangpin_abbr_words(
     items.extend(abbr_rest);
 }
 
-/// 全拼 2 字母歧义简拼的首页交错排布（只应在全拼单音节主切分 `whole == first && whole == 2` 下调用）：
+/// 全拼单音节歧义简拼的首页交错排布（只应在全拼单音节主切分 `whole == first && whole >= 2` 下调用）：
 /// - 纯声母双字母（`!clean`：`sh` / `zh` / `ch`）：单字高频压过 `s'h` / `z'h` / `c'h` 两字词，
 ///   保留头 [`DIGRAPH_SINGLE_CHARS_BEFORE_ABBR`] 个单字（已选过的候选留在原位不占名额），
 ///   紧跟前 [`DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延；
-/// - 完整 2 字母音节（`clean`：`da` / `fa` / `ka` / `la` / `wa` / `pa` / `ga` / `ge` 等）：
-///   `d'a` 等拆读两字词原本因 `split + SplitProximity::Far` 沉底在全部单字之后，
+/// - 完整单音节（`clean`：`da` / `fa` / `ka` / `fan` / `dan` / `wan` / `kai` 等）：
+///   `d'a` / `f'an` 等拆读两字词原本因 `split + SplitProximity::Far` 沉底在全部单字之后，
 ///   保留头 [`TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR`] 个完整音节单字（已选过不占名额），
 ///   紧跟前 [`TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延。
 pub fn interleave_pinyin_abbr_words(

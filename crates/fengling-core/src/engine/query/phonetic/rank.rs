@@ -275,7 +275,7 @@ impl Engine {
         );
         if self.shuangpin.is_some() && self.shuangpin_abbreviation && whole == first {
             ranking::interleave_shuangpin_abbr_words(&mut scored, |item| choice(item) > 0);
-        } else if self.shuangpin.is_none() && whole == first && whole == 2 {
+        } else if self.shuangpin.is_none() && whole == first && whole >= 2 {
             ranking::interleave_pinyin_abbr_words(&mut scored, clean, |item| choice(item) > 0);
         }
         let mut items: Vec<Candidate> = scored

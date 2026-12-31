@@ -197,3 +197,34 @@ fn two_letter_complete_syllable_surfaces_split_initial_words_on_first_page() {
     );
     assert_eq!(all[5], "搭", "{all:?}");
 }
+
+#[test]
+fn three_letter_complete_syllable_surfaces_split_initial_words_on_first_page() {
+    // `fan` 既是完整音节，也是 `方案`（f'an）的简拼；拆读两字词也应进入首页
+    let dict = concat!(
+        "反	fan	900000
+",
+        "翻	fan	700000
+",
+        "饭	fan	500000
+",
+        "繁	fan	300000
+",
+        "凡	fan	250000
+",
+        "范	fan	100000
+",
+        "方案	fang an	200000
+",
+        "发怒	fa nu	150000
+",
+    );
+    let all = texts_in(dict, "fan");
+    assert_eq!(&all[..3], &["反", "翻", "饭"], "{all:?}");
+    assert_eq!(
+        &all[3..5],
+        &["发怒", "方案"],
+        "3 字母完整音节的高频拆读两字词也应进入首页：{all:?}"
+    );
+    assert_eq!(all[5], "繁", "{all:?}");
+}

@@ -292,11 +292,49 @@ impl Engine {
         // 不同编辑位置可能产生相同的纠正串（如 `nihooma` 删第 3 或第 4 位都得 `nihoma`），缓存整句转换避免重复 Viterbi
         let mut evaluated: HashMap<String, Option<Conversion>> =
             HashMap::with_capacity(candidates.len());
+        let raw_seg = if tail.is_empty() {
+            segmentations.first()
+        } else {
+            None
+        };
+        let raw_has_complete = raw_seg.is_some_and(|s| s.syllables.iter().any(|syl| syl.complete));
+        let scope_bytes = scope.as_bytes();
+        // 原样能切干净时，删掉一个非重复的独立声母音节会使整句少 1 个音节、在语言模型上白赚 6–10 nat；
+        // 按单音节平均信息量补齐落差，避免 `wobkeyi` → `wo'ke'yi` 靠少字白嫖胜出。
+        const DROPPED_SYLLABLE_PENALTY: f64 = 6.0;
         for candidate in candidates {
             // 「删掉刚敲的最后一个字母」不算纠正：用户可能还没敲完，尾巴留着等下一键
             if matches!(candidate.edit, correction::Edit::Delete { index, .. } if index + 1 == scope.len())
             {
                 continue;
+            }
+            // 原样已能完整切分（无残尾，通常是合法简拼/混拼如 `bshi`、`bhao`、`wshuo`、`bkeyi`）时：
+            // 1. 原样已含完整音节或本次是删除编辑时，纠正后只剩 1 个音节不算纠正（单字得分天然压过两字词，
+            //    会把 `bshi` 删成 `shi` 或把 `bhao` 换成 `zhao`；而全残缺的 `zhxng` → `zhang` 仍放行）；
+            // 2. 不删掉开头非重复的独立声母（`bkeyi` → `ke'yi`、`wzhidao` → `zhi'dao` 会把简拼首字母划掉），
+            //    中间非重复删除导致音节减少时补齐单音节 LM 落差。
+            let mut extra_delete_cost = 0.0;
+            if let Some(raw) = raw_seg {
+                let raw_len = raw.syllables.len();
+                let cand_len = candidate.segmentation.syllables.len();
+                if cand_len < 2
+                    && (raw_has_complete
+                        || matches!(candidate.edit, correction::Edit::Delete { .. }))
+                {
+                    continue;
+                }
+                if let correction::Edit::Delete { index, removed } = candidate.edit {
+                    let b = removed as u8;
+                    let adjacent_dup = (index > 0 && scope_bytes.get(index - 1) == Some(&b))
+                        || scope_bytes.get(index + 1) == Some(&b);
+                    if !adjacent_dup && cand_len < raw_len {
+                        if index == 0 {
+                            continue;
+                        }
+                        extra_delete_cost =
+                            DROPPED_SYLLABLE_PENALTY * ((raw_len - cand_len) as f64);
+                    }
+                }
             }
             // 改完末尾仍是没敲完的声母：原样本来通顺、只欠末键，这种变体只是字频投机，不纠
             if clean_head_with_lone_initial && candidate.segmentation.incomplete_count() > 0 {
@@ -321,8 +359,9 @@ impl Engine {
                 });
             let transpose = matches!(candidate.edit, correction::Edit::Transpose { .. });
             let spatial = spatial_edit_cost(&candidate.edit, &candidate.corrected, hints);
-            let mut cost = self.typo_costs.correction_cost(transpose, accepted);
-            let mut edit_cost = self.typo_costs.correction_cost(false, accepted);
+            let mut cost = self.typo_costs.correction_cost(transpose, accepted) + extra_delete_cost;
+            let mut edit_cost =
+                self.typo_costs.correction_cost(false, accepted) + extra_delete_cost;
             if let Some(s) = spatial {
                 cost = cost.min(s);
                 edit_cost = edit_cost.min(s);

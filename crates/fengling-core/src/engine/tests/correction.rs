@@ -579,3 +579,59 @@ fn an_edge_tap_ignores_readings_without_words() {
     let first = engine.query().unwrap().candidates.items[0].text.clone();
     assert_eq!(first, "我们可能");
 }
+
+/// 混拼/简拼开头的合法声母不得被拼写纠错删掉或吞并成单音节（`bshi` 不纠成 `shi`，`bhao` 不纠成 `zhao`，
+/// `bkeyi` 不纠成 `ke'yi`，`wobkeyi` 不纠成 `wo'ke'yi`）；重复连击（`keyyi` → `keyi`）与
+/// 全残缺误击（`zhxng` → `zhang`）照常纠正。
+#[test]
+fn abbreviation_initial_is_not_deleted_or_collapsed_to_single_syllable() {
+    let dict = Dictionary::parse(
+        "是	shi	9000000
+不	bu	8000000
+我	wo	8500000
+好	hao	7000000
+找	zhao	6000000
+         可以	ke yi	5000000
+不是	bu shi	400000
+不好	bu hao	300000
+不可以	bu ke yi	200000
+         我可以	wo ke yi	400000
+张	zhang	5000000
+长	zhang	4000000
+         这	zhe	1000
+下	xia	1000
+那	na	1000
+个	ge	1000
+",
+    )
+    .unwrap();
+    let mut engine = Engine::new(dict);
+
+    for (input, expected_lead) in [
+        ("bshi", "不是"),
+        ("bhao", "不好"),
+        ("bkeyi", "不可以"),
+        ("wobkeyi", "我不可以"),
+    ] {
+        engine.set_input(input);
+        let query = engine.query().unwrap();
+        assert!(
+            query.correction.is_none(),
+            "{input} 是合法简拼，不应触发纠错：{:?}",
+            query.correction
+        );
+        assert_eq!(query.candidates.items[0].text, expected_lead, "{input}");
+    }
+
+    // 相邻重复敲键（`keyyi` → `keyi`）仍正常纠正
+    engine.set_input("keyyi");
+    let query = engine.query().unwrap();
+    assert_eq!(query.correction.as_ref().unwrap().corrected, "keyi");
+    assert_eq!(query.candidates.items[0].text, "可以");
+
+    // 全残缺声母的替换误击（`zhxng` → `zhang`）仍正常纠正
+    engine.set_input("zhxng");
+    let query = engine.query().unwrap();
+    assert_eq!(query.correction.as_ref().unwrap().corrected, "zhang");
+    assert_eq!(query.candidates.items[0].text, "张");
+}

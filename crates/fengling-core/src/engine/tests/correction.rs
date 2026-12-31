@@ -592,6 +592,8 @@ fn abbreviation_initial_is_not_deleted_or_collapsed_to_single_syllable() {
 好	hao	7000000
 找	zhao	6000000
          可以	ke yi	5000000
+好好	hao hao	300000
+试试	shi shi	300000
 不是	bu shi	400000
 不好	bu hao	300000
 不可以	bu ke yi	200000
@@ -612,6 +614,8 @@ fn abbreviation_initial_is_not_deleted_or_collapsed_to_single_syllable() {
         ("bhao", "不好"),
         ("bkeyi", "不可以"),
         ("wobkeyi", "我不可以"),
+        ("hhao", "好好"),
+        ("sshi", "试试"),
     ] {
         engine.set_input(input);
         let query = engine.query().unwrap();

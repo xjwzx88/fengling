@@ -313,26 +313,33 @@ impl Engine {
             // - 坍缩成 1 个音节（`bshi`→`shi`、`bhao`→`zhao`）或删掉句首声母（`bkeyi`→`ke'yi`）直接跳过；
             // - 句中吞并（`wobkeyi`→`wo'ke'yi`、`wobhao`→`wo'zhao`）补齐单音节 LM 落差。
             let mut extra_drop_cost = 0.0;
-            if let Some(raw) = raw_seg
-                && candidate.segmentation.syllables.len() + 1 == raw.syllables.len()
-            {
-                let edit_initial = match candidate.edit {
-                    correction::Edit::Delete { index, removed } => {
-                        let b = removed as u8;
-                        let adjacent_dup = (index > 0 && scope_bytes.get(index - 1) == Some(&b))
-                            || scope_bytes.get(index + 1) == Some(&b);
-                        (!adjacent_dup).then_some((index, true))
+            if let Some(raw) = raw_seg {
+                let cand_len = candidate.segmentation.syllables.len();
+                // 原样已含完整音节（如 `bshi`、`hhao`、`ddao`、`sshi`、`bhao`）时，永不坍缩成单音节
+                // （同时覆盖 `hhao` 删第 0 位与删第 1 位两个等价编辑；全残缺的 `zhxng`→`zhang` 仍放行）。
+                if cand_len < 2 && raw.syllables.iter().any(|syl| syl.complete) {
+                    continue;
+                }
+                if cand_len + 1 == raw.syllables.len() {
+                    let edit_initial = match candidate.edit {
+                        correction::Edit::Delete { index, removed } => {
+                            let b = removed as u8;
+                            let adjacent_dup = (index > 0
+                                && scope_bytes.get(index - 1) == Some(&b))
+                                || scope_bytes.get(index + 1) == Some(&b);
+                            (!adjacent_dup).then_some((index, true))
+                        }
+                        correction::Edit::Substitute { index, .. } => Some((index, false)),
+                        _ => None,
+                    };
+                    if let Some((index, is_delete)) = edit_initial
+                        && standalone_initial_before_complete(raw, index)
+                    {
+                        if is_delete && index == 0 {
+                            continue;
+                        }
+                        extra_drop_cost = DROPPED_SYLLABLE_PENALTY;
                     }
-                    correction::Edit::Substitute { index, .. } => Some((index, false)),
-                    _ => None,
-                };
-                if let Some((index, is_delete)) = edit_initial
-                    && standalone_initial_before_complete(raw, index)
-                {
-                    if candidate.segmentation.syllables.len() < 2 || (is_delete && index == 0) {
-                        continue;
-                    }
-                    extra_drop_cost = DROPPED_SYLLABLE_PENALTY;
                 }
             }
             // 改完末尾仍是没敲完的声母：原样本来通顺、只欠末键，这种变体只是字频投机，不纠

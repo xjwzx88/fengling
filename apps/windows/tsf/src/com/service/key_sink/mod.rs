@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use windows::Win32::Foundation::{FALSE, LPARAM, TRUE, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    VK_BACK, VK_CAPITAL, VK_LSHIFT, VK_RETURN, VK_RSHIFT, VK_SHIFT, VK_SPACE,
+    VK_BACK, VK_CAPITAL, VK_ESCAPE, VK_LSHIFT, VK_RETURN, VK_RSHIFT, VK_SHIFT, VK_SPACE,
 };
 use windows::Win32::UI::TextServices::{ITfContext, ITfKeyEventSink_Impl};
 use windows::core::{BOOL, GUID, Ref, Result};
@@ -270,7 +270,8 @@ impl TextService_Impl {
             self.shared.translating(),
             input.shift_letter_compose,
             input.english_candidates,
-        ) || pronounce_key(event, self.shared.composing(), input.pronounce)
+        ) || follow_up_key(event, self.shared.follow_up())
+            || pronounce_key(event, self.shared.composing(), input.pronounce)
             || guard_backspace(event, self.shared.emptied_backspace())
             || (self.shared.composing()
                 && [input.predict, input.single_chars, input.next_word]
@@ -288,12 +289,13 @@ impl TextService_Impl {
         event: KeyEvent,
         lparam: LPARAM,
     ) -> Option<bool> {
+        let follow_up = self.shared.follow_up();
         if self.shared.composing()
             || self.shared.translating()
-            || !self.shared.has_recent_commits()
+            || (!self.shared.has_recent_commits() && !follow_up)
             || self.would_eat(&event)
             || !(should_preflight_passthrough(&event)
-                || self.shared.after_digit() && moves_caret(&event))
+                || (self.shared.after_digit() || follow_up) && moves_caret(&event))
         {
             return None;
         }
@@ -578,6 +580,15 @@ fn is_shift(vk: u32) -> bool {
     [VK_SHIFT, VK_LSHIFT, VK_RSHIFT]
         .iter()
         .any(|code| vk == u32::from(code.0))
+}
+
+/// 上屏后联想条显示中：空格直接上屏高亮联想词，Esc 收起；数字 1–9 走 `preflight_direct`。
+fn follow_up_key(event: &KeyEvent, follow_up: bool) -> bool {
+    if !follow_up || event.modifiers.has_command_key() {
+        return false;
+    }
+    event.virtual_key == u32::from(VK_ESCAPE.0)
+        || (event.virtual_key == u32::from(VK_SPACE.0) && !event.modifiers.shift)
 }
 
 /// 配置的发音快捷键吃不吃：只在组句时送 Server 取高亮候选，其余时候照常交给应用。

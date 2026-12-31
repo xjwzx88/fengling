@@ -20,7 +20,7 @@ impl Router {
         let Some(session) = self.click_session() else {
             return;
         };
-        if !self.composing() {
+        if !self.composing() && !self.follow_up_active() {
             return;
         }
         let text = match target {
@@ -67,6 +67,7 @@ impl Router {
         // 选的词没选完一段拼音时留在组句里，没有要交给 DLL 的
         self.clicked = (!pending.is_empty()).then_some((session, pending));
         self.recompose();
+        self.offer_follow_ups(Some(&text));
         let shown = self.self_drawn_frame();
         self.reconcile_candidates(&shown);
     }

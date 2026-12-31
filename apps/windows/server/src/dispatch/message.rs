@@ -168,6 +168,7 @@ impl Router {
         let (commit, outcome) = match effect {
             Effect::Changed(commit) => {
                 self.recompose();
+                self.offer_follow_ups(commit.as_deref());
                 (commit, KeyOutcome::Consumed)
             }
             Effect::Navigated => (None, KeyOutcome::Consumed),

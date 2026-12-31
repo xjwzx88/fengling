@@ -31,6 +31,10 @@ impl Router {
     pub(super) fn handle_mode_changed(&mut self, session: SessionId, english: bool) {
         self.mode_session = Some(session);
         self.english = english && self.config.english_mode;
+        if self.english && self.follow_up_active() {
+            self.clear_follow_ups();
+            self.hide_candidate_window();
+        }
         self.remember_mode();
         self.note_ime_activity();
         self.ime_active = true;

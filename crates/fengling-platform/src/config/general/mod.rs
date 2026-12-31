@@ -211,6 +211,10 @@ pub struct GeneralConfig {
     ///（`nihao,` 一气打完「你好，」）。缺省关：标点进英文直输段整段原样上屏，与以前一致。
     pub punct_commits: bool,
 
+    /// 中文词上屏、组句结束后，在光标旁给出可能接在后面的联想词（个人接续与语言模型联合排序）；
+    /// 空格直接上屏高亮项、数字键 1–9 或鼠标点击上屏对应项，Esc 收起，打拼音或按其他键自动消失。缺省开。
+    pub follow_ups: bool,
+
     /// 拼音侧方案：`pinyin`（全拼，缺省）/ `xiaohe` / `ziranma` / `microsoft` / `sogou` / `abc` / `xiaolang` / `shoudao`
     /// / `jiajia` / `ziguang`，见 [`Scheme`]。用不认识的写法时按全拼并警告。
     /// 缺省是空串：文件里没写这一项时要去看旧键，见 [`Self::scheme`]。
@@ -348,6 +352,7 @@ impl Default for GeneralConfig {
             half_width_symbols: String::new(),
             half_width_period_after_digit: true,
             punct_commits: false,
+            follow_ups: true,
             scheme: String::new(),
             shuangpin_raw_preedit: false,
             shuangpin_raw_window: false,

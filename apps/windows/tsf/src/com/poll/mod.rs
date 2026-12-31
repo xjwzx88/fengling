@@ -125,7 +125,7 @@ fn poll_once(context: &PollContext) {
     let tick = context.ticks.get().wrapping_add(1);
     context.ticks.set(tick);
     let translating = context.shared.translating();
-    if !context.shared.composing() && !translating {
+    if !context.shared.composing() && !context.shared.follow_up() && !translating {
         if tick.is_multiple_of(MODE_SYNC_EVERY) && in_foreground(context) {
             super::service::on_theme_tick();
             sync_mode(context);
@@ -166,8 +166,8 @@ fn poll_once(context: &PollContext) {
                 context.shared.set_translating(false);
                 context.shared.hide_candidates();
             } else if frame.is_empty() && !context.shared.has_composition() {
-                // 没在组句时打开的符号面板被鼠标关掉了：文档里没有组句要收，回到没在组句
-                context.shared.set_composing(false);
+                // 没在组句时打开的符号面板被鼠标关掉，或联想条已收起：文档里没有组句要收，回到空闲态
+                context.shared.end_composing();
             }
         }
         Err(error) => {

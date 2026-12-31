@@ -239,7 +239,7 @@ fn report_caret(
             measured_rect(context, ec, &range)
         }
         // 「只在候选窗口」模式应用里不放行内拼音：没有组句范围可量，量插入点。
-        None if shared.composing() => caret_rect(context, ec),
+        None if shared.composing() || shared.follow_up() => caret_rect(context, ec),
         None => return,
     };
     let measured = measured.filter(|rect| trusted(host, *rect));

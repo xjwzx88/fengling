@@ -17,7 +17,7 @@ impl TextService_Impl {
         let reason = keyboard_disabled_by(context);
         self.log_keyboard_disabled(reason);
         if reason.is_some() {
-            if self.shared.composing() {
+            if self.shared.composing() || self.shared.follow_up() {
                 self.shared.end_composing();
             }
             self.shared.set_private(true);

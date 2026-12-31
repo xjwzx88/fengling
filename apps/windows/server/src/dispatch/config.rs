@@ -120,6 +120,9 @@ pub struct RouterConfig {
     /// 关掉恢复老行为：标点进英文直输段。缺省开。
     pub punct_commits: bool,
 
+    /// 中文词上屏、组句结束后在光标旁显示后续联想词（`[general] follow_ups`）。
+    pub follow_ups: bool,
+
     /// 按应用的设置（`[apps]`），按宿主 exe 名认。
     pub apps: AppsConfig,
 
@@ -297,6 +300,7 @@ impl From<&Config> for RouterConfig {
             pair_punctuation: config.general.pair_punctuation,
             english_pair_punctuation: config.general.english_pair_punctuation,
             punct_commits: config.general.punct_commits,
+            follow_ups: config.general.follow_ups,
             apps: config.apps.clone(),
             translation_keys: {
                 let (first, second) = config.shortcut.translation_keys();

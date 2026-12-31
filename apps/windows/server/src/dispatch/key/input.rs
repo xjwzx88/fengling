@@ -22,6 +22,9 @@ impl Router {
         if let Some(effect) = self.apply_panel_key(event) {
             return effect;
         }
+        if let Some(effect) = self.apply_follow_up_key(event) {
+            return effect;
+        }
         if self.composing()
             && self.config.single_chars.is_some_and(|combo| {
                 event.virtual_key == combo.key.to_ascii_uppercase() as u32

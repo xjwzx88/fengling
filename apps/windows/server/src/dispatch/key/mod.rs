@@ -4,6 +4,7 @@
 mod click;
 mod codes;
 mod effect;
+mod follow_up;
 mod input;
 mod menu;
 mod navigation;
@@ -40,6 +41,9 @@ mod next_word_tests;
 
 #[cfg(test)]
 mod pairing_tests;
+
+#[cfg(test)]
+mod follow_up_tests;
 
 #[cfg(test)]
 mod traditional_tests;

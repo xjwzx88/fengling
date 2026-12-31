@@ -2,13 +2,13 @@
 
 use fengling_platform::KeyCombo;
 use fengling_platform::protocol::{KeyEvent, KeyModifiers};
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_BACK, VK_RETURN, VK_SPACE};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_BACK, VK_ESCAPE, VK_RETURN, VK_SPACE};
 
 use super::preflight::{is_direct_key, moves_caret, passthrough_native};
 use std::time::{Duration, Instant};
 
 use super::{
-    decide_disconnected_eat, eats_key, eats_without_server, guard_backspace,
+    decide_disconnected_eat, eats_key, eats_without_server, follow_up_key, guard_backspace,
     passthrough_digit_to_app, pronounce_key, should_preflight_passthrough,
     should_preflight_syllable_jump,
 };
@@ -376,4 +376,35 @@ fn passthrough_context_keys_preflight_outside_composition() {
     // 方向键只在刚打完数字时另外报
     assert!(moves_caret(&left));
     assert!(!moves_caret(&space));
+}
+
+#[test]
+fn follow_up_eats_space_and_esc_only_while_follow_up_is_active() {
+    let space = KeyEvent::new(VK_SPACE.0 as u32, Some(' '), KeyModifiers::default());
+    let esc = KeyEvent::new(VK_ESCAPE.0 as u32, None, KeyModifiers::default());
+    let shift_space = KeyEvent::new(
+        VK_SPACE.0 as u32,
+        Some(' '),
+        KeyModifiers {
+            shift: true,
+            ..KeyModifiers::default()
+        },
+    );
+    let ctrl_space = KeyEvent::new(
+        VK_SPACE.0 as u32,
+        Some(' '),
+        KeyModifiers {
+            ctrl: true,
+            ..KeyModifiers::default()
+        },
+    );
+    let enter = KeyEvent::new(VK_RETURN.0 as u32, None, KeyModifiers::default());
+
+    assert!(follow_up_key(&space, true));
+    assert!(follow_up_key(&esc, true));
+    assert!(!follow_up_key(&shift_space, true));
+    assert!(!follow_up_key(&ctrl_space, true));
+    assert!(!follow_up_key(&enter, true));
+    assert!(!follow_up_key(&space, false));
+    assert!(!follow_up_key(&esc, false));
 }

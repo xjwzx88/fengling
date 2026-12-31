@@ -134,6 +134,15 @@ pub fn candidates(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Rend
             config.model.enabled,
             false,
         )?,
+        toggle_info(
+            ui,
+            page,
+            tr("candidates.follow_ups"),
+            Some(tr("candidates.follow_ups_info")),
+            ("general", "follow_ups"),
+            general.follow_ups,
+            false,
+        )?,
     ];
     out.push(section_title(ui, theme, tr("candidates.section_ranking"))?);
     out.push(group(ui, theme, &rows)?);

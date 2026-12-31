@@ -46,7 +46,9 @@ impl ITfEditSession_Impl for AnchorRetry_Impl {
                 };
                 measured_rect(&self.context, ec, &range)
             }
-            None if self.shared.composing() => caret_rect(&self.context, ec),
+            None if self.shared.composing() || self.shared.follow_up() => {
+                caret_rect(&self.context, ec)
+            }
             None => None,
         };
         let host = immersive_window(&self.context);

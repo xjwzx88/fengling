@@ -107,4 +107,9 @@ impl Frame {
     pub fn is_empty(&self) -> bool {
         self.preedit.is_empty() && self.candidates.items.is_empty() && !self.symbol_panel
     }
+
+    /// 上屏后联想帧：没有拼音行与符号面板，只有接在刚上屏词后面的联想候选。
+    pub fn is_follow_up(&self) -> bool {
+        self.preedit.is_empty() && !self.candidates.items.is_empty() && !self.symbol_panel
+    }
 }

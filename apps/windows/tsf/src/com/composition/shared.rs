@@ -68,6 +68,9 @@ pub(crate) struct Shared {
     /// Server 上次回的帧非空；决定 `OnTestKeyDown` 要不要吃功能键。
     composing: Cell<bool>,
 
+    /// Server 上次回的帧是上屏后联想（`Frame::is_follow_up()`）：无行内拼音，只显示后续词候选条。
+    follow_up: Cell<bool>,
+
     /// 上一记退格刚把组句删空（Server 回 `Deleted`、`composing` 随之变 false）。
     ///
     /// 只有这个状态为真时，自动重复的退格才该被吃下来交给 Server 判 ——
@@ -168,6 +171,7 @@ impl Shared {
             composition: RefCell::new(None),
             preedit: RefCell::new(String::new()),
             composing: Cell::new(false),
+            follow_up: Cell::new(false),
             emptied_backspace: Cell::new(false),
             anchor: Cell::new(None),
             anchor_retry: Cell::new(false),
@@ -284,6 +288,11 @@ impl Shared {
         self.composing.get()
     }
 
+    /// 当前是否正在显示上屏后联想条（无组句、仅后续词候选）。
+    pub(crate) fn follow_up(&self) -> bool {
+        self.follow_up.get()
+    }
+
     /// 上一记退格把组句删空了：下一记自动重复要吞掉交给 Server 判（issue #932）。
     pub(crate) fn emptied_backspace(&self) -> bool {
         self.emptied_backspace.get()
@@ -306,7 +315,9 @@ impl Shared {
             self.syllable_jump_mask.set(0);
             self.context_reported.set(false);
             self.anchor.set(None);
-            self.hide_remote_candidates();
+            if !self.follow_up.get() {
+                self.hide_remote_candidates();
+            }
             crate::com::service::on_composing_keys_changed();
         }
     }
@@ -362,9 +373,11 @@ impl Shared {
 
     /// 按 Server 回的帧记下在不在组句、面板是不是停在翻译框，并留下最近一帧给进程内候选窗重画。
     pub(crate) fn follow_frame(&self, frame: &Frame) {
+        let follow_up = frame.is_follow_up();
+        self.follow_up.set(follow_up);
         self.set_last_frame(frame);
         self.syllable_jump_mask.set(frame.syllable_jump_mask);
-        self.set_composing(!frame.is_empty());
+        self.set_composing(!frame.is_empty() && !follow_up);
         self.text_box.set(frame.panel_text_box);
         crate::com::service::on_composing_keys_changed();
     }
@@ -572,6 +585,7 @@ impl Shared {
 
     /// 组句结束（应用终止组句 / 断线 / 失焦上屏）：不再当作在组句，收起应用的候选列表，并让 Server 收候选窗口。
     pub(crate) fn end_composing(&self) {
+        self.follow_up.set(false);
         self.composing.set(false);
         self.text_box.set(false);
         self.syllable_jump_mask.set(0);

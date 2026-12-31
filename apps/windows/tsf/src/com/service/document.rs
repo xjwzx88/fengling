@@ -34,7 +34,7 @@ impl TextService_Impl {
             self.shared.hide_candidates();
         }
         let stale = self.shared.take_server_stale();
-        if !self.shared.composing() && !stale {
+        if !self.shared.composing() && !self.shared.follow_up() && !stale {
             return;
         }
         let text = {

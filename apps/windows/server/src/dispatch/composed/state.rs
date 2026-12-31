@@ -1,6 +1,6 @@
 //! 组句展示状态的枚举。
 
-use fengling_core::{CandidateLayout, Query};
+use fengling_core::{Candidate, CandidateLayout, Query};
 use fengling_platform::protocol::PreeditSegment;
 
 /// 当前组句缓冲对应的展示状态。缓冲变化时重建，导航只挪高亮，云端词异步并进 `layout`。
@@ -34,6 +34,12 @@ pub(crate) enum Composed {
 
         /// 光标字符位置。
         cursor: usize,
+    },
+
+    /// 上屏后的后续联想候选：没有拼音行，空格直接上屏高亮项，数字键 1–N 或鼠标点击上屏对应项。
+    FollowUp {
+        /// 联想候选列表（单页）。
+        items: Vec<Candidate>,
     },
 }
 

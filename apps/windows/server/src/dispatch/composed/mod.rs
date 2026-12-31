@@ -7,7 +7,7 @@ mod prediction;
 mod state;
 
 use fengling_core::candidate::arrows::Focus;
-use fengling_core::{Candidate, CandidateLayout, Query};
+use fengling_core::{Candidate, CandidateKind, CandidateLayout, Query};
 use fengling_platform::protocol::PreeditSegment;
 
 pub(super) use self::state::{Composed, TypedKeys};
@@ -63,9 +63,55 @@ impl Router {
         self.schedule_rescoring();
     }
 
+    /// 当前是否正在显示上屏后联想词。
+    pub(super) fn follow_up_active(&self) -> bool {
+        matches!(self.composed, Some(Composed::FollowUp { .. }))
+    }
+
+    /// 清掉上屏后联想态（不触碰组句缓冲）。
+    pub(super) fn clear_follow_ups(&mut self) {
+        if self.follow_up_active() {
+            self.composed = None;
+            self.highlight = 0;
+            self.navigated = false;
+        }
+    }
+
+    /// 中文词上屏、组句结束后，按个人接续与语言模型填入后续联想词。
+    pub(super) fn offer_follow_ups(&mut self, committed: Option<&str>) {
+        if !self.config.follow_ups
+            || self.english
+            || self.panel.is_some()
+            || !self.engine.composition().is_empty()
+            || committed.is_none_or(str::is_empty)
+        {
+            return;
+        }
+        let words = self.engine.follow_ups(self.config.page_size);
+        if words.is_empty() {
+            return;
+        }
+        let items = words
+            .into_iter()
+            .map(|text| Candidate {
+                text,
+                kind: CandidateKind::Chinese,
+                syllables: Vec::new(),
+                reading: None,
+                translation: None,
+                comment: None,
+                misreading: Vec::new(),
+            })
+            .collect();
+        self.composed = Some(Composed::FollowUp { items });
+        self.highlight = 0;
+        self.navigated = false;
+    }
+
     pub(super) fn candidate_count(&self) -> usize {
         match &self.composed {
             Some(Composed::Candidates { layout, .. }) => layout.len(),
+            Some(Composed::FollowUp { items }) => items.len(),
             _ => 0,
         }
     }
@@ -74,13 +120,18 @@ impl Router {
     pub(super) fn layout_candidate(&self, index: usize) -> Option<Candidate> {
         match &self.composed {
             Some(Composed::Candidates { layout, .. }) => layout.candidate(index).cloned(),
+            Some(Composed::FollowUp { items }) => items.get(index).cloned(),
             _ => None,
         }
     }
 
     pub(super) fn commit_index(&mut self, index: usize) -> Option<String> {
         let candidate = self.layout_candidate(index)?;
-        Some(self.engine.commit(&candidate))
+        if self.follow_up_active() {
+            Some(self.engine.commit_follow_up(&candidate.text))
+        } else {
+            Some(self.engine.commit(&candidate))
+        }
     }
 }
 

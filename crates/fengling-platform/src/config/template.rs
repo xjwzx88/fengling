@@ -226,6 +226,8 @@ half_width_period_after_digit = true
 # 组句中敲会转全角的标点（, . ? ! 等，翻页键除外）先把高亮候选上屏、再补该标点（nihao, 一气打完「你好，」）；
 # 缺省 false：标点进英文直输段，与以前一致
 punct_commits = false
+# 中文词上屏、组句结束后，在光标旁给出可能接在后面的联想词；空格直接上屏高亮项，数字键或鼠标点击选词，Esc 收起。缺省开
+follow_ups = true
 # 候选窗口顶部的拼音行按高亮候选显示带调拼音（gān'gà），应用里的拼音不变；macOS、Windows 用。缺省关
 show_tones = false
 # 长候选（4 字及以上）里与首选不一样的字用主题差异色标出；false 时整条候选同色，不标差异字；macOS、Windows 用。缺省开

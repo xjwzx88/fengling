@@ -98,11 +98,11 @@ pub const DIGRAPH_SINGLE_CHARS_BEFORE_ABBR: usize = 1;
 /// 全拼双字母声母简拼（`sh` / `zh` / `ch`）紧跟首位单字之后在首页展示的高频两字首字母简拼词条数上限。
 pub const DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE: usize = 4;
 
-/// 全拼 2 字母完整音节（如 `da` → 答案、`fa` → 方案、`ka` → 可爱、`ge` → 感恩）在高频两字首字母简拼词之前保留的完整音节单字个数。
-pub const TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR: usize = 3;
+/// 全拼完整单音节（如 `da` → 答案、`fa` / `fan` → 方案、`ka` → 可爱）在高频两字首字母简拼词之前保留的单字个数。
+pub const SINGLE_SYLLABLE_CHARS_BEFORE_ABBR: usize = 3;
 
-/// 全拼 2 字母完整音节紧跟头几个完整单字之后在首页展示的高频两字首字母简拼词条数上限。
-pub const TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE: usize = 3;
+/// 全拼完整单音节紧跟头几个单字之后在首页展示的高频两字首字母简拼词条数上限。
+pub const SINGLE_SYLLABLE_ABBR_WORDS_ON_FIRST_PAGE: usize = 3;
 
 /// 用户选择次数换算成得分加成，词级排序用，见 [`WEIGHT_BONUS`]。
 pub fn weight_bonus(count: u32) -> f64 {
@@ -364,44 +364,20 @@ pub fn interleave_shuangpin_abbr_words(
     items: &mut Vec<Scored<'_>>,
     chosen: impl Fn(&Scored<'_>) -> bool,
 ) {
-    let is_abbr_word = |item: &Scored<'_>| {
-        !item.full_last
-            && item.hit.exact
-            && !item.hit.secondary
-            && item.hit.text.chars().count() >= 2
-    };
-    if !items
-        .iter()
-        .any(|item| item.full_last && item.hit.text.chars().count() == 1)
-        || !items.iter().any(is_abbr_word)
-    {
-        return;
-    }
-    let (abbr_all, rest): (Vec<_>, Vec<_>) = items.drain(..).partition(is_abbr_word);
-    let (mut chosen_abbr, unchosen_abbr): (Vec<_>, Vec<_>) =
-        abbr_all.into_iter().partition(&chosen);
-    chosen_abbr.extend(unchosen_abbr);
-    let mut abbr_front = chosen_abbr;
-    let abbr_rest = abbr_front.split_off(abbr_front.len().min(SHUANGPIN_ABBR_WORDS_ON_FIRST_PAGE));
-
-    let mut lead = Vec::with_capacity(SHUANGPIN_SINGLE_CHARS_BEFORE_ABBR + 2);
-    let mut tail = Vec::with_capacity(rest.len());
-    let mut budget = SHUANGPIN_SINGLE_CHARS_BEFORE_ABBR;
-    for item in rest {
-        let is_chosen = chosen(&item);
-        if is_chosen || (budget > 0 && item.full_last && item.hit.text.chars().count() == 1) {
-            if !is_chosen {
-                budget = budget.saturating_sub(1);
-            }
-            lead.push(item);
-        } else {
-            tail.push(item);
-        }
-    }
-    items.extend(lead);
-    items.extend(abbr_front);
-    items.extend(tail);
-    items.extend(abbr_rest);
+    interleave_abbr_words(
+        items,
+        SHUANGPIN_SINGLE_CHARS_BEFORE_ABBR,
+        SHUANGPIN_ABBR_WORDS_ON_FIRST_PAGE,
+        true,
+        |item| item.full_last && item.hit.text.chars().count() == 1,
+        |item| {
+            !item.full_last
+                && item.hit.exact
+                && !item.hit.secondary
+                && item.hit.text.chars().count() >= 2
+        },
+        chosen,
+    );
 }
 
 /// 全拼单音节歧义简拼的首页交错排布（只应在全拼单音节主切分 `whole == first && whole >= 2` 下调用）：
@@ -410,8 +386,8 @@ pub fn interleave_shuangpin_abbr_words(
 ///   紧跟前 [`DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延；
 /// - 完整单音节（`clean`：`da` / `fa` / `ka` / `fan` / `dan` / `wan` / `kai` 等）：
 ///   `d'a` / `f'an` 等拆读两字词原本因 `split + SplitProximity::Far` 沉底在全部单字之后，
-///   保留头 [`TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR`] 个完整音节单字（已选过不占名额），
-///   紧跟前 [`TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延。
+///   保留头 [`SINGLE_SYLLABLE_CHARS_BEFORE_ABBR`] 个完整音节单字（已选过不占名额），
+///   紧跟前 [`SINGLE_SYLLABLE_ABBR_WORDS_ON_FIRST_PAGE`] 条主词库精确两字简拼词，其余顺延。
 pub fn interleave_pinyin_abbr_words(
     items: &mut Vec<Scored<'_>>,
     clean: bool,
@@ -419,8 +395,8 @@ pub fn interleave_pinyin_abbr_words(
 ) {
     let (single_budget, abbr_limit) = if clean {
         (
-            TWO_LETTER_SINGLE_CHARS_BEFORE_ABBR,
-            TWO_LETTER_ABBR_WORDS_ON_FIRST_PAGE,
+            SINGLE_SYLLABLE_CHARS_BEFORE_ABBR,
+            SINGLE_SYLLABLE_ABBR_WORDS_ON_FIRST_PAGE,
         )
     } else {
         (
@@ -428,30 +404,52 @@ pub fn interleave_pinyin_abbr_words(
             DIGRAPH_ABBR_WORDS_ON_FIRST_PAGE,
         )
     };
-    let is_abbr_word = |item: &Scored<'_>| {
-        let split_ok = if clean { item.split } else { !item.split };
-        split_ok
-            && !item.hit.secondary
-            && !item.altered()
-            && item.hit.exact
-            && item.hit.text.chars().count() == 2
-    };
-    let is_lead_single = |item: &Scored<'_>| {
-        if clean {
-            !item.split && item.full_last && item.hit.text.chars().count() == 1
-        } else {
-            item.hit.text.chars().count() == 1
-        }
-    };
-    if !items.iter().any(is_lead_single)
-        || !items.iter().any(|item| is_abbr_word(item) && !chosen(item))
-    {
+    interleave_abbr_words(
+        items,
+        single_budget,
+        abbr_limit,
+        false,
+        |item| {
+            if clean {
+                !item.split && item.full_last && item.hit.text.chars().count() == 1
+            } else {
+                item.hit.text.chars().count() == 1
+            }
+        },
+        |item| {
+            let split_ok = if clean { item.split } else { !item.split };
+            split_ok
+                && !item.hit.secondary
+                && !item.altered()
+                && item.hit.exact
+                && item.hit.text.chars().count() == 2
+        },
+        chosen,
+    );
+}
+
+fn interleave_abbr_words(
+    items: &mut Vec<Scored<'_>>,
+    single_budget: usize,
+    abbr_limit: usize,
+    pool_chosen_abbr: bool,
+    is_lead_single: impl Fn(&Scored<'_>) -> bool,
+    is_abbr_word: impl Fn(&Scored<'_>) -> bool,
+    chosen: impl Fn(&Scored<'_>) -> bool,
+) {
+    let take_abbr = |item: &Scored<'_>| is_abbr_word(item) && (pool_chosen_abbr || !chosen(item));
+    if !items.iter().any(&is_lead_single) || !items.iter().any(&take_abbr) {
         return;
     }
-    // 只抽走未选过的两字简拼词做交错，已选过的候选（无论单字还是两字词）全部留在 `lead` 原位。
-    let (mut abbr_front, rest): (Vec<_>, Vec<_>) = items
-        .drain(..)
-        .partition(|item| is_abbr_word(item) && !chosen(item));
+    let (abbr_all, rest): (Vec<_>, Vec<_>) = items.drain(..).partition(&take_abbr);
+    let mut abbr_front = if pool_chosen_abbr {
+        let (mut chosen_abbr, unchosen_abbr): (Vec<_>, Vec<_>) =
+            abbr_all.into_iter().partition(&chosen);
+        chosen_abbr.extend(unchosen_abbr);
+        chosen_abbr
+    } else {
+        abbr_all
+    };
     let abbr_rest = abbr_front.split_off(abbr_front.len().min(abbr_limit));
 
     let mut lead = Vec::with_capacity(single_budget + 2);

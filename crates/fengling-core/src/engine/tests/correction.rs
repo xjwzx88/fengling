@@ -634,4 +634,34 @@ fn abbreviation_initial_is_not_deleted_or_collapsed_to_single_syllable() {
     let query = engine.query().unwrap();
     assert_eq!(query.correction.as_ref().unwrap().corrected, "zhang");
     assert_eq!(query.candidates.items[0].text, "张");
+
+    // 句中独立声母在无整词兜底时也不被替换吞并成少音节词（`wobhen` 不纠成 `wo'zhen`，`woghao` 不纠成 `wo'zhao`）
+    let sparse = Dictionary::parse(
+        "我	wo	9000000
+你	ni	9000000
+不	bu	8000000
+个	ge	8000000
+         好	hao	7000000
+找	zhao	6000000
+很	hen	7000000
+真	zhen	6000000
+",
+    )
+    .unwrap();
+    let mut sparse_engine = Engine::new(sparse);
+    for (input, expected_lead) in [
+        ("wobhao", "我不好"),
+        ("woghao", "我个好"),
+        ("wobhen", "我不很"),
+        ("nibhen", "你不很"),
+    ] {
+        sparse_engine.set_input(input);
+        let query = sparse_engine.query().unwrap();
+        assert!(
+            query.correction.is_none(),
+            "{input} 不应把独立声母替换吞并成少音节词：{:?}",
+            query.correction
+        );
+        assert_eq!(query.candidates.items[0].text, expected_lead, "{input}");
+    }
 }

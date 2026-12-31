@@ -297,10 +297,9 @@ impl Engine {
         } else {
             None
         };
-        let raw_has_complete = raw_seg.is_some_and(|s| s.syllables.iter().any(|syl| syl.complete));
         let scope_bytes = scope.as_bytes();
-        // 原样能切干净时，删掉一个非重复的独立声母音节会使整句少 1 个音节、在语言模型上白赚 6–10 nat；
-        // 按单音节平均信息量补齐落差，避免 `wobkeyi` → `wo'ke'yi` 靠少字白嫖胜出。
+        // 原样能切干净时，删掉或吞并一个独立声母音节会使整句少 1 个音节、在语言模型上白赚 6–10 nat；
+        // 按单音节平均信息量补齐落差，避免 `wobkeyi` → `wo'ke'yi`、`wobhao` → `wo'zhao` 靠少字白嫖胜出。
         const DROPPED_SYLLABLE_PENALTY: f64 = 6.0;
         for candidate in candidates {
             // 「删掉刚敲的最后一个字母」不算纠正：用户可能还没敲完，尾巴留着等下一键
@@ -308,32 +307,32 @@ impl Engine {
             {
                 continue;
             }
-            // 原样已能完整切分（无残尾，通常是合法简拼/混拼如 `bshi`、`bhao`、`wshuo`、`bkeyi`）时：
-            // 1. 原样已含完整音节或本次是删除编辑时，纠正后只剩 1 个音节不算纠正（单字得分天然压过两字词，
-            //    会把 `bshi` 删成 `shi` 或把 `bhao` 换成 `zhao`；而全残缺的 `zhxng` → `zhang` 仍放行）；
-            // 2. 不删掉开头非重复的独立声母（`bkeyi` → `ke'yi`、`wzhidao` → `zhi'dao` 会把简拼首字母划掉），
-            //    中间非重复删除导致音节减少时补齐单音节 LM 落差。
-            let mut extra_delete_cost = 0.0;
-            if let Some(raw) = raw_seg {
-                let raw_len = raw.syllables.len();
-                let cand_len = candidate.segmentation.syllables.len();
-                if cand_len < 2
-                    && (raw_has_complete
-                        || matches!(candidate.edit, correction::Edit::Delete { .. }))
-                {
-                    continue;
-                }
-                if let correction::Edit::Delete { index, removed } = candidate.edit {
-                    let b = removed as u8;
-                    let adjacent_dup = (index > 0 && scope_bytes.get(index - 1) == Some(&b))
-                        || scope_bytes.get(index + 1) == Some(&b);
-                    if !adjacent_dup && cand_len < raw_len {
-                        if index == 0 {
-                            continue;
-                        }
-                        extra_delete_cost =
-                            DROPPED_SYLLABLE_PENALTY * ((raw_len - cand_len) as f64);
+            // 原样已能完整切分且编辑位正好是紧贴完整音节前的独立单字母简拼声母（`bshi`、`bhao`、`bkeyi`、
+            // `wobkeyi`、`wobhao`、`wobhen` 等，排除相邻重复连击如 `keyyi` → `keyi`）：
+            // 若本次删除或替换将该声母音节吞并（音节数恰好减 1），则：
+            // - 坍缩成 1 个音节（`bshi`→`shi`、`bhao`→`zhao`）或删掉句首声母（`bkeyi`→`ke'yi`）直接跳过；
+            // - 句中吞并（`wobkeyi`→`wo'ke'yi`、`wobhao`→`wo'zhao`）补齐单音节 LM 落差。
+            let mut extra_drop_cost = 0.0;
+            if let Some(raw) = raw_seg
+                && candidate.segmentation.syllables.len() + 1 == raw.syllables.len()
+            {
+                let edit_initial = match candidate.edit {
+                    correction::Edit::Delete { index, removed } => {
+                        let b = removed as u8;
+                        let adjacent_dup = (index > 0 && scope_bytes.get(index - 1) == Some(&b))
+                            || scope_bytes.get(index + 1) == Some(&b);
+                        (!adjacent_dup).then_some((index, true))
                     }
+                    correction::Edit::Substitute { index, .. } => Some((index, false)),
+                    _ => None,
+                };
+                if let Some((index, is_delete)) = edit_initial
+                    && standalone_initial_before_complete(raw, index)
+                {
+                    if candidate.segmentation.syllables.len() < 2 || (is_delete && index == 0) {
+                        continue;
+                    }
+                    extra_drop_cost = DROPPED_SYLLABLE_PENALTY;
                 }
             }
             // 改完末尾仍是没敲完的声母：原样本来通顺、只欠末键，这种变体只是字频投机，不纠
@@ -359,9 +358,8 @@ impl Engine {
                 });
             let transpose = matches!(candidate.edit, correction::Edit::Transpose { .. });
             let spatial = spatial_edit_cost(&candidate.edit, &candidate.corrected, hints);
-            let mut cost = self.typo_costs.correction_cost(transpose, accepted) + extra_delete_cost;
-            let mut edit_cost =
-                self.typo_costs.correction_cost(false, accepted) + extra_delete_cost;
+            let mut cost = self.typo_costs.correction_cost(transpose, accepted) + extra_drop_cost;
+            let mut edit_cost = self.typo_costs.correction_cost(false, accepted) + extra_drop_cost;
             if let Some(s) = spatial {
                 cost = cost.min(s);
                 edit_cost = edit_cost.min(s);
@@ -550,4 +548,22 @@ fn spatial_edit_cost(
     let target = corrected.as_bytes().get(index).copied().map(char::from)?;
     let hint = hints.get(index).copied().flatten()?;
     (hint.alt == target).then_some(hint.cost)
+}
+
+/// `index` 是否正好是 `raw` 里紧贴在完整音节之前的独立单字母简拼声母（如 `bshi`/`bkeyi`/`wobhao` 里的 `b`）。
+fn standalone_initial_before_complete(raw: &crate::Segmentation, index: usize) -> bool {
+    let mut offset = 0;
+    for (i, syl) in raw.syllables.iter().enumerate() {
+        let len = syl.text.len();
+        if offset == index {
+            return !syl.complete
+                && len == 1
+                && raw.syllables.get(i + 1).is_some_and(|next| next.complete);
+        }
+        offset += len;
+        if offset > index {
+            return false;
+        }
+    }
+    false
 }

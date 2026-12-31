@@ -183,6 +183,9 @@ impl InputSession {
             self.local_model.on_query(&self.engine);
             return false;
         }
+        if !self.local_model.in_follow_up() && self.local_model.continue_polling(&mut self.engine) {
+            return false;
+        }
         self.preedit = query.marked_text();
         self.preedit_cursor = query.marked_cursor();
         let held = query.held.chars().count();

@@ -201,18 +201,25 @@ impl Router {
             }
             return;
         }
+        let in_follow_up = self.rescore.in_follow_up();
         self.rescore.stop();
         if self.highlight >= self.config.page_size || self.navigated {
             return;
         }
-        self.requery_rescored();
+        self.requery_rescored(in_follow_up);
     }
 
     /// 分回来了：按重排后的顺序重建候选布局，云端词与整句补全留着，重画当前页。
-    fn requery_rescored(&mut self) {
+    /// 若首轮回来后紧接着还需要二轮选词重排（`!in_follow_up && rescoring_pending()`），
+    /// 不把未定稿的中间态画到候选窗，直接发起二轮并在二轮定稿后一次性刷新，避免「变成一个词又变回来」的闪动。
+    fn requery_rescored(&mut self, in_follow_up: bool) {
         let Ok(mut query) = self.engine.query() else {
             return;
         };
+        if !in_follow_up && self.engine.rescoring_pending() && self.engine.request_rescoring() {
+            self.rescore.start_follow_up();
+            return;
+        }
         let Some(Composed::Candidates {
             preedit,
             cursor,
@@ -242,10 +249,9 @@ impl Router {
         **spelling = query;
         let frame = self.self_drawn_frame();
         self.reconcile_candidates(&frame);
-        // 这次查询又记下了一批要算的（字分布回来后整句变了，新的一页还要选词打分；或者前文在结果回来之前换过）：
-        // 用户还停着，不再等防抖，直接再来一轮
+        // 二轮定稿后若前文在途中变过等原因仍有待算项，继续续接一轮收敛
         if self.engine.rescoring_pending() && self.engine.request_rescoring() {
-            self.rescore.start_polling();
+            self.rescore.start_follow_up();
         } else {
             self.rescore.stop();
         }

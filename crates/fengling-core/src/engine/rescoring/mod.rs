@@ -28,7 +28,7 @@ pub(crate) use worker::RescoreWorker;
 /// 本地整句 / 选词模型停键后的防抖时长（全平台桌面壳共用唯一事实源）：
 /// 要短到停键后很快换好首选，又要让连着敲（键间隔百来毫秒）时两轮在下一键前算完、不排队；
 /// 后台线程排队时只算最新一条，敲得再快也不会越积越多。
-pub const RESCORE_DEBOUNCE: Duration = Duration::from_millis(30);
+pub const RESCORE_DEBOUNCE: Duration = Duration::from_millis(60);
 
 /// 本地模型兜底轮询间隔：后台线程算完会通过 [`Wake`] 立即叫醒壳，轮询只在唤醒未触发时兜底。
 pub const RESCORE_POLL_INTERVAL: Duration = Duration::from_millis(20);

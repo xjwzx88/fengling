@@ -15,6 +15,7 @@ pub struct LocalModelState {
     loader: Option<ModelLoader>,
     wanted_since: Option<std::time::Instant>,
     polling_since: Option<std::time::Instant>,
+    follow_up: bool,
 }
 
 #[cfg(feature = "neural")]
@@ -139,6 +140,7 @@ impl LocalModelState {
             loader: None,
             wanted_since: None,
             polling_since: None,
+            follow_up: false,
         }
     }
 
@@ -221,10 +223,12 @@ impl LocalModelState {
         }
     }
 
-    /// 每次查询后记录是否有待异步打分的整句 / 选词请求。
+    /// 每次查询后记录是否有待异步打分的整句 / 选词请求；同时取消旧键的在途轮询。
     pub fn on_query(&mut self, engine: &Engine) {
         if engine.rescoring_pending() {
             self.wanted_since = Some(std::time::Instant::now());
+            self.polling_since = None;
+            self.follow_up = false;
         } else {
             self.stop_rescoring();
         }
@@ -233,6 +237,11 @@ impl LocalModelState {
     pub fn stop_rescoring(&mut self) {
         self.wanted_since = None;
         self.polling_since = None;
+        self.follow_up = false;
+    }
+
+    pub fn in_follow_up(&self) -> bool {
+        self.follow_up
     }
 
     /// 定时推进防抖与后台结果轮询；拿到新分数时返回 `true`。
@@ -244,6 +253,7 @@ impl LocalModelState {
             self.wanted_since = None;
             if engine.request_rescoring() {
                 self.polling_since = Some(std::time::Instant::now());
+                self.follow_up = false;
             }
         }
         if let Some(since) = self.polling_since {
@@ -253,18 +263,22 @@ impl LocalModelState {
             }
             if since.elapsed() > fengling_core::RESCORE_MAX_WAIT {
                 self.polling_since = None;
+                self.follow_up = false;
             }
         }
         false
     }
 
     /// 重查后若仍有新一轮重排请求（如前文更新或字分布回来后的二轮选词），立即续订轮询。
-    pub fn continue_polling(&mut self, engine: &mut Engine) {
+    pub fn continue_polling(&mut self, engine: &mut Engine) -> bool {
         if engine.rescoring_pending() && engine.request_rescoring() {
             self.wanted_since = None;
             self.polling_since = Some(std::time::Instant::now());
+            self.follow_up = true;
+            true
         } else {
             self.stop_rescoring();
+            false
         }
     }
 
@@ -339,11 +353,17 @@ impl LocalModelState {
 
     pub fn stop_rescoring(&mut self) {}
 
+    pub fn in_follow_up(&self) -> bool {
+        false
+    }
+
     pub fn advance(&mut self, _engine: &mut Engine) -> bool {
         false
     }
 
-    pub fn continue_polling(&mut self, _engine: &mut Engine) {}
+    pub fn continue_polling(&mut self, _engine: &mut Engine) -> bool {
+        false
+    }
 
     pub fn next_tick_ms(&self) -> Option<u64> {
         None

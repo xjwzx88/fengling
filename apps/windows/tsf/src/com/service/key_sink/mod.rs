@@ -84,7 +84,8 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
             return Ok(FALSE);
         }
         let event = self.key_event(vk, is_repeat(lparam));
-        if let Some(next) = self.pending_preflight.borrow_mut().take() {
+        let next = self.pending_preflight.borrow_mut().take();
+        if let Some(next) = next {
             return Ok(self.apply_key_outcome(pic, &event, next).into());
         }
         Ok(self.handle_key(pic, event).into())

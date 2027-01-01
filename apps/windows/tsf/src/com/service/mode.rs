@@ -270,9 +270,10 @@ impl TextService_Impl {
     pub(super) fn refresh_mode_indicator(&self) {
         self.mode_state.notify();
         let english = self.mode_state.english();
-        if let Some(thread_mgr) = self.thread_mgr.borrow().as_ref() {
-            mode::set_indicator(thread_mgr, self.client_id.get(), english);
-            mode::set_keyboard_open(thread_mgr, self.client_id.get(), !english);
+        let thread_mgr = self.thread_mgr.borrow().clone();
+        if let Some(thread_mgr) = thread_mgr {
+            mode::set_indicator(&thread_mgr, self.client_id.get(), english);
+            mode::set_keyboard_open(&thread_mgr, self.client_id.get(), !english);
         }
     }
 
@@ -342,7 +343,8 @@ impl TextService_Impl {
     }
 
     pub(super) fn unadvise_mode_sink(&self) {
-        if let Some(advice) = self.mode_sink.borrow_mut().take() {
+        let advice = self.mode_sink.borrow_mut().take();
+        if let Some(advice) = advice {
             sink::unadvise(advice);
         }
     }
@@ -368,7 +370,8 @@ impl TextService_Impl {
 
     pub(super) fn add_lang_bar_item(&self) {
         let button = ModeButton::create(self.mode_state.clone());
-        if let Some(thread_mgr) = self.thread_mgr.borrow().as_ref() {
+        let thread_mgr = self.thread_mgr.borrow().clone();
+        if let Some(thread_mgr) = thread_mgr {
             match thread_mgr.cast::<ITfLangBarItemMgr>() {
                 Ok(mgr) => {
                     if let Err(error) = unsafe { mgr.AddItem(&button) } {
@@ -382,8 +385,9 @@ impl TextService_Impl {
     }
 
     pub(super) fn remove_lang_bar_item(&self) {
-        if let Some(button) = self.mode_button.borrow_mut().take()
-            && let Some(thread_mgr) = self.thread_mgr.borrow().as_ref()
+        let button = self.mode_button.borrow_mut().take();
+        let thread_mgr = self.thread_mgr.borrow().clone();
+        if let (Some(button), Some(thread_mgr)) = (button, thread_mgr)
             && let Ok(mgr) = thread_mgr.cast::<ITfLangBarItemMgr>()
         {
             let _ = unsafe { mgr.RemoveItem(&button) };

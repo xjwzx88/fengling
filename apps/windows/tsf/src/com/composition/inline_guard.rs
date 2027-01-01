@@ -26,7 +26,7 @@ pub(super) enum TerminationKind {
     Normal,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub(super) struct InlinePreeditGuard {
     in_write: bool,
     last_write_at: Option<Instant>,

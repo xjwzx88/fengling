@@ -121,7 +121,7 @@ pub(crate) struct Shared {
     server_stale: Cell<bool>,
 
     /// 宿主在前台立即终止行内组句时的自适应降级守卫：本焦点周期内停写行内拼音，改走纯候选窗模式。
-    inline_guard: RefCell<InlinePreeditGuard>,
+    inline_guard: Cell<InlinePreeditGuard>,
 
     /// 本线程当前有键盘焦点（`OnSetFocus`）；轮询定时器只在前台时问状态条的切模式请求。
     foreground: Cell<bool>,
@@ -186,7 +186,7 @@ impl Shared {
             recent_commit_chars: Cell::new(0),
             after_digit: Cell::new(false),
             server_stale: Cell::new(false),
-            inline_guard: RefCell::new(InlinePreeditGuard::default()),
+            inline_guard: Cell::new(InlinePreeditGuard::default()),
             foreground: Cell::new(false),
             injected_shift: Cell::new(0),
             recent_injected_lefts: RefCell::new(RecentLefts::default()),
@@ -211,16 +211,23 @@ impl Shared {
         self.foreground.get()
     }
 
+    fn update_inline_guard<R>(&self, f: impl FnOnce(&mut InlinePreeditGuard) -> R) -> R {
+        let mut guard = self.inline_guard.get();
+        let out = f(&mut guard);
+        self.inline_guard.set(guard);
+        out
+    }
+
     pub(crate) fn set_foreground(&self, value: bool) {
         self.foreground.set(value);
         if !value {
-            self.inline_guard.borrow_mut().reset();
+            self.update_inline_guard(InlinePreeditGuard::reset);
         }
     }
 
     /// 本焦点周期内是否已因宿主秒杀而停写行内拼音。
     pub(crate) fn inline_suppressed(&self) -> bool {
-        self.inline_guard.borrow().is_suppressed()
+        self.inline_guard.get().is_suppressed()
     }
 
     /// 当前是否允许往宿主写行内拼音：配置启用了行内拼音，且本焦点周期内没被宿主秒杀过组句。
@@ -230,18 +237,16 @@ impl Shared {
 
     /// 标记进入行内拼音写入临界区并记下时刻与长度，供同步或紧随其后的 `OnCompositionTerminated` 判定宿主秒杀。
     pub(super) fn begin_inline_write(&self, preedit: &str) {
-        self.inline_guard
-            .borrow_mut()
-            .begin_write(Instant::now(), preedit);
+        self.update_inline_guard(|guard| guard.begin_write(Instant::now(), preedit));
     }
 
     pub(super) fn end_inline_write(&self) {
-        self.inline_guard.borrow_mut().end_write();
+        self.update_inline_guard(InlinePreeditGuard::end_write);
     }
 
     /// 主动降级本焦点周期为纯候选窗模式（如光标紧贴网址边界）；首次降级返回 `true`。
     pub(super) fn suppress_inline_preedit(&self) -> bool {
-        self.inline_guard.borrow_mut().suppress()
+        self.update_inline_guard(InlinePreeditGuard::suppress)
     }
 
     pub(crate) fn last_context(&self) -> Option<ITfContext> {
@@ -261,7 +266,8 @@ impl Shared {
             self.anchor.set(None);
             self.reset_anchor_retry();
         }
-        *slot = context;
+        let _old = std::mem::replace(&mut *slot, context);
+        drop(slot);
     }
 
     pub(crate) fn is_private(&self) -> bool {
@@ -414,7 +420,7 @@ impl Shared {
         if !same_host {
             self.hide_remote_candidates();
             // 先放掉旧窗：它的 `Drop` 会清掉点击状态，不能让它清到新窗头上。
-            *self.candidate_window.borrow_mut() = None;
+            let _old = self.candidate_window.borrow_mut().take();
             match CandidateWindow::new(HWND(host as _), self.client.clone()) {
                 Ok(window) => {
                     window.set_style(self.candidate_style.borrow().clone());
@@ -573,13 +579,13 @@ impl Shared {
 
     pub(super) fn set_composition(&self, composition: Option<ITfComposition>) {
         if composition.is_none() {
-            self.inline_guard.borrow_mut().clear_pending();
+            self.update_inline_guard(InlinePreeditGuard::clear_pending);
         }
-        *self.composition.borrow_mut() = composition;
+        let _old = std::mem::replace(&mut *self.composition.borrow_mut(), composition);
     }
 
     pub(super) fn take_composition(&self) -> Option<ITfComposition> {
-        self.inline_guard.borrow_mut().clear_pending();
+        self.update_inline_guard(InlinePreeditGuard::clear_pending);
         self.composition.borrow_mut().take()
     }
 
@@ -602,7 +608,7 @@ impl Shared {
 
     /// 记下刚交给应用的上屏字数（上限 64），让组句外紧随的空格 / 回车 / 退格 / Shift 大写同步给 Server。
     pub(crate) fn note_committed(&self, text: &str) {
-        self.inline_guard.borrow_mut().on_commit();
+        self.update_inline_guard(InlinePreeditGuard::on_commit);
         let added = text.chars().count();
         if added > 0 {
             let next = self.recent_commit_chars.get().saturating_add(added).min(64);
@@ -649,11 +655,10 @@ impl Shared {
     ///   仅清 TSF 行内组句句柄、保住候选窗与 Server 缓冲不断，并立即把 `inline_suppressed = true` 报给 Server；
     /// - 正常终止（失焦、较长时间后点击别处等）：本地清掉并记下 Server 缓冲已过期。
     pub(super) fn on_composition_terminated(&self, ecwrite: u32, composition: Ref<ITfComposition>) {
-        match self
-            .inline_guard
-            .borrow_mut()
-            .on_terminated(Instant::now(), self.foreground.get())
-        {
+        let kind = self.update_inline_guard(|guard| {
+            guard.on_terminated(Instant::now(), self.foreground.get())
+        });
+        match kind {
             TerminationKind::Hostile { first, synchronous } => {
                 if first {
                     log("宿主立即终止了行内组句，本焦点周期降级为候选窗模式并保住当前组句");
@@ -714,5 +719,33 @@ mod tests {
 
         recent.record(1, start);
         assert!(!recent.take(start + RECENT_INJECTED_LEFT_TTL + Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn on_composition_terminated_releases_inline_guard_before_reset() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        use windows_core::Ref;
+
+        let shared = super::Shared::new(Rc::new(RefCell::new(None)));
+
+        // Normal 分支：必须能在不重入 inline_guard 借用的情况下完成 reset。
+        shared.set_composing(true);
+        shared.set_preedit("ni");
+        shared.on_composition_terminated(0, Ref::default());
+        assert!(!shared.composing());
+        assert!(shared.preedit().is_empty());
+        assert!(shared.take_server_stale());
+
+        // Hostile 同步分支：正在行内写入期间被宿主秒杀，同样不得触发 RefCell already borrowed。
+        shared.set_foreground(true);
+        shared.set_composing(true);
+        shared.set_preedit("w");
+        shared.begin_inline_write("w");
+        shared.on_composition_terminated(0, Ref::default());
+        shared.end_inline_write();
+        assert!(shared.inline_suppressed());
+        assert!(shared.composing());
+        assert!(shared.preedit().is_empty());
     }
 }

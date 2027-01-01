@@ -76,7 +76,8 @@ impl ModeState {
 
     /// 通知系统重取图标 / 文字。
     pub(crate) fn notify(&self) {
-        if let Some(sink) = self.sink.borrow().as_ref() {
+        let sink = self.sink.borrow().clone();
+        if let Some(sink) = sink {
             let _ = unsafe { sink.OnUpdate(TF_LBI_ICON | TF_LBI_STATUS) };
         }
     }

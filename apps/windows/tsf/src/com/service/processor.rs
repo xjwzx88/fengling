@@ -104,7 +104,8 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         // 先撤回调，之后不再有回调碰本服务。
         ACTIVE.with(|active| active.borrow_mut().take());
         self.unadvise_mode_sink();
-        if let Some((source, cookie)) = self.focus_sink.borrow_mut().take() {
+        let focus_sink = self.focus_sink.borrow_mut().take();
+        if let Some((source, cookie)) = focus_sink {
             focus::unadvise(&source, cookie);
         }
         self.remove_lang_bar_item();
@@ -112,7 +113,8 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         // 切走输入法时敲了一半的拼音原样落定，再关会话。
         self.commit_pending();
         *self.input_settings.borrow_mut() = None;
-        if let Some(thread_mgr) = self.thread_mgr.borrow_mut().take()
+        let thread_mgr = self.thread_mgr.borrow_mut().take();
+        if let Some(thread_mgr) = thread_mgr
             && let Ok(keystroke) = thread_mgr.cast::<ITfKeystrokeMgr>()
         {
             self.drop_composing_preserved_keys(&keystroke);
@@ -137,7 +139,8 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
             }
             let _ = unsafe { keystroke.UnadviseKeyEventSink(self.client_id.get()) };
         }
-        if let Some(client) = self.engine.borrow_mut().take() {
+        let client = self.engine.borrow_mut().take();
+        if let Some(client) = client {
             let _ = client.close();
         }
         self.pending_preflight.borrow_mut().take();

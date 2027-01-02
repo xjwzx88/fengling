@@ -10,7 +10,8 @@ use std::time::Instant;
 
 use windows::Win32::Foundation::{FALSE, LPARAM, TRUE, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    VK_BACK, VK_CAPITAL, VK_ESCAPE, VK_LSHIFT, VK_RETURN, VK_RSHIFT, VK_SHIFT, VK_SPACE,
+    VK_BACK, VK_CAPITAL, VK_CONTROL, VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU,
+    VK_RCONTROL, VK_RETURN, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE,
 };
 use windows::Win32::UI::TextServices::{ITfContext, ITfKeyEventSink_Impl};
 use windows::core::{BOOL, GUID, Ref, Result};
@@ -297,10 +298,7 @@ impl TextService_Impl {
             || self.would_eat(&event)
             || !(should_preflight_passthrough(&event)
                 || (self.shared.after_digit() || follow_up) && moves_caret(&event)
-                || follow_up
-                    && !event.modifiers.has_command_key()
-                    && (event.virtual_key == u32::from(VK_ESCAPE.0)
-                        || is_letter(event.virtual_key)))
+                || follow_up && follow_up_dismiss_passthrough(&event))
         {
             return None;
         }
@@ -589,6 +587,35 @@ fn is_shift(vk: u32) -> bool {
 
 /// 上屏后联想条显示中：中文态下空格直接上屏高亮联想词，Esc 收起；数字 1–9 走 `preflight_direct`。
 /// 切到英文或亮着 Caps 时不抢键，交由 `preflight_passthrough` 顺带通知 Server 收起联想条并原样放行。
+/// 上屏后联想条显示中、且本键不被吃掉时，是否顺带走预检放行让 Server 立刻收起联想条：
+/// - Caps / 英文态下未吃掉的字母与 Esc；
+/// - 带 Ctrl / Alt / Win 的非纯修饰键快捷键（如 Ctrl+V / Ctrl+Z / Ctrl+A），避免粘贴或撤销后滞留旧联想条。
+pub(super) fn follow_up_dismiss_passthrough(event: &KeyEvent) -> bool {
+    if event.modifiers.has_command_key() {
+        return !is_modifier(event.virtual_key);
+    }
+    event.virtual_key == u32::from(VK_ESCAPE.0) || is_letter(event.virtual_key)
+}
+
+fn is_modifier(vk: u32) -> bool {
+    [
+        VK_SHIFT,
+        VK_LSHIFT,
+        VK_RSHIFT,
+        VK_CONTROL,
+        VK_LCONTROL,
+        VK_RCONTROL,
+        VK_MENU,
+        VK_LMENU,
+        VK_RMENU,
+        VK_LWIN,
+        VK_RWIN,
+        VK_CAPITAL,
+    ]
+    .into_iter()
+    .any(|code| vk == u32::from(code.0))
+}
+
 fn follow_up_key(event: &KeyEvent, follow_up: bool) -> bool {
     if !follow_up
         || event.modifiers.has_command_key()

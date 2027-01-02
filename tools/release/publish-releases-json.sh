@@ -30,8 +30,8 @@ cargo run --release --locked -q -p fengling-release-sign -- sign "$OUT_DIR/relea
 cargo run --release --locked -q -p fengling-release-sign -- verify "$OUT_DIR/releases.json"
 
 gh release upload "$TAG" "$OUT_DIR/releases.json" "$OUT_DIR/releases.json.sig" --clobber
-LATEST="$(gh release view --json tagName --jq .tagName)"
-if [[ "$LATEST" != "$TAG" ]]; then
+LATEST="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
+if [[ -n "$LATEST" && "$LATEST" != "$TAG" ]]; then
   echo "latest 是 $LATEST，也覆盖一份 releases.json 上去"
   gh release upload "$LATEST" "$OUT_DIR/releases.json" "$OUT_DIR/releases.json.sig" --clobber
 fi

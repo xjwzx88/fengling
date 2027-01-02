@@ -425,4 +425,24 @@ fn follow_up_eats_space_and_esc_only_while_follow_up_is_active() {
     assert!(!follow_up_key(&en_esc, true));
     assert!(!follow_up_key(&space, false));
     assert!(!follow_up_key(&esc, false));
+
+    let ctrl_v = KeyEvent::new(
+        b'V' as u32,
+        None,
+        KeyModifiers {
+            ctrl: true,
+            ..KeyModifiers::default()
+        },
+    );
+    let bare_ctrl = KeyEvent::new(
+        0x11,
+        None,
+        KeyModifiers {
+            ctrl: true,
+            ..KeyModifiers::default()
+        },
+    );
+    assert!(super::follow_up_dismiss_passthrough(&ctrl_v));
+    assert!(!super::follow_up_dismiss_passthrough(&bare_ctrl));
+    assert!(super::follow_up_dismiss_passthrough(&en_esc));
 }

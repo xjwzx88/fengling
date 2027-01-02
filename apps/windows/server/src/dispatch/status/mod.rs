@@ -31,9 +31,8 @@ impl Router {
     pub(super) fn handle_mode_changed(&mut self, session: SessionId, english: bool) {
         self.mode_session = Some(session);
         self.english = english && self.config.english_mode;
-        if self.english && self.follow_up_active() {
-            self.clear_follow_ups();
-            self.hide_candidate_window();
+        if self.english {
+            self.dismiss_follow_ups();
         }
         self.remember_mode();
         self.note_ime_activity();
@@ -54,6 +53,7 @@ impl Router {
     }
 
     pub(super) fn handle_ime_switched(&mut self) {
+        self.dismiss_follow_ups();
         self.ime_active = false;
         self.reconcile_status();
     }
@@ -68,6 +68,9 @@ impl Router {
                     return;
                 }
                 self.english = !self.english;
+                if self.english {
+                    self.dismiss_follow_ups();
+                }
                 self.remember_mode();
                 tracing::debug!(english = self.english, "status bar toggled input mode");
             }
@@ -78,6 +81,9 @@ impl Router {
                 }
                 if self.english != english {
                     self.english = english;
+                    if self.english {
+                        self.dismiss_follow_ups();
+                    }
                     self.remember_mode();
                     tracing::debug!(english, "indicator menu set input mode");
                 }

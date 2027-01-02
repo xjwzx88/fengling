@@ -77,17 +77,30 @@ impl Router {
         }
     }
 
-    /// 中文词上屏、组句结束后，按个人接续与语言模型填入后续联想词。
+    /// 清掉上屏后联想态并立即收起候选窗（切英文、切走输入法、进私密框、热重载关开关时用）。
+    pub(super) fn dismiss_follow_ups(&mut self) {
+        if self.follow_up_active() {
+            self.clear_follow_ups();
+            self.hide_candidate_window();
+        }
+    }
+
+    /// 中文词上屏、组句结束后，按个人接续与语言模型填入后续联想词（疑问语气词「吗/呢」后顺带把问号排在首位）。
     pub(super) fn offer_follow_ups(&mut self, committed: Option<&str>) {
         if !self.config.follow_ups
             || self.english
+            || self.focused_private()
             || self.panel.is_some()
             || !self.engine.composition().is_empty()
             || committed.is_none_or(str::is_empty)
         {
             return;
         }
-        let words = self.engine.follow_ups(self.config.page_size);
+        let mut words = self.engine.follow_ups(self.config.page_size);
+        if let Some(mark) = self.engine.follow_up_question_mark() {
+            words.insert(0, mark.to_owned());
+            words.truncate(self.config.page_size);
+        }
         if words.is_empty() {
             return;
         }
@@ -128,7 +141,11 @@ impl Router {
     pub(super) fn commit_index(&mut self, index: usize) -> Option<String> {
         let candidate = self.layout_candidate(index)?;
         if self.follow_up_active() {
-            Some(self.engine.commit_follow_up(&candidate.text))
+            if matches!(candidate.text.as_str(), "？" | "?") {
+                Some(self.engine.punctuate('?').unwrap_or("?").to_owned())
+            } else {
+                Some(self.engine.commit_follow_up(&candidate.text))
+            }
         } else {
             Some(self.engine.commit(&candidate))
         }

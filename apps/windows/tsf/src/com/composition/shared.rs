@@ -404,9 +404,14 @@ impl Shared {
         self.refresh_remote();
     }
 
-    /// 最近一帧：轮询送来新帧时进程内候选窗按它原地重画。
-    pub(crate) fn set_last_frame(&self, frame: &Frame) {
-        *self.last_frame.borrow_mut() = frame.clone();
+    /// 最近一帧：轮询送来新帧时进程内候选窗按它原地重画；帧未变化返回 `false`，跳过无效重绘。
+    pub(crate) fn set_last_frame(&self, frame: &Frame) -> bool {
+        let mut slot = self.last_frame.borrow_mut();
+        if *slot == *frame {
+            return false;
+        }
+        *slot = frame.clone();
+        true
     }
 
     /// 这一段落在系统界面宿主里：候选窗改由本进程画，不把光标位置报给 Server（它那扇会被盖住）。

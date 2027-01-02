@@ -6,12 +6,15 @@
 
 use fengling_platform::protocol::KeyEvent;
 use windows::Win32::Foundation::LPARAM;
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_DELETE, VK_TAB};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN,
+    VK_MENU, VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB,
+};
 use windows::Win32::UI::TextServices::ITfContext;
 use windows::Win32::UI::WindowsAndMessaging::GetMessageTime;
 use windows::core::Ref;
 
-use crate::com::key::event::is_nav;
+use crate::com::key::event::{is_letter, is_nav};
 use crate::com::log::log;
 use crate::com::service::TextService_Impl;
 use crate::com::service::next::Next;
@@ -98,4 +101,47 @@ pub(super) fn passthrough_native(next: &Next) -> bool {
             caret: None,
         } if preedit.is_empty() && commit.as_ref().is_none_or(|text| text.is_empty())
     ) || matches!(next, Next::Abort)
+}
+
+/// 上屏后联想条显示中：中文态下空格直接上屏高亮联想词，Esc 收起；数字 1–9 走 `preflight_direct`。
+/// 切到英文或亮着 Caps 时不抢键，交由 `preflight_passthrough` 顺带通知 Server 收起联想条并原样放行。
+pub(super) fn follow_up_key(event: &KeyEvent, follow_up: bool) -> bool {
+    if !follow_up
+        || event.modifiers.has_command_key()
+        || event.modifiers.caps
+        || event.modifiers.english_mode
+    {
+        return false;
+    }
+    event.virtual_key == u32::from(VK_ESCAPE.0)
+        || (event.virtual_key == u32::from(VK_SPACE.0) && !event.modifiers.shift)
+}
+
+/// 上屏后联想条显示中、且本键不被吃掉时，是否顺带走预检放行让 Server 立刻收起联想条：
+/// - Caps / 英文态下未吃掉的字母与 Esc；
+/// - 带 Ctrl / Alt / Win 的非纯修饰键快捷键（如 Ctrl+V / Ctrl+Z / Ctrl+A），避免粘贴或撤销后滞留旧联想条。
+pub(super) fn follow_up_dismiss_passthrough(event: &KeyEvent) -> bool {
+    if event.modifiers.has_command_key() {
+        return !is_modifier(event.virtual_key);
+    }
+    event.virtual_key == u32::from(VK_ESCAPE.0) || is_letter(event.virtual_key)
+}
+
+fn is_modifier(vk: u32) -> bool {
+    [
+        VK_SHIFT,
+        VK_LSHIFT,
+        VK_RSHIFT,
+        VK_CONTROL,
+        VK_LCONTROL,
+        VK_RCONTROL,
+        VK_MENU,
+        VK_LMENU,
+        VK_RMENU,
+        VK_LWIN,
+        VK_RWIN,
+        VK_CAPITAL,
+    ]
+    .into_iter()
+    .any(|code| vk == u32::from(code.0))
 }

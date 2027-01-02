@@ -151,9 +151,10 @@ fn poll_once(context: &PollContext) {
                 .shared
                 .candidate_list()
                 .show(&frame, context.shared.last_context().as_ref());
-            // 轮询送来的新帧（云联想补词、整句重排）：进程内候选窗原地重画一次。
-            context.shared.set_last_frame(&frame);
-            context.shared.refresh_remote();
+            // 轮询送来的新帧（云联想补词、整句重排）：仅帧有变化时才重画进程内候选窗，避免空闲轮询反复重绘。
+            if context.shared.set_last_frame(&frame) {
+                context.shared.refresh_remote();
+            }
             if frame.symbol_panel {
                 drop(guard);
                 context.shared.follow_frame(&frame);
@@ -166,7 +167,8 @@ fn poll_once(context: &PollContext) {
                 context.shared.set_translating(false);
                 context.shared.hide_candidates();
             } else if frame.is_empty() && !context.shared.has_composition() {
-                // 没在组句时打开的符号面板被鼠标关掉，或联想条已收起：文档里没有组句要收，回到空闲态
+                // 没在组句时打开的符号面板被鼠标关掉，或联想条已收起：先放开引擎借用再回空闲态
+                drop(guard);
                 context.shared.end_composing();
             }
         }

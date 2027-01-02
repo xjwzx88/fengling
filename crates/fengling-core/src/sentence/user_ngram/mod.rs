@@ -239,6 +239,14 @@ impl UserNgram {
 
     /// 用户在 `previous` 后面接过的词与次数，次数多的在前、同次数按字排。
     pub fn successors(&self, previous: &str) -> Vec<(&str, u32)> {
+        self.top_successors(previous, usize::MAX)
+    }
+
+    /// 接在 `previous` 后出现次数最多的前 `limit` 个词：超过上限时用线性部分选择避免对「的」等高频词全量排序。
+    pub fn top_successors(&self, previous: &str, limit: usize) -> Vec<(&str, u32)> {
+        if limit == 0 {
+            return Vec::new();
+        }
         let mut next: Vec<(&str, u32)> = self
             .pairs
             .get(previous)
@@ -248,7 +256,12 @@ impl UserNgram {
                     .collect()
             })
             .unwrap_or_default();
-        next.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        let cmp = |a: &(&str, u32), b: &(&str, u32)| b.1.cmp(&a.1).then(a.0.cmp(b.0));
+        if next.len() > limit {
+            next.select_nth_unstable_by(limit, cmp);
+            next.truncate(limit);
+        }
+        next.sort_unstable_by(cmp);
         next
     }
 

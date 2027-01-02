@@ -29,13 +29,10 @@ impl Engine {
         let Some(previous) = self.chain.previous() else {
             return Vec::new();
         };
-        let fits = |word: &str| {
-            let chars = word.chars().count();
-            (1..=MAX_FOLLOW_UP_CHARS).contains(&chars) && word.chars().all(crate::sentence::is_han)
-        };
-        let mut words: Vec<String> = Vec::new();
+        let mut words: Vec<String> = Vec::with_capacity(limit);
         for key in lookup_keys(previous) {
-            if words.len() >= limit {
+            let need = limit.saturating_sub(words.len());
+            if need == 0 {
                 break;
             }
             // 上文的前一个词只对整个词成立：词尾是词的一部分，它前面的字不是另一个词
@@ -44,13 +41,11 @@ impl Engine {
             } else {
                 Context::after(key)
             };
-            // 多取一些：过滤掉的（标点、英文、长片段）不占名额
-            for word in self.ranked_successors(context, key, limit * 4) {
+            // 模型侧多取一些：过滤掉的（标点、英文、长片段）以及已收进来的词不占名额
+            for word in self.ranked_successors(context, key, need, &words) {
+                words.push(word);
                 if words.len() >= limit {
                     break;
-                }
-                if fits(&word) && !words.contains(&word) {
-                    words.push(word);
                 }
             }
         }
@@ -62,10 +57,19 @@ impl Engine {
 
     /// 接在 `key` 后面的词，按语言模型与个人接续合起来的概率从高到低排，与整句转换同一套插值：
     /// 个人接续按它在这个词后面占的比例算，不是接过就排最前。`context` 带着前二词时两边都看前两个词。
-    fn ranked_successors(&self, context: Context<'_>, key: &str, limit: usize) -> Vec<String> {
+    fn ranked_successors(
+        &self,
+        context: Context<'_>,
+        key: &str,
+        need: usize,
+        existing: &[String],
+    ) -> Vec<String> {
         let model = self.language_model.as_ref();
         let personal = self.personal();
-        let mut found = model.successors(key, limit);
+        let model_limit = need.saturating_add(existing.len()).saturating_mul(4);
+        let mut found = model.successors(key, model_limit);
+        // 先筛掉标点、英文、超长片段与已入选的词，再做三元修正与个人插值，避免无效打分与排序
+        found.retain(|(word, _)| fits_follow_up(word) && !existing.iter().any(|seen| seen == word));
         // 列后继只看前一个词，按再前一个词（或前一个词在句首）带来的概率变化修正；词尾的上文不成立，不修
         if self.chain.previous() == Some(key) {
             for (word, score) in &mut found {
@@ -79,11 +83,10 @@ impl Engine {
         }
         if let Some(ngram) = personal.ngram {
             let from_model = found.len();
-            for (word, _) in ngram
-                .successors(key)
-                .into_iter()
-                .take(MAX_PERSONAL_SUCCESSORS)
-            {
+            for (word, _) in ngram.top_successors(key, MAX_PERSONAL_SUCCESSORS) {
+                if !fits_follow_up(word) || existing.iter().any(|seen| seen == word) {
+                    continue;
+                }
                 // 个人接续之间不会重复，只跟模型给的比
                 if !found[..from_model].iter().any(|(known, _)| known == word) {
                     // 模型不认识的词只算个人那一份
@@ -97,7 +100,13 @@ impl Engine {
         for (word, score) in &mut found {
             *score = personal.blend(context, word, *score);
         }
-        found.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let cmp =
+            |a: &(String, f64), b: &(String, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+        if found.len() > need {
+            found.select_nth_unstable_by(need, cmp);
+            found.truncate(need);
+        }
+        found.sort_unstable_by(cmp);
         found.into_iter().map(|(word, _)| word).collect()
     }
 
@@ -158,4 +167,16 @@ fn lookup_keys(word: &str) -> impl Iterator<Item = &str> {
             .map(|(at, _)| &word[at..])
     };
     std::iter::once(word).chain([2, 1].into_iter().filter_map(tail))
+}
+
+/// 联想词只保留 1..=[`MAX_FOLLOW_UP_CHARS`] 个纯汉字词，过滤标点、英文与过长短语片段。
+fn fits_follow_up(word: &str) -> bool {
+    let mut chars = 0usize;
+    for ch in word.chars() {
+        chars += 1;
+        if chars > MAX_FOLLOW_UP_CHARS || !crate::sentence::is_han(ch) {
+            return false;
+        }
+    }
+    chars > 0
 }

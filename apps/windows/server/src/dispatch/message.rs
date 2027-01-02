@@ -218,10 +218,13 @@ impl Router {
             tracing::info!(learned, "释义兜底写入个人释义表");
         }
         let frame = if self.focused == Some(session) {
-            self.poll_prediction();
-            self.engine.tick_panel_translation(Instant::now());
-            let shown = self.self_drawn_frame();
-            self.reconcile_candidates(&shown);
+            // 联想条静止显示中不会有云联想或面板翻译变化，直接回当前帧供 DLL 取鼠标点击即可
+            if !self.follow_up_active() {
+                self.poll_prediction();
+                self.engine.tick_panel_translation(Instant::now());
+                let shown = self.self_drawn_frame();
+                self.reconcile_candidates(&shown);
+            }
             self.current_frame()
         } else {
             Frame::default()
